@@ -45,7 +45,10 @@ or email addresses.
 
 - Each run is a fresh session. Its prompt only points to the role files here and
   repeats the rules that matter most, so change the files, not the prompt.
-- Runs start with no repository and attach this one with `add_repo`.
+- Each routine needs this repository attached in its settings at
+  claude.ai/code/routines, which only the owner can do. One made with
+  `create_trigger` starts without it, and its runs can't attach it themselves:
+  they can read the code but not issues or PRs.
 - `fire_trigger` runs one straight away. Read the result on GitHub, or with
   `list_events`.
 - Pause both with `update_trigger` when there will be no work for a while.
