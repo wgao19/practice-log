@@ -10,7 +10,9 @@ are for.
 
 - **Yellow** (`--counting`): the timer while practicing, the finish screen,
   practice-time tags, and the ground of the bar chart. The year map runs from
-  pale yellow to dark brown as a day's practice grows (`--heat-1` to `--heat-5`).
+  yellow to dark brown as a day's practice grows (`--heat-1` to `--heat-5`), and
+  the other way in dark mode. Even the shortest day must stand out from an empty
+  one (`--heat-0`), so in light mode the first yellow isn't a pale one.
 - **Pink** (`--resting`): the timer while paused, and tags for breaks.
 - **Graphite** (`--ink`, `--action`): text, buttons and chart bars.
 
