@@ -59,8 +59,9 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 - **Sessions are recorded on Practice and read in the journal.** Adding a past
   session is a page of its own under Practice, reached by a quiet link so the
-  start button stays the main thing. The journal has no button for it; only an
-  empty journal links there.
+  start button stays the main thing. It links to the calendar import, which is
+  under Practice too. The journal has no button for either; only an empty journal
+  links to the form.
 - Content is aligned left, not centred.
 - Lines and space separate things, not cards or shadows. The bar chart's yellow
   panel is the exception.
