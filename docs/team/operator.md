@@ -8,7 +8,9 @@ or email addresses.
 ## Status
 
 - The first version (timer, journal, stats, accounts) is built.
-- Not set up yet: hosting, a project issue, and scheduled Developer and
+- The code for hosting is built (#2). The owner's setup steps are in
+  [`docs/hosting.md`](../hosting.md).
+- Not set up yet: a project issue, and scheduled Developer and
   Reviewer routines. Until the routines exist, run the roles by hand, in
   separate sessions.
 
@@ -25,6 +27,14 @@ or email addresses.
 - **Sign-in:** Google (ID-token flow, client ID only, no client secret) or a
   password. Everyone picks a unique handle. Google email addresses aren't
   stored.
+
+- **Hosting:** Vercel Hobby and Neon Free, both in Singapore (#2). Supabase
+  was considered, for Google sign-in on previews, and turned down: free
+  projects pause after about a week without use and have no backups.
+- **Passwords** stay on the live site beside Google. Resetting one means
+  running a script with the database address.
+- **Previews** use a separate test database, reset on every preview deploy, and
+  a sample account with a password. They share it, so the newest deploy wins.
 
 ## Setting up the routines
 

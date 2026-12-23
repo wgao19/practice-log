@@ -1,32 +1,18 @@
 import assert from 'node:assert/strict';
-import { after, beforeEach, mock, test } from 'node:test';
-import { createApp } from '../server/app.js';
-import { openDatabase } from '../server/db.js';
+import { before, beforeEach, mock, test } from 'node:test';
+import { client as connect, database, serve } from './helpers.js';
 
 const MIN = 60_000;
-const servers = [];
+let db;
 let base;
 
-async function serve(options) {
-  const server = createApp(openDatabase(':memory:'), options).listen(0);
-  await new Promise((resolve) => server.once('listening', resolve));
-  servers.push(server);
-  return `http://localhost:${server.address().port}/api`;
-}
+before(async () => { db = await database(); base = await serve(db); });
+beforeEach(async () => {
+  mock.timers.reset();
+  await db.exec('TRUNCATE users, attempts CASCADE');
+});
 
-function client(url = base) {
-  let cookie = '';
-  return async (method, path, body) => {
-    const res = await fetch(url + path, {
-      method,
-      headers: { cookie, ...(body && { 'Content-Type': 'application/json' }) },
-      body: body && JSON.stringify(body),
-    });
-    const set = res.headers.get('set-cookie');
-    if (set) cookie = set.split(';')[0];
-    return { status: res.status, ...(res.status === 204 ? {} : await res.json()) };
-  };
-}
+const client = (url = base) => connect(url);
 
 async function member(handle) {
   const call = client();
@@ -35,9 +21,6 @@ async function member(handle) {
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
-
-beforeEach(async () => { mock.timers.reset(); base = await serve(); });
-after(() => servers.forEach((s) => { s.closeAllConnections(); s.close(); }));
 
 test('handles are unique whatever their case', async () => {
   await member('Clara');
@@ -70,8 +53,28 @@ test('repeated wrong passwords are locked out', async () => {
   assert.equal((await call('POST', '/login', { handle: 'clara', password: 'long enough' })).status, 429);
 });
 
+test('a burst of guesses at once gets no more tries than the limit', async () => {
+  await member('clara');
+  const results = await Promise.all(Array.from({ length: 15 }, () =>
+    client()('POST', '/login', { handle: 'clara', password: 'wrong one' })));
+  assert.equal(results.filter((r) => r.status === 401).length, 10);
+});
+
+test('the lockout ends, holds across servers, and is per address', async () => {
+  const url = await serve(db, { trustProxy: true });
+  const other = await serve(db, { trustProxy: true });
+  const from = (address, server = url) => connect(server, { 'x-forwarded-for': address });
+  const good = { handle: 'clara', password: 'long enough' };
+  await from('192.0.2.1')('POST', '/register', good);
+  for (let i = 0; i < 10; i++) await from('192.0.2.1')('POST', '/login', { ...good, password: 'wrong one' });
+  assert.equal((await from('192.0.2.1', other)('POST', '/login', good)).status, 429);
+  assert.equal((await from('192.0.2.2')('POST', '/login', good)).status, 200);
+  mock.timers.enable({ apis: ['Date'], now: Date.now() + 16 * MIN });
+  assert.equal((await from('192.0.2.1')('POST', '/login', good)).status, 200);
+});
+
 test('an invite code is required when one is set', async () => {
-  const url = await serve({ inviteCode: 'fugue' });
+  const url = await serve(db, { inviteCode: 'fugue' });
   const fields = { handle: 'clara', password: 'long enough' };
   assert.equal((await client(url)('POST', '/register', fields)).status, 403);
   assert.equal((await client(url)('POST', '/register', { ...fields, invite: 'fugue' })).status, 201);
@@ -122,4 +125,26 @@ test('a start date far from today is refused', async () => {
   for (const day of ['2020-01-01', 'today', undefined]) {
     assert.equal((await call('POST', '/sessions', { day })).status, 400);
   }
+});
+
+test('odd ids, handles and notes are handled, not server errors', async () => {
+  const call = await member('clara');
+  for (const id of ['1abc', '-1', '99999999999999999999', '%00', '0']) {
+    assert.equal((await call('DELETE', `/sessions/${id}`)).status, 404, id);
+  }
+  assert.equal((await client()('POST', '/login', { handle: 'cl\0ara', password: 'long enough' })).status, 401);
+  const { session: { id } } = await call('POST', '/sessions', { day: today() });
+  assert.equal((await call('PATCH', `/sessions/${id}`, { notes: 'a\0b' })).session.notes, 'ab');
+});
+
+test('only one session can start, however many taps', async () => {
+  const call = await member('clara');
+  const results = await Promise.all(Array.from({ length: 5 }, () => call('POST', '/sessions', { day: today() })));
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409, 409, 409]);
+});
+
+test('without a database the API says so', async () => {
+  const res = await client(await serve(null))('GET', '/me');
+  assert.equal(res.status, 503);
+  assert.match(res.error, /database/);
 });

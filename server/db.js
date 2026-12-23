@@ -1,78 +1,72 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { attachDatabasePool } from '@vercel/functions';
+import pg from 'pg';
 
-// Each entry runs once, in order. Append to change the schema; never edit an
-// entry that has already shipped.
-const MIGRATIONS = [
-  `
-  CREATE TABLE users (
-    id            INTEGER PRIMARY KEY,
-    handle        TEXT NOT NULL COLLATE NOCASE UNIQUE,
-    password_hash TEXT NOT NULL,
-    created_at    INTEGER NOT NULL
-  );
+// Every database here offers the same three things:
+//   query(text, params) → rows
+//   exec(text)          → runs several statements at once
+//   transaction(fn)     → fn gets { query, exec } that commit or roll back together
+// plus close().
 
-  CREATE TABLE logins (
-    token_hash TEXT PRIMARY KEY,
-    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    expires_at INTEGER NOT NULL
-  );
+// Ids and times are BIGINT, which Postgres drivers may hand back as text.
+export const BIGINT = 20;
+pg.types.setTypeParser(BIGINT, Number);
 
-  -- Times are epoch milliseconds. \`day\` is the calendar date where the player
-  -- was when they started, so stats don't shift when they travel.
-  CREATE TABLE sessions (
-    id         INTEGER PRIMARY KEY,
-    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    day        TEXT NOT NULL,
-    started_at INTEGER NOT NULL,
-    ended_at   INTEGER,
-    break_ms   INTEGER NOT NULL DEFAULT 0,
-    notes      TEXT NOT NULL DEFAULT ''
-  );
-  CREATE INDEX sessions_by_user ON sessions(user_id, started_at);
-  CREATE UNIQUE INDEX one_running_session ON sessions(user_id) WHERE ended_at IS NULL;
+const CONNECT_ATTEMPTS = 3;
 
-  CREATE TABLE pauses (
-    id         INTEGER PRIMARY KEY,
-    session_id INTEGER NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
-    started_at INTEGER NOT NULL,
-    ended_at   INTEGER
-  );
-  CREATE UNIQUE INDEX one_open_pause ON pauses(session_id) WHERE ended_at IS NULL;
-  CREATE INDEX pauses_by_session ON pauses(session_id);
-  `,
-  // Google's permanent id for the person. People who joined with Google have
-  // an empty password_hash, which no password matches.
-  `
-  ALTER TABLE users ADD COLUMN google_sub TEXT;
-  CREATE UNIQUE INDEX users_by_google_sub ON users(google_sub);
-  `,
-];
+/** Neon, or any other Postgres server. */
+export function openPostgres(url, { Pool = pg.Pool, retryMs = 700 } = {}) {
+  const pool = new Pool({ connectionString: url, max: 5, connectionTimeoutMillis: 10_000 });
+  // Neon closes idle connections when it goes to sleep. Without a listener
+  // that would crash the process.
+  pool.on('error', (err) => console.warn('Idle database connection closed:', err.message));
+  attachDatabasePool(pool);
 
-export function openDatabase(path) {
-  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
-  const db = new DatabaseSync(path);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
-
-  const { user_version: version } = db.prepare('PRAGMA user_version').get();
-  for (let i = version; i < MIGRATIONS.length; i++) {
-    transaction(db, () => {
-      db.exec(MIGRATIONS[i]);
-      db.exec(`PRAGMA user_version = ${i + 1}`);
-    });
+  // The first connection can fail while Neon wakes up. Nothing has been sent
+  // yet at that point, so trying again is safe.
+  async function connect(attempt = 1) {
+    try {
+      return await pool.connect();
+    } catch (err) {
+      if (attempt >= CONNECT_ATTEMPTS) throw err;
+      await new Promise((resolve) => setTimeout(resolve, retryMs * attempt));
+      return connect(attempt + 1);
+    }
   }
-  return db;
-}
 
-export function transaction(db, fn) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = fn();
-    db.exec('COMMIT');
-    return result;
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
+  async function withClient(fn) {
+    const client = await connect();
+    let failure;
+    try {
+      return await fn(client);
+    } catch (err) {
+      failure = err;
+      throw err;
+    } finally {
+      // An SQL error leaves the connection usable; anything else might not.
+      client.release(failure && !(failure instanceof pg.DatabaseError) && !failure.status ? failure : undefined);
+    }
   }
+
+  const on = (client) => ({
+    query: async (text, params) => (await client.query(text, params)).rows,
+    exec: async (text) => { await client.query(text); },
+  });
+
+  return {
+    query: (text, params) => withClient((client) => on(client).query(text, params)),
+    exec: (text) => withClient((client) => on(client).exec(text)),
+    transaction: (fn) => withClient(async (client) => {
+      await client.query('BEGIN');
+      try {
+        const result = await fn(on(client));
+        await client.query('COMMIT');
+        return result;
+      } catch (err) {
+        // If the connection itself broke, the server has rolled back already.
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      }
+    }),
+    close: () => pool.end(),
+  };
 }

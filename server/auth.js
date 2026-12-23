@@ -7,11 +7,17 @@ const scrypt = promisify(scryptCb);
 export const COOKIE = 'practice_login';
 const LOGIN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
+const isHandle = (handle) => typeof handle === 'string' && /^[A-Za-z0-9_]{3,20}$/.test(handle);
+
 export function checkHandle(handle) {
-  if (typeof handle !== 'string' || !/^[A-Za-z0-9_]{3,20}$/.test(handle)) {
-    throw new HttpError(400, 'Handles are 3 to 20 letters, numbers or underscores.');
-  }
+  if (!isHandle(handle)) throw new HttpError(400, 'Handles are 3 to 20 letters, numbers or underscores.');
   return handle;
+}
+
+export async function findByHandle(db, handle) {
+  if (!isHandle(handle)) return undefined;
+  const [user] = await db.query('SELECT * FROM users WHERE lower(handle) = lower($1)', [handle]);
+  return user;
 }
 
 export function checkPassword(password) {
@@ -41,28 +47,29 @@ const tokenHash = (token) => sha256(token).toString('hex');
 
 const cookieOptions = (req) => ({ httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
 
-export function startLogin(db, req, res, userId) {
+export async function startLogin(db, req, res, userId) {
   const now = Date.now();
   const token = randomBytes(32).toString('base64url');
-  db.prepare('DELETE FROM logins WHERE expires_at < ?').run(now);
-  db.prepare('INSERT INTO logins (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
-    .run(tokenHash(token), userId, now + LOGIN_TTL_MS);
+  await db.query('DELETE FROM logins WHERE expires_at < $1', [now]);
+  await db.query('INSERT INTO logins (token_hash, user_id, expires_at) VALUES ($1, $2, $3)',
+    [tokenHash(token), userId, now + LOGIN_TTL_MS]);
   res.cookie(COOKIE, token, { ...cookieOptions(req), maxAge: LOGIN_TTL_MS });
 }
 
-export function endLogin(db, req, res) {
+export async function endLogin(db, req, res) {
   const token = readToken(req);
-  if (token) db.prepare('DELETE FROM logins WHERE token_hash = ?').run(tokenHash(token));
+  if (token) await db.query('DELETE FROM logins WHERE token_hash = $1', [tokenHash(token)]);
   res.clearCookie(COOKIE, cookieOptions(req));
 }
 
-export function currentUser(db, req) {
+export async function currentUser(db, req) {
   const token = readToken(req);
   if (!token) return undefined;
-  return db.prepare(`
+  const [user] = await db.query(`
     SELECT users.id, users.handle FROM logins JOIN users ON users.id = logins.user_id
-    WHERE token_hash = ? AND expires_at > ?
-  `).get(tokenHash(token), Date.now());
+    WHERE token_hash = $1 AND expires_at > $2
+  `, [tokenHash(token), Date.now()]);
+  return user;
 }
 
 function readToken(req) {
@@ -73,23 +80,23 @@ function readToken(req) {
   return undefined;
 }
 
-/** Counts failures per key and refuses after `max` within the window. In memory: one process. */
-export function failureLimiter({ max = 10, windowMs = 15 * 60 * 1000 } = {}) {
-  const failures = new Map();
+/**
+ * Limits guesses at a password or invite code. Each try is counted before it is
+ * checked, so many at once can't slip through; a correct one clears the count.
+ * Kept in the database because the live site runs as several processes.
+ */
+export function attemptLimiter(db, { max = 10, windowMs = 15 * 60 * 1000 } = {}) {
+  const hash = (key) => sha256(key).toString('hex');
   return {
-    check(key) {
-      const entry = failures.get(key);
-      if (entry && entry.resetAt > Date.now() && entry.count >= max) {
-        throw new HttpError(429, 'Too many attempts. Wait 15 minutes and try again.');
-      }
-    },
-    fail(key) {
+    async count(key) {
       const now = Date.now();
-      for (const [k, entry] of failures) if (entry.resetAt <= now) failures.delete(k);
-      const entry = failures.get(key) ?? { count: 0, resetAt: now + windowMs };
-      entry.count++;
-      failures.set(key, entry);
+      await db.query('DELETE FROM attempts WHERE reset_at <= $1', [now]);
+      const [{ count }] = await db.query(`
+        INSERT INTO attempts (key_hash, count, reset_at) VALUES ($1, 1, $2)
+        ON CONFLICT (key_hash) DO UPDATE SET count = attempts.count + 1 RETURNING count
+      `, [hash(key), now + windowMs]);
+      if (count > max) throw new HttpError(429, 'Too many attempts. Wait 15 minutes and try again.');
     },
-    clear: (key) => failures.delete(key),
+    clear: (key) => db.query('DELETE FROM attempts WHERE key_hash = $1', [hash(key)]),
   };
 }

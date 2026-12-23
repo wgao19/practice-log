@@ -9,8 +9,9 @@ it and seeing stats. It is for a handful of people, each with a unique handle.
 
 ```
 npm install
-npm run dev     # http://localhost:3000, reads .env (names in .env.example)
-npm test        # Node's built-in runner; no credentials or network needed
+npm run dev          # http://localhost:3000, data kept in data/
+npm run dev:sample   # the same with a sample account, in memory
+npm test             # Node's built-in runner; no credentials or network needed
 ```
 
 For anything visible, also run the app in a browser: at phone width (390×844)
@@ -18,23 +19,35 @@ and desktop, in light and dark.
 
 ## Repo map
 
-- `server/app.js`: every route, and the security headers.
-- `server/auth.js`: handles, passwords, login cookies, the failure limiter.
+- `app.js`: Vercel's way in. `server/index.js` is the local one.
+- `vercel.json`: build command, region and security headers. The local server
+  reads its headers from here too (`server/site.js`).
+- `server/app.js`: every API route.
+- `server/auth.js`: handles, passwords, login cookies, the attempt limiter.
 - `server/google-token.js`: checks Google ID tokens.
 - `server/sessions.js`: practice sessions, pauses, break time and notes.
-- `server/db.js`: SQLite and `MIGRATIONS`.
+- `server/db.js`: the connection to Postgres (Neon). `server/local-db.js` is the
+  same thing in-process (PGlite), for local use and tests only: the live app
+  must not import it.
+- `server/migrations.js`: `MIGRATIONS`, the schema.
+- `server/deploy.js`: Vercel's build command. Migrates the live database, or
+  resets the test one (`test-database.js`, `sample-data.js`).
 - `server/reset-password.js`: run by hand for forgotten passwords.
 - `public/js/app.js`: routing, header, error messages. `store.js` holds the
   person's data and makes every request. `views/` has one file per screen.
 - `public/js/stats.js`: all time and date arithmetic. Pure; tested in Node.
 - `public/js/charts.js`, `staff.js`: the charts and the timer's music staff.
+- `docs/hosting.md`: accounts, settings and first deploy.
 - `docs/team/`: how work is planned, built and reviewed.
 
 ## Hard rules
 
 - Every route that touches practice data comes after the login check in
   `app.js` and is scoped by `user_id`. Someone else's session answers 404.
-- `MIGRATIONS` is append-only: never edit an entry that has shipped.
+- `MIGRATIONS` is append-only: never edit an entry that has shipped. Each must
+  also work with the previous version, which is still live while it runs.
+- Never loosen the checks in `test-database.js` and `deploy.js` that keep
+  previews and the live database apart.
 - Put text on the page with `h()` from `dom.js`, never as HTML.
 - Never commit `.env`, a secret, the database, or anyone's email address.
 - Don't store email addresses from Google; its `sub` identifies the person.
