@@ -28,7 +28,8 @@ first. Sign comments `[Reviewer]`.
    - **Time**: sessions across midnight, week and month edges, other time
      zones, an open pause.
    - **UI**: run it in a browser at 390×844 and desktop, light and dark, in
-     every state (empty, one, many, error, offline). Look at the screenshots.
+     every state (empty, one, many, error, offline). Look at the screenshots,
+     and check them against `docs/design.md`.
 4. Distrust green checks: they prove the tests ran, not that the feature works.
 
 ## Finishing

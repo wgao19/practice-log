@@ -42,7 +42,9 @@ labels back, and stop.
 1. If coming back to a gated issue: read the owner's reply and follow it;
    remove `tech-design-review`, add `in-dev`.
 2. Branch fresh from `origin/main`.
-3. Build to the issue's scope and acceptance criteria, following `AGENTS.md`.
+3. Build to the issue's scope and acceptance criteria, following `AGENTS.md`,
+   and `docs/design.md` for anything visible. If the issue needs something the
+   design guide doesn't allow, ask ("When stuck").
    Test server logic and time arithmetic without live credentials.
 4. **Verify before the PR:** `npm test` passes, anything visible has been run
    in a browser, and each acceptance criterion is met or explicitly "can't
