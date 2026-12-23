@@ -1,0 +1,161 @@
+import { h } from '../dom.js';
+import { clock, day as formatDay, duration, timeRange } from '../format.js';
+import { staff } from '../staff.js';
+import { localDay, pausedMs, playedMs, practiceMs, sumBetween, totalsByDay, weekStart, addDays } from '../stats.js';
+import { finish, finished, now, pause, remove, resume, running, save, start, store } from '../store.js';
+import { entryForm, NOTES_MAX } from './entry-form.js';
+
+export function practiceView(app) {
+  const ended = store.draft && finished().find((s) => s.id === store.draft.id);
+  if (ended) return finishView(app, ended);
+  const session = running();
+  return session ? runningView(app, session) : idleView(app);
+}
+
+function idleView(app) {
+  const today = localDay(now());
+  const totals = totalsByDay(store.sessions);
+  const todayMs = totals.get(today) ?? 0;
+  const week = weekStart(today);
+  const weekMs = sumBetween(totals, week, addDays(week, 7));
+
+  return {
+    el: h('div', { class: 'cover' },
+      h('p', { class: 'cover-date' }, formatDay(today, { weekday: 'long', day: 'numeric', month: 'long' })),
+      h('h1', {}, todayMs ? `${duration(todayMs)} so far today` : 'Ready to practice?'),
+      h('button', {
+        class: 'button big', type: 'button',
+        onclick: (e) => app.run(e.currentTarget, async () => {
+          await start(localDay(Date.now()));
+          app.render();
+        }),
+      }, 'Start practice'),
+      h('p', { class: 'cover-foot' }, weekMs ? `${duration(weekMs)} this week` : 'Nothing logged yet this week')),
+  };
+}
+
+function runningView(app, { id, notes: savedNotes }) {
+  const session = () => store.sessions.find((s) => s.id === id);
+  const paused = () => session().pauses.some((p) => !p.endedAt);
+
+  const status = h('p', { class: 'cover-date', 'aria-live': 'polite' });
+  const digits = h('div', { class: 'clock', role: 'timer', 'aria-label': 'Practice time' });
+  const line = staff(() => ({ ...session(), end: now(), live: true }));
+
+  const pauseButton = h('button', {
+    class: 'button big quiet', type: 'button',
+    onclick: () => app.run(pauseButton, async () => {
+      await (paused() ? resume(id) : pause(id));
+      paint();
+    }),
+  });
+  const finishButton = h('button', {
+    class: 'button big', type: 'button',
+    onclick: () => app.run(finishButton, async () => {
+      const written = notes.value;
+      await finish(id);
+      clearTimeout(timer);
+      dirty = false;
+      store.draft = { id, breakMin: '0', notes: written };
+      app.render();
+      // The form still has the notes if this fails; saving it sends them again.
+      await save(id, { notes: written });
+    }),
+  }, 'Finish');
+
+  // Notes save themselves a moment after typing stops, and keep trying if offline.
+  let dirty = false;
+  let closed = false;
+  let timer;
+  const saveState = h('span', { class: 'hint', 'aria-live': 'polite' });
+  const notes = h('textarea', {
+    rows: 5, maxlength: NOTES_MAX, value: savedNotes,
+    placeholder: 'Jot things down as you go. You can finish them at the end.',
+    oninput: () => {
+      dirty = true;
+      saveState.textContent = '';
+      saveSoon(800);
+    },
+  });
+  function saveSoon(ms) {
+    clearTimeout(timer);
+    timer = setTimeout(saveNotes, ms);
+  }
+  async function saveNotes() {
+    clearTimeout(timer);
+    if (!dirty) return;
+    dirty = false;
+    try {
+      await save(id, { notes: notes.value });
+      if (!dirty) saveState.textContent = 'Saved';
+    } catch (err) {
+      // Once this screen is gone a late retry could overwrite newer notes.
+      if (err.status || closed) return app.handle(err);
+      dirty = true;
+      saveState.textContent = 'Not saved yet. Trying again.';
+      saveSoon(5000);
+    }
+  }
+
+  function paint() {
+    if (!session()) return;
+    const isPaused = paused();
+    const text = clock(practiceMs(session(), now()));
+    if (digits.textContent !== text) {
+      digits.replaceChildren(...[...text].map((c) => h('span', { class: c === ':' ? 'colon' : 'digit' }, c)));
+    }
+    const label = isPaused ? 'Paused' : 'Practicing';
+    if (status.textContent !== label) status.textContent = label;
+    pauseButton.textContent = isPaused ? 'Resume' : 'Pause';
+    digits.classList.toggle('is-paused', isPaused);
+    document.title = `${isPaused ? 'Paused ' : ''}${text} · Practice Log`;
+    line.draw();
+  }
+
+  const flush = () => { if (document.hidden) saveNotes(); };
+  document.addEventListener('visibilitychange', flush);
+  const tick = setInterval(paint, 250);
+  paint();
+
+  return {
+    el: h('div', {},
+      h('div', { class: 'cover' }, status, digits, line.el,
+        h('div', { class: 'cover-buttons' }, pauseButton, finishButton)),
+      h('div', { class: 'page' },
+        h('label', {}, h('span', { class: 'label-row' }, 'Notes', saveState), notes))),
+    leave() {
+      clearInterval(tick);
+      document.removeEventListener('visibilitychange', flush);
+      closed = true;
+      if (dirty && session()) {
+        session().notes = notes.value;
+        saveNotes();
+      }
+    },
+  };
+}
+
+function finishView(app, session) {
+  const line = staff(() => ({ ...session, end: session.endedAt, live: false }));
+  const paused = pausedMs(session);
+  const done = (view) => { store.draft = null; app.go(view); };
+  const discard = h('button', {
+    class: 'link', type: 'button',
+    onclick: () => {
+      if (!confirm('Delete this session? Its time and notes can’t be recovered.')) return;
+      app.run(discard, async () => { await remove(session.id); done('practice'); });
+    },
+  }, 'Delete session');
+
+  return {
+    el: h('div', {},
+      h('div', { class: 'cover' },
+        h('p', { class: 'cover-date' }, timeRange(session.startedAt, session.endedAt)),
+        h('h1', {}, `${duration(playedMs(session))} on the clock`),
+        line.el,
+        h('p', { class: 'cover-foot' }, paused ? `${duration(paused)} paused, already taken off` : 'No pauses')),
+      h('div', { class: 'page' }, entryForm(app, session, {
+        draft: store.draft, saveLabel: 'Save to journal', actions: discard, onSaved: () => done('journal'),
+      }))),
+  };
+}
