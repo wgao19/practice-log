@@ -29,7 +29,7 @@ function idleView(app) {
           await start(localDay(Date.now()));
           app.render();
         }),
-      }, 'Start practice'),
+      }, 'Start practicing'),
       h('p', { class: 'cover-foot' }, weekMs ? `${duration(weekMs)} this week` : 'Nothing logged yet this week')),
   };
 }
