@@ -3,6 +3,7 @@ import { h } from '../dom.js';
 import { day as formatDay, duration, timeRange } from '../format.js';
 import { pausedMs, practiceMs } from '../stats.js';
 import { finished, remove } from '../store.js';
+import { TYPES } from '../types.js';
 import { entryForm } from './entry-form.js';
 
 export function journalView(app) {
@@ -18,7 +19,7 @@ export function journalView(app) {
     if (!sessions.length) {
       list.replaceChildren(h('p', { class: 'empty' }, finished().length
         ? 'No entries match.'
-        : ['Your journal is empty. ', h('a', { href: '#/practice' }, 'Start a practice session'), ' and it will appear here.']));
+        : ['Your journal is empty. ', h('a', { href: '#/practice' }, 'Start a session'), ' and it will appear here.']));
       return;
     }
     // Every pencil shares one scale: the longest session, or two hours.
@@ -60,13 +61,14 @@ function entry(app, session, full, redraw) {
     }, 'Delete');
     el.replaceChildren(...[
       h('p', { class: 'entry-meta' },
+        session.type !== 'practice' && h('span', { class: 'entry-type' }, TYPES[session.type].name),
         h('strong', {}, duration(practiceMs(session))),
         h('span', {}, timeRange(session.startedAt, session.endedAt)),
-        off >= 60_000 && h('span', {}, `${duration(off)} of breaks`)),
+        off >= 60_000 && h('span', { class: 'entry-off' }, `${duration(off)} of breaks`)),
       pencil(practiceMs(session), off, full),
       session.notes && h('p', { class: 'entry-notes' }, session.notes),
       h('div', { class: 'entry-actions' },
-        h('button', { class: 'link', type: 'button', onclick: edit }, session.notes ? 'Edit' : 'Add notes'),
+        h('button', { class: 'link', type: 'button', onclick: edit }, 'Edit'),
         removeButton),
     ].filter(Boolean));
   }

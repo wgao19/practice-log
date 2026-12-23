@@ -6,7 +6,7 @@ export const store = {
   googleClientId: null,
   sessions: [],       // newest first
   clockOffset: 0,     // server clock minus this device's clock
-  draft: null,        // the finish form for a session that just ended: { id, breakMin, notes }
+  draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes }
 };
 
 export const now = () => Date.now() + store.clockOffset;
@@ -78,7 +78,7 @@ export async function logout() {
   forget();
 }
 
-export const start = (day) => change('POST', '/sessions', { day });
+export const start = (day, type) => change('POST', '/sessions', { day, type });
 export const pause = (id) => change('POST', `/sessions/${id}/pause`);
 export const resume = (id) => change('POST', `/sessions/${id}/resume`);
 export const finish = (id) => change('POST', `/sessions/${id}/finish`);

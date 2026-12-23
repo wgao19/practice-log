@@ -18,6 +18,13 @@ const NOTES = [
   'Ran the whole programme without stopping. Intonation held up; the last page rushes.',
 ];
 
+// Chosen to suit the note at the same place in the list.
+function typeOf(n) {
+  if (n % NOTES.length === 3) return 'rehearsal';
+  if (n % NOTES.length === 6) return 'lesson';
+  return n % (NOTES.length * 4) === 8 ? 'performance' : 'practice';
+}
+
 /** One account with about five months of practice, ending yesterday. The same every time. */
 export async function addSampleData(tx, now = Date.now()) {
   const [{ id: userId }] = await tx.query(
@@ -29,6 +36,7 @@ export async function addSampleData(tx, now = Date.now()) {
   const pauses = [];
   const add = (startedAt, minutes, breakMin, pause) => {
     sessions.push({
+      type: typeOf(sessions.length),
       day: new Date(startedAt).toISOString().slice(0, 10),
       started_at: startedAt,
       ended_at: startedAt + minutes * MIN,
@@ -51,10 +59,10 @@ export async function addSampleData(tx, now = Date.now()) {
   // Sent as one list each: a deploy is far from the database, so many small
   // inserts would be slow.
   await tx.query(`
-    INSERT INTO sessions (user_id, day, started_at, ended_at, break_ms, notes)
-    SELECT $1, day, started_at, ended_at, break_ms, notes
+    INSERT INTO sessions (user_id, type, day, started_at, ended_at, break_ms, notes)
+    SELECT $1, type, day, started_at, ended_at, break_ms, notes
     FROM jsonb_to_recordset($2::jsonb)
-      AS s(day TEXT, started_at BIGINT, ended_at BIGINT, break_ms BIGINT, notes TEXT)
+      AS s(type TEXT, day TEXT, started_at BIGINT, ended_at BIGINT, break_ms BIGINT, notes TEXT)
   `, [userId, JSON.stringify(sessions)]);
   await tx.query(`
     INSERT INTO pauses (session_id, started_at, ended_at)

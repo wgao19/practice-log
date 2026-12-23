@@ -1,7 +1,7 @@
 // Each entry runs once, in order. Append to change the schema; never edit an
 // entry that has already shipped. Migrations run just before a new version
 // goes live, so each must also work with the version it replaces.
-const MIGRATIONS = [
+export const MIGRATIONS = [
   `
   CREATE TABLE users (
     id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -48,6 +48,8 @@ const MIGRATIONS = [
   CREATE INDEX pauses_by_session ON pauses(session_id);
   CREATE UNIQUE INDEX one_open_pause ON pauses(session_id) WHERE ended_at IS NULL;
   `,
+  // The default covers existing sessions, and the version that doesn't send a type.
+  "ALTER TABLE sessions ADD COLUMN type TEXT NOT NULL DEFAULT 'practice'",
 ];
 
 // Held for the whole transaction, so two deploys can't migrate at once.
