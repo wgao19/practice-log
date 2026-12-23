@@ -1,7 +1,7 @@
 import { pencil } from '../charts.js';
 import { h } from '../dom.js';
 import { day as formatDay, duration, timeRange } from '../format.js';
-import { pausedMs, practiceMs } from '../stats.js';
+import { pausedMs, pencilScale, practiceMs } from '../stats.js';
 import { finished, remove } from '../store.js';
 import { TYPES } from '../types.js';
 import { entryForm } from './entry-form.js';
@@ -22,8 +22,8 @@ export function journalView(app) {
         : ['Your journal is empty. ', h('a', { href: '#/practice' }, 'Start a session'), ' and it will appear here, or ', h('a', { href: '#/add' }, 'add a past one'), '.']));
       return;
     }
-    // Every pencil shares one scale: the longest session, or two hours.
-    const full = Math.max(120 * 60_000, ...finished().map((s) => practiceMs(s) + offMs(s)));
+    // Every pencil shares one scale, whatever the search shows.
+    const full = pencilScale(finished().map((s) => practiceMs(s) + offMs(s)));
     const days = Map.groupBy(sessions, (s) => s.day);
     const months = Map.groupBy([...days.keys()].sort().reverse(), (d) => d.slice(0, 7));
     list.replaceChildren(...[...months].map(([month, dates]) => h('section', { class: 'month' },

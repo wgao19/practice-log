@@ -32,10 +32,16 @@ export function withTooltip(el) {
   return { el, stop() { window.removeEventListener('scroll', hide); tip.remove(); } };
 }
 
-/** A pencil as long as the time it stands for: yellow for practice, eraser for time taken off. */
+/**
+ * A pencil as long as the time it stands for: yellow for practice, eraser for
+ * time taken off. `fullMs` fills the width. A longer time does too, with a cut
+ * through the pencil to show that it isn't drawn to scale.
+ */
 export function pencil(ms, offMs, fullMs) {
-  const part = (cls, value) => h('span', { class: cls, style: { 'flex-basis': `${(value / fullMs) * 100}%` } });
-  return h('div', { class: 'pencil', 'aria-hidden': 'true' }, h('div', { class: 'pencil-body' },
+  const total = ms + offMs;
+  const width = Math.max(fullMs, total);
+  const part = (cls, value) => h('span', { class: cls, style: { 'flex-basis': `${(value / width) * 100}%` } });
+  return h('div', { class: total > fullMs ? 'pencil pencil-cut' : 'pencil', 'aria-hidden': 'true' }, h('div', { class: 'pencil-body' },
     offMs >= MIN && part('pencil-off', offMs), part('pencil-on', ms)));
 }
 
