@@ -215,6 +215,7 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 /* Adding a past session */
 .past-form { margin-bottom: var(--space-6); }
 .past-form h2 { width: max-content; max-width: 100%; }
+.past-form .hint { margin: var(--space-2) 0 0; }
 .when { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
 .when > * { min-width: 0; }
 .when input { min-width: 0; }
