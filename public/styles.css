@@ -143,6 +143,7 @@ nav a[aria-current] { color: var(--on); font-weight: 650; box-shadow: inset 0 -4
 @media (min-width: 66rem) { .page:not(.wide) { margin-left: calc((100% - var(--screen)) / 2 - var(--space-5)); } }
 .page > h1 { margin-bottom: var(--space-5); }
 .empty { color: var(--ink-soft); }
+.page-foot { margin-top: var(--space-4); }
 
 /* Controls */
 button, input, textarea { font: inherit; color: inherit; }
@@ -213,8 +214,6 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .actions { display: flex; align-items: center; gap: 1.5rem; }
 
 /* Adding a past session */
-.past-form { margin-bottom: var(--space-6); }
-.past-form h2 { width: max-content; max-width: 100%; }
 .past-form .hint { margin: var(--space-2) 0 0; }
 .when { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
 .when > * { min-width: 0; }

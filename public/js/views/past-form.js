@@ -21,7 +21,8 @@ export const newPast = () => ({
 
 /**
  * The form for a session that wasn't timed. `store.past` holds what's typed, so it
- * survives a failed save and moving around the app. To fill in the form from code,
+ * survives a failed save and moving around the app. The page has the heading,
+ * `#past-title`. To fill in the form from code,
  * set `form.elements[name].value` and dispatch an `input` event on the form.
  * Typing in the line does the same for each field that wasn't changed by hand.
  */
@@ -69,7 +70,6 @@ export function pastForm(app, { onSaved, onCancel }) {
       });
     },
   },
-  h('h2', { id: 'past-title', tabindex: -1 }, 'Add a past session'),
   h('div', {}, h('label', {}, 'Describe it in one line', line), hint),
   typePicker('type', draft.type),
   h('div', { class: 'when' },

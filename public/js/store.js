@@ -7,7 +7,7 @@ export const store = {
   sessions: [],       // newest first
   clockOffset: 0,     // server clock minus this device's clock
   draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes }
-  past: null,         // the form for adding a past session, while it's open: see views/past-form.js
+  past: null,         // what's typed in the form for a past session: see views/past-form.js
 };
 
 export const now = () => Date.now() + store.clockOffset;

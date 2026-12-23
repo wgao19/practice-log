@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { ApiError, forget, loadMe, loadSessions, logout, running, store } from './store.js';
+import { addView } from './views/add.js';
 import { journalView } from './views/journal.js';
 import { loginView } from './views/login.js';
 import { practiceView } from './views/practice.js';
@@ -9,6 +10,7 @@ const VIEWS = {
   practice: { title: 'Practice', view: practiceView },
   journal: { title: 'Journal', view: journalView },
   stats: { title: 'Stats', view: statsView },
+  add: { title: 'Add a past session', view: addView, under: 'practice' },
 };
 
 const header = document.getElementById('header');
@@ -16,6 +18,7 @@ const main = document.getElementById('main');
 const notice = document.getElementById('notice');
 let leave;          // cleanup for the view on screen
 let noticeTimer;
+let target;         // the id of an element to show on the next page
 
 const route = () => (Object.hasOwn(VIEWS, location.hash.slice(2)) ? location.hash.slice(2) : 'practice');
 
@@ -37,7 +40,9 @@ export const app = {
     leave = view.leave;
   },
 
-  go(name) {
+  /** Opens a page, at the element with the id `at` if there is one. */
+  go(name, at) {
+    target = at;
     if (route() === name) app.render();
     else location.hash = `/${name}`;
   },
@@ -79,8 +84,8 @@ export const app = {
 function drawHeader(current) {
   header.replaceChildren(
     h('a', { class: 'brand', href: '#/practice' }, 'Practice Log'),
-    h('nav', { 'aria-label': 'Main' }, Object.entries(VIEWS).map(([name, { title }]) =>
-      h('a', { href: `#/${name}`, 'aria-current': name === current && 'page' }, title))),
+    h('nav', { 'aria-label': 'Main' }, Object.entries(VIEWS).filter(([, { under }]) => !under).map(([name, { title }]) =>
+      h('a', { href: `#/${name}`, 'aria-current': name === current ? 'page' : name === VIEWS[current].under && 'true' }, title))),
     h('div', { class: 'account' },
       h('span', { class: 'handle' }, `@${store.handle}`),
       h('button', {
@@ -94,6 +99,10 @@ window.addEventListener('hashchange', () => {
   app.notify('');
   app.render();
   window.scrollTo(0, 0);
+  const el = target && document.getElementById(target);
+  target = undefined;
+  el?.scrollIntoView({ block: 'center' });
+  el?.focus({ preventScroll: true });
 });
 
 // Coming back to the tab, pick up a session started, paused or finished elsewhere.
