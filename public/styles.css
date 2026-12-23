@@ -295,6 +295,13 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
   background: linear-gradient(90deg, var(--wood) 62%, var(--point) 0);
   clip-path: polygon(0 0, 97.2% 45.4%, 98.4% 46.2%, 99.2% 47.2%, 99.8% 48.6%, 100.0% 50.0%, 99.8% 51.4%, 99.2% 52.8%, 98.4% 53.8%, 97.2% 54.6%, 0 100%);
 }
+/* Longer than it's drawn: a slanted gap near the point, like a break in a chart's axis. */
+.pencil-cut .pencil-body { position: relative; }
+.pencil-cut .pencil-off { flex-shrink: 1; } /* makes room for the least width of the yellow */
+.pencil-cut .pencil-body::after {
+  content: ''; position: absolute; inset: 0 var(--h) 0 auto; width: calc(var(--h) * .75);
+  background: var(--paper); clip-path: polygon(55% 0, 100% 0, 45% 100%, 0 100%);
+}
 
 /* Stats */
 .week { margin-bottom: 2.5rem; }

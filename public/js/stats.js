@@ -56,6 +56,15 @@ export function practiceMs(session, now) {
   return Math.max(0, playedMs(session, now) - session.breakMs);
 }
 
+/**
+ * The time that fills the width in the journal, given the length of every
+ * session. At least two hours, so short sessions look short, and at most four,
+ * so a timer left on overnight doesn't shrink all the others.
+ */
+export function pencilScale(lengths) {
+  return Math.min(240 * MIN, Math.max(120 * MIN, ...lengths));
+}
+
 export function totalsByDay(sessions) {
   const totals = new Map();
   for (const s of sessions) {

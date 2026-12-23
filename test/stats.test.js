@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addDays, buckets, currentStreak, longestStreak, pastTimes, playedMs, practiceMs, totalsByDay, typeTotals, weekStart,
+  addDays, buckets, currentStreak, longestStreak, pastTimes, pencilScale, playedMs, practiceMs, totalsByDay, typeTotals, weekStart,
 } from '../public/js/stats.js';
 
 const MIN = 60_000;
@@ -18,6 +18,16 @@ test('the clock stands still during an open pause', () => {
   const s = session('2026-03-02', 0, { endedAt: null, pauses: [{ startedAt: 10 * MIN, endedAt: null }] });
   assert.equal(practiceMs(s, 12 * MIN), 10 * MIN);
   assert.equal(practiceMs(s, 90 * MIN), 10 * MIN);
+});
+
+test('the journal’s pencils share a scale of two to four hours', () => {
+  const scale = (...minutes) => pencilScale(minutes.map((m) => m * MIN)) / MIN;
+  assert.equal(scale(), 120);
+  assert.equal(scale(30, 60), 120);
+  assert.equal(scale(60, 185), 185);
+  assert.equal(scale(60, 240), 240);
+  assert.equal(scale(60, 241), 240);
+  assert.equal(scale(60, 600), scale(60, 240)); // the 1-hour pencil is as long as with a session at the cap
 });
 
 test('totals add up a day and skip a running session', () => {
