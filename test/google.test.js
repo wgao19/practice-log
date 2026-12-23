@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
-import { after, test } from 'node:test';
-import { createApp } from '../server/app.js';
-import { openDatabase } from '../server/db.js';
+import { test } from 'node:test';
 import { googleVerifier } from '../server/google-token.js';
+import { client, database, serve } from './helpers.js';
 
 const CLIENT_ID = 'test-client.apps.googleusercontent.com';
 
@@ -61,16 +60,11 @@ test('keys are cached, and reloaded when Google rotates them', async () => {
 
 test('signing in with Google', async (t) => {
   const google = fakeGoogle();
+  const db = await database();
+  // A new visitor each time, so no cookie carries over.
   const start = async (options) => {
-    const server = createApp(openDatabase(':memory:'), options).listen(0);
-    await new Promise((resolve) => server.once('listening', resolve));
-    after(() => { server.closeAllConnections(); server.close(); });
-    return async (path, body) => {
-      const res = await fetch(`http://localhost:${server.address().port}/api${path}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      });
-      return { status: res.status, cookie: res.headers.get('set-cookie'), ...await res.json() };
-    };
+    const url = await serve(db, options);
+    return (path, body) => client(url)('POST', path, body);
   };
   const post = await start({
     googleClientId: CLIENT_ID, inviteCode: 'fugue', verifyGoogle: googleVerifier(CLIENT_ID, google.fetch),
@@ -81,12 +75,12 @@ test('signing in with Google', async (t) => {
     const credential = google.token();
     const first = await post('/google', { credential });
     assert.equal(first.needsHandle, true);
-    assert.equal(first.cookie, null);
+    assert.equal(first.setCookie, null);
     assert.equal((await post('/google', { credential, handle: 'robert' })).status, 403);
     assert.equal((await post('/google', { credential, handle: 'Clara', invite: 'fugue' })).status, 409);
     const joined = await post('/google', { credential, handle: 'robert', invite: 'fugue' });
     assert.equal(joined.status, 201);
-    assert.ok(joined.cookie);
+    assert.ok(joined.setCookie);
     assert.equal((await post('/google', { credential: google.token() })).handle, 'robert');
   });
 

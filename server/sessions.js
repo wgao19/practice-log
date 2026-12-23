@@ -1,98 +1,93 @@
-import { transaction } from './db.js';
 import { HttpError } from './errors.js';
 
 const NOTES_MAX = 20_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function listSessions(db, userId) {
-  const rows = db.prepare('SELECT * FROM sessions WHERE user_id = ? ORDER BY started_at DESC').all(userId);
-  const pauses = db.prepare(`
-    SELECT pauses.* FROM pauses JOIN sessions ON sessions.id = pauses.session_id
-    WHERE sessions.user_id = ? ORDER BY pauses.started_at
-  `).all(userId);
+export async function listSessions(db, userId) {
+  const [rows, pauses] = await Promise.all([
+    db.query('SELECT * FROM sessions WHERE user_id = $1 ORDER BY started_at DESC', [userId]),
+    db.query(`
+      SELECT pauses.* FROM pauses JOIN sessions ON sessions.id = pauses.session_id
+      WHERE sessions.user_id = $1 ORDER BY pauses.started_at
+    `, [userId]),
+  ]);
   const bySession = Map.groupBy(pauses, (p) => p.session_id);
   return rows.map((row) => toJson(row, bySession.get(row.id) ?? []));
 }
 
-export function startSession(db, userId, day) {
+export async function startSession(db, userId, day) {
   checkDay(day);
-  if (db.prepare('SELECT 1 FROM sessions WHERE user_id = ? AND ended_at IS NULL').get(userId)) {
-    throw new HttpError(409, 'A practice session is already running.');
-  }
-  const { lastInsertRowid } = db
-    .prepare('INSERT INTO sessions (user_id, day, started_at) VALUES (?, ?, ?)')
-    .run(userId, day, Date.now());
-  return getSession(db, userId, lastInsertRowid);
+  const [row] = await db.query(`
+    INSERT INTO sessions (user_id, day, started_at) VALUES ($1, $2, $3)
+    ON CONFLICT (user_id) WHERE ended_at IS NULL DO NOTHING RETURNING *
+  `, [userId, day, Date.now()]);
+  if (!row) throw new HttpError(409, 'A practice session is already running.');
+  return toJson(row, []);
 }
 
 // Pausing a paused session (a double tap, a second device) changes nothing.
-export function pauseSession(db, userId, id) {
-  requireRunning(db, userId, id);
-  db.prepare('INSERT INTO pauses (session_id, started_at) VALUES (?, ?) ON CONFLICT DO NOTHING')
-    .run(id, Date.now());
-  return getSession(db, userId, id);
-}
+export const pauseSession = (db, userId, id) => changeRunning(db, userId, id, (tx, now) =>
+  tx.query('INSERT INTO pauses (session_id, started_at) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, now]));
 
-export function resumeSession(db, userId, id) {
-  requireRunning(db, userId, id);
-  closePause(db, id, Date.now());
-  return getSession(db, userId, id);
-}
+export const resumeSession = (db, userId, id) => changeRunning(db, userId, id, (tx, now) =>
+  closePause(tx, id, now));
 
-export function finishSession(db, userId, id) {
-  requireRunning(db, userId, id);
-  const now = Date.now();
-  transaction(db, () => {
-    closePause(db, id, now);
-    db.prepare('UPDATE sessions SET ended_at = ? WHERE id = ?').run(now, id);
-  });
-  return getSession(db, userId, id);
-}
+export const finishSession = (db, userId, id) => changeRunning(db, userId, id, async (tx, now) => {
+  await closePause(tx, id, now);
+  await tx.query('UPDATE sessions SET ended_at = $1 WHERE id = $2', [now, id]);
+});
 
-export function updateSession(db, userId, id, { notes, breakMs }) {
-  const session = getSession(db, userId, id);
-
+export async function updateSession(db, userId, id, { notes, breakMs }) {
   if (notes !== undefined && (typeof notes !== 'string' || notes.length > NOTES_MAX)) {
     throw new HttpError(400, `Notes can be up to ${NOTES_MAX.toLocaleString('en')} characters.`);
   }
+  if (breakMs !== undefined && (!Number.isSafeInteger(breakMs) || breakMs < 0)) {
+    throw new HttpError(400, 'Break time must be zero or more.');
+  }
   if (breakMs !== undefined) {
-    if (!Number.isSafeInteger(breakMs) || breakMs < 0) {
-      throw new HttpError(400, 'Break time must be zero or more.');
-    }
+    const session = await getSession(db, userId, id);
     if (!session.endedAt) throw new HttpError(409, 'Finish the session before adding break time.');
     const paused = session.pauses.reduce((sum, p) => sum + p.endedAt - p.startedAt, 0);
     if (breakMs > session.endedAt - session.startedAt - paused) {
       throw new HttpError(400, 'Break time can’t be longer than the session.');
     }
   }
-
-  db.prepare('UPDATE sessions SET notes = ?, break_ms = ? WHERE id = ?')
-    .run(notes ?? session.notes, breakMs ?? session.breakMs, id);
+  // Only what was sent is changed. Postgres can't store NUL characters.
+  await db.query(`
+    UPDATE sessions SET notes = COALESCE($1, notes), break_ms = COALESCE($2, break_ms)
+    WHERE id = $3 AND user_id = $4
+  `, [notes?.replaceAll('\0', '') ?? null, breakMs ?? null, id, userId]);
   return getSession(db, userId, id);
 }
 
-export function deleteSession(db, userId, id) {
-  getSession(db, userId, id);
-  db.prepare('DELETE FROM sessions WHERE id = ?').run(id);
+export async function deleteSession(db, userId, id) {
+  const gone = await db.query('DELETE FROM sessions WHERE id = $1 AND user_id = $2 RETURNING id', [id, userId]);
+  if (!gone.length) throw notFound();
 }
 
 // Someone else's session looks the same as one that doesn't exist.
-function getSession(db, userId, id) {
-  const row = db.prepare('SELECT * FROM sessions WHERE id = ? AND user_id = ?').get(id, userId);
-  if (!row) throw new HttpError(404, 'That session no longer exists.');
-  const pauses = db.prepare('SELECT * FROM pauses WHERE session_id = ? ORDER BY started_at').all(id);
-  return toJson(row, pauses);
+const notFound = () => new HttpError(404, 'That session no longer exists.');
+
+async function getSession(db, userId, id) {
+  const [row] = await db.query('SELECT * FROM sessions WHERE id = $1 AND user_id = $2', [id, userId]);
+  if (!row) throw notFound();
+  return toJson(row, await db.query('SELECT * FROM pauses WHERE session_id = $1 ORDER BY started_at', [id]));
 }
 
-function requireRunning(db, userId, id) {
-  if (getSession(db, userId, id).endedAt) {
-    throw new HttpError(409, 'That session has already finished.');
-  }
+// Locks the session, so a pause and a finish at the same moment happen in turn.
+function changeRunning(db, userId, id, change) {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.query(
+      'SELECT ended_at FROM sessions WHERE id = $1 AND user_id = $2 FOR UPDATE', [id, userId]);
+    if (!row) throw notFound();
+    if (row.ended_at) throw new HttpError(409, 'That session has already finished.');
+    await change(tx, Date.now());
+    return getSession(tx, userId, id);
+  });
 }
 
-function closePause(db, id, now) {
-  db.prepare('UPDATE pauses SET ended_at = ? WHERE session_id = ? AND ended_at IS NULL').run(now, id);
-}
+const closePause = (tx, id, now) =>
+  tx.query('UPDATE pauses SET ended_at = $1 WHERE session_id = $2 AND ended_at IS NULL', [now, id]);
 
 // The browser sends its local date; time zones put that within a day of UTC's.
 function checkDay(day) {
