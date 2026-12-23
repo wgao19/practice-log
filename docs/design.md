@@ -83,4 +83,5 @@ button says what it does: "Start practicing", "Finish", "Save to journal".
 ## Changing the design
 
 The owner decides changes to this guide. A change to the design updates this
-file in the same PR.
+file in the same PR: by the designer, or by the Developer when they pick the PR
+up.
