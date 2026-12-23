@@ -19,7 +19,7 @@ export function addView(app) {
       })),
     leave() {
       // Keep what's typed, but not an untouched form: its date would go stale.
-      if (store.past === draft && !['time', 'hours', 'minutes', 'notes'].some((name) => draft[name])) store.past = null;
+      if (store.past === draft && !['line', 'time', 'hours', 'minutes', 'notes'].some((name) => draft[name])) store.past = null;
     },
   };
 }
