@@ -13,6 +13,8 @@ export function practiceView(app) {
   return session ? runningView(app, session) : idleView(app);
 }
 
+const addLink = () => h('a', { class: 'link', href: '#/add' }, 'Add a past session');
+
 function idleView(app) {
   const today = localDay(now());
   const totals = totalsByDay(store.sessions);
@@ -39,6 +41,7 @@ function idleView(app) {
       h('h1', {}, todayMs ? `${duration(todayMs)} so far today` : 'Ready to play?'),
       picker,
       startButton,
+      h('p', {}, 'Didn’t use the timer? ', addLink()),
       h('p', { class: 'cover-foot' }, weekMs ? `${duration(weekMs)} this week` : 'Nothing logged yet this week')),
   };
 }
@@ -134,7 +137,8 @@ function runningView(app, { id, type, notes: savedNotes }) {
       h('div', { class: 'cover' }, status, digits, line.el,
         h('div', { class: 'cover-buttons' }, pauseButton, finishButton)),
       h('div', { class: 'page' },
-        h('label', {}, h('span', { class: 'label-row' }, 'Notes', saveState), notes))),
+        h('label', {}, h('span', { class: 'label-row' }, 'Notes', saveState), notes),
+        h('p', { class: 'page-foot' }, addLink()))),
     leave() {
       clearInterval(tick);
       document.removeEventListener('visibilitychange', flush);

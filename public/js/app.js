@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { ApiError, forget, loadMe, loadSessions, logout, running, store } from './store.js';
+import { addView } from './views/add.js';
 import { importView } from './views/import.js';
 import { journalView } from './views/journal.js';
 import { loginView } from './views/login.js';
@@ -10,7 +11,8 @@ const VIEWS = {
   practice: { title: 'Practice', view: practiceView },
   journal: { title: 'Journal', view: journalView },
   stats: { title: 'Stats', view: statsView },
-  import: { title: 'Import from a calendar', view: importView, under: 'journal' },
+  import: { title: 'Import from a calendar', view: importView, under: 'practice' },
+  add: { title: 'Add a past session', view: addView, under: 'practice' },
 };
 
 const header = document.getElementById('header');
@@ -19,6 +21,7 @@ const notice = document.getElementById('notice');
 const browserBar = document.querySelectorAll('meta[name="theme-color"]');
 let leave;          // cleanup for the view on screen
 let noticeTimer;
+let target;         // the id of an element to show on the next page
 
 const route = () => (Object.hasOwn(VIEWS, location.hash.slice(2)) ? location.hash.slice(2) : 'practice');
 
@@ -48,7 +51,9 @@ export const app = {
     for (const meta of browserBar) meta.content = backgroundColor;
   },
 
-  go(name) {
+  /** Opens a page, at the element with the id `at` if there is one. */
+  go(name, at) {
+    target = at;
     if (route() === name) app.render();
     else location.hash = `/${name}`;
   },
@@ -105,6 +110,10 @@ window.addEventListener('hashchange', () => {
   app.notify('');
   app.render();
   window.scrollTo(0, 0);
+  const el = target && document.getElementById(target);
+  target = undefined;
+  el?.scrollIntoView({ block: 'center' });
+  el?.focus({ preventScroll: true });
 });
 
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', app.matchBrowserBar);
