@@ -3,7 +3,6 @@
   "framework": "express",
   "buildCommand": "node server/deploy.js",
   "regions": ["sin1"],
-  "rewrites": [{ "source": "/", "destination": "/index.html" }],
   "headers": [
     {
       "source": "/(.*)",

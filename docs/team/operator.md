@@ -8,11 +8,10 @@ or email addresses.
 ## Status
 
 - The first version (timer, journal, stats, accounts) is built.
-- The code for hosting is built (#2). The owner's setup steps are in
-  [`docs/hosting.md`](../hosting.md).
-- Not set up yet: a project issue, and scheduled Developer and
-  Reviewer routines. Until the routines exist, run the roles by hand, in
-  separate sessions.
+- The app is live at https://practice-log-sable.vercel.app. Setup and limits are
+  in [`docs/hosting.md`](../hosting.md).
+- The project issue is #5. New work goes there as sub-issues; until there is
+  one, the Developer has nothing to do.
 
 ## Handling requests
 
@@ -27,7 +26,8 @@ or email addresses.
 - **Sign-in:** Google (ID-token flow, client ID only, no client secret) or a
   password. Everyone picks a unique handle. Google email addresses aren't
   stored.
-
+- **No invite code:** the owner found it over-complicated, so anyone with the
+  address can register. `INVITE_CODE` still works if that changes.
 - **Hosting:** Vercel Hobby and Neon Free, both in Singapore (#2). Supabase
   was considered, for Google sign-in on previews, and turned down: free
   projects pause after about a week without use and have no backups.
@@ -36,14 +36,22 @@ or email addresses.
 - **Previews** use a separate test database, reset on every preview deploy, and
   a sample account with a password. They share it, so the newest deploy wins.
 
-## Setting up the routines
+## Routines
 
-- One scheduled task per role, each starting a fresh session. The prompt only
-  needs to say which role it is and to follow `docs/team/<role>.md` from
-  `origin/main`.
-- A scheduled task made from a session starts with **no repository**. Attach
-  this one in the claude.ai Routines page, or it can't clone or comment.
-- Run the Reviewer about half an hour after the Developer.
+| Routine | Trigger | Runs at (Singapore) |
+|---|---|---|
+| Practice Log Developer | `trig_017kMuKKEvKVbTukhn2VrME8` | 10:09, 14:09, 18:09, 21:09 |
+| Practice Log Reviewer | `trig_01GgLC5zjo2RNJjkbZcSCu6v` | 10:53, 14:53, 18:53, 21:53 |
+
+- Each run is a fresh session. Its prompt only points to the role files here and
+  repeats the rules that matter most, so change the files, not the prompt.
+- Each routine needs this repository attached in its settings at
+  claude.ai/code/routines, which only the owner can do. One made with
+  `create_trigger` starts without it, and its runs can't attach it themselves:
+  they can read the code but not issues or PRs.
+- `fire_trigger` runs one straight away. Read the result on GitHub, or with
+  `list_events`.
+- Pause both with `update_trigger` when there will be no work for a while.
 
 ## Lessons from szuk-and-wei
 
@@ -55,4 +63,11 @@ or email addresses.
   time alongside `buildCommand`.
 - **Google sign-in doesn't work on Vercel previews**, only on addresses listed
   in the Google client. Signed-in checks happen after deploy.
-- **Sandboxes can't reach Vercel**, so the owner checks the live site.
+- **Sandboxes can't reach most of Vercel.** The owner's Default environment
+  allows the live address, but not previews or build logs.
+
+## Lessons from this repo
+
+- **A passing `vercel build` doesn't prove a route works.** The first home page
+  fix looked right in its output and did nothing live. After a deploy that
+  changes `vercel.json` or `app.js`, check the live address.
