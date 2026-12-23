@@ -37,6 +37,8 @@ and desktop, in light and dark.
 - `public/js/app.js`: routing, header, error messages. `store.js` holds the
   person's data and makes every request. `views/` has one file per screen.
 - `public/js/stats.js`: all time and date arithmetic. Pure; tested in Node.
+- `public/js/line.js`: reads a past session typed as one line, and has the words
+  for each type. Pure; tested in Node.
 - `public/js/types.js`: the session types, their wording and the picker.
 - `public/js/charts.js`, `staff.js`: the charts and pencils, and the timer's
   music staff.
