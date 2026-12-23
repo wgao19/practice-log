@@ -81,7 +81,12 @@ export function pastForm(app, { onSaved, onCancel }) {
   error,
   summary,
   h('label', {}, 'Notes', h('textarea', { name: 'notes', rows: 4, maxlength: NOTES_MAX, value: draft.notes, placeholder: NOTES_HINT })),
-  h('div', { class: 'actions' }, button, h('button', { class: 'link', type: 'button', onclick: onCancel }, 'Cancel')));
+  h('div', { class: 'actions' }, button, h('button', { class: 'link', type: 'button', onclick: onCancel }, 'Cancel')),
+  h('p', { class: 'hint' }, 'Many to add? ', h('a', {
+    href: '#/import',
+    // An untouched form would still be open on the way back, with a date that may be old.
+    onclick: () => { if (!['line', 'time', 'hours', 'minutes', 'notes'].some((name) => draft[name])) store.past = null; },
+  }, 'Import them from a calendar file')));
 
   function fillIn() {
     const read = readLine(line.value, now());

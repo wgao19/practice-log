@@ -28,7 +28,7 @@ const TYPE_WORDS = {
   rehearsal: { words: 'rehears(?:al|ed|ing)', also: 'dress rehearsal|sectional|sound ?check|sitzprobe' },
   performance: { words: 'performance|performed|concert|gig', also: 'recital' },
 };
-const NOT_A_TYPE = '(?!\\s+(?:pieces?|program(?:me)?|music|rep|repertoire|prep|pitch|[eé]tudes?)(?!\\p{L}))';
+const NOT_A_TYPE = '(?!\\s+(?:pieces?|program(?:me)?|music|rep|repertoire|prep|pitch|tickets?|reviews?|halls?|[eé]tudes?)(?!\\p{L}))';
 // What comes after these is what the session was for, not what it was: "practice for Sunday's concert".
 const FOR = new RegExp(`(?<!\\p{L})(?:for|before|after)\\s+(?:(?:the|my|our|an?|this|next|${WEEKDAY}|\\p{L}+['’]s)\\s+)*$`, 'iu');
 

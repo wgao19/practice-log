@@ -4,7 +4,7 @@ Time your music practice, keep notes on it, and see how it adds up.
 
 - **Practice**: start, pause and finish a session: practice, a lesson, a rehearsal or a performance. The timer lives on the server, so closing the tab or switching devices doesn't lose it. Notes save as you type.
 - **Finish**: forgot to pause? Enter the break time afterwards and it comes off the total.
-- **Journal**: every session by date, with search. Add one afterwards if you didn't have the timer running, by typing a line such as "lesson Monday 8-9pm". Type, break time and notes stay editable.
+- **Journal**: every session by date, with search. Add one afterwards if you didn't have the timer running, by typing a line such as "lesson Monday 8-9pm". Or import a year of lessons, rehearsals and concerts from a calendar file (`.ics`), which is read on your device and never uploaded. Type, break time and notes stay editable.
 - **Stats**: this week, streaks, daily / weekly / monthly charts, time by session type and a map of the year.
 
 People log in with Google or with a password, and everyone picks a unique handle. No email address is stored.

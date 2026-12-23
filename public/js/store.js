@@ -8,6 +8,7 @@ export const store = {
   clockOffset: 0,     // server clock minus this device's clock
   draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes }
   past: null,         // the form for adding a past session, while it's open: see views/past-form.js
+  calendar: null,     // the calendar file being imported, and what's chosen from it: see views/import.js
 };
 
 export const now = () => Date.now() + store.clockOffset;
@@ -68,12 +69,13 @@ export async function enter(kind, fields) {
   if (needsHandle) return false;
   await loadSessions();
   if (store.past?.handle !== handle) store.past = null;
+  if (store.calendar?.handle !== handle) store.calendar = null;
   store.handle = handle;
   return true;
 }
 
-// Keeps `past`, so nothing typed is lost when a login runs out. enter() drops
-// it if someone else logs in.
+// Keeps `past` and `calendar`, so nothing is lost when a login runs out. enter()
+// drops them if someone else logs in.
 export function forget() {
   Object.assign(store, { handle: null, sessions: [], draft: null });
 }
@@ -81,11 +83,20 @@ export function forget() {
 export async function logout() {
   await request('POST', '/logout');
   store.past = null;
+  store.calendar = null;
   forget();
 }
 
 export const start = (day, type) => change('POST', '/sessions', { day, type });
 export const addPast = (fields) => change('POST', '/sessions/past', fields);
+/** Adds many past sessions, all or nothing. Resolves to how many weren't in the journal yet. */
+export async function importPast(sessions) {
+  const added = (await request('POST', '/sessions/import', { sessions })).sessions;
+  added.forEach(put);
+  // The rest were added from somewhere else, so this list is out of date. They're saved either way.
+  if (added.length < sessions.length) await loadSessions().catch(() => {});
+  return added.length;
+}
 export const pause = (id) => change('POST', `/sessions/${id}/pause`);
 export const resume = (id) => change('POST', `/sessions/${id}/resume`);
 export const finish = (id) => change('POST', `/sessions/${id}/finish`);

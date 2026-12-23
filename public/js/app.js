@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { ApiError, forget, loadMe, loadSessions, logout, running, store } from './store.js';
+import { importView } from './views/import.js';
 import { journalView } from './views/journal.js';
 import { loginView } from './views/login.js';
 import { practiceView } from './views/practice.js';
@@ -9,6 +10,7 @@ const VIEWS = {
   practice: { title: 'Practice', view: practiceView },
   journal: { title: 'Journal', view: journalView },
   stats: { title: 'Stats', view: statsView },
+  import: { title: 'Import from a calendar', view: importView, under: 'journal' },
 };
 
 const header = document.getElementById('header');
@@ -79,8 +81,8 @@ export const app = {
 function drawHeader(current) {
   header.replaceChildren(
     h('a', { class: 'brand', href: '#/practice' }, 'Practice Log'),
-    h('nav', { 'aria-label': 'Main' }, Object.entries(VIEWS).map(([name, { title }]) =>
-      h('a', { href: `#/${name}`, 'aria-current': name === current && 'page' }, title))),
+    h('nav', { 'aria-label': 'Main' }, Object.entries(VIEWS).filter(([, { under }]) => !under).map(([name, { title }]) =>
+      h('a', { href: `#/${name}`, 'aria-current': name === current ? 'page' : name === VIEWS[current].under && 'true' }, title))),
     h('div', { class: 'account' },
       h('span', { class: 'handle' }, `@${store.handle}`),
       h('button', {
