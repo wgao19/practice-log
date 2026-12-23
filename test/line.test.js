@@ -115,7 +115,42 @@ test('says what isn’t clear instead of guessing', () => asks([
   ['practice for Sunday concert 9-10am', /“Sunday”/, 'practice', '', '09:00', '1h', 'for Sunday concert'],
   ['Monday 7-8pm and 9-10pm', /more than one time/, 'practice', '2026-12-21', '', '', '7-8pm and 9-10pm'],
   ['Monday 7pm 20 min scales 40 min Bach', /more than one length/, 'practice', '2026-12-21', '19:00', '', '20 min scales 40 min Bach'],
-  ['rehearsal then lesson 7-8am', /rehearsal and lesson/, 'rehearsal', '2026-12-23', '07:00', '1h', 'then lesson'],
+  ['4/4 march 7-8am', /“4\/4”/, 'practice', '', '07:00', '1h', '4/4 march'],
+  ['8-9 Dec 7am 1h', /“8-9 Dec”/, 'practice', '', '07:00', '1h', '8-9 Dec'],
+  ['rehearsal then lesson 7-8am', /rehearsal and lesson/, 'practice', '2026-12-23', '07:00', '1h', 'rehearsal then lesson'],
+  ['lesson then concert 7-8am', /lesson and performance/, 'practice', '2026-12-23', '07:00', '1h', 'lesson then concert'],
+]));
+
+test('figures that could be a time signature stay in the notes when another word gives the day', () => reads([
+  ['Monday 7-8pm 3/4 waltz', 'practice', '2026-12-21', '19:00', '1h', '3/4 waltz'],
+  ['3/4 waltz Monday 7-8pm', 'practice', '2026-12-21', '19:00', '1h', '3/4 waltz'],
+  ['12/8 gigue yesterday 6-7pm', 'practice', '2026-12-22', '18:00', '1h', '12/8 gigue'],
+  ['Monday 7-8pm Dvořák 8/2', 'practice', '2026-12-21', '19:00', '1h', 'Dvořák 8/2'],
+  ['Monday 7-8pm 4/4 march', 'practice', '2026-12-21', '19:00', '1h', '4/4 march'],
+  ['15/8 yesterday 6-7pm', 'practice', '2026-12-22', '18:00', '1h', '15/8'],
+  ['4/4/2026 7-8pm', 'practice', '2026-04-04', '19:00', '1h', ''],
+]));
+
+test('a month that may be a name, or the first of two days, doesn’t set the date', () => {
+  asks([
+    ['lesson with May 7-8pm', /“May 7-8pm”.*date and start time/, 'lesson', '', '', '', 'with May 7-8pm'],
+    ['lesson with May 7 - 8pm', /“May 7 - 8pm”.*date and start time/, 'lesson', '', '', '', 'with May 7 - 8pm'],
+    ['yesterday lesson with May 7-8pm', /“May 7-8pm”.*the start time/, 'lesson', '2026-12-22', '', '', 'with May 7-8pm'],
+    ['Dec 7-8 7pm 1h', /“Dec 7-8”.*the date below/, 'practice', '', '19:00', '1h', 'Dec 7-8'],
+  ]);
+  reads([
+    ['lesson with May yesterday 7-8pm', 'lesson', '2026-12-22', '19:00', '1h', 'with May'],
+    ['lesson with May 7:30-8pm', 'lesson', '2026-12-23', '19:30', '30m', 'with May'],
+    ['lesson with May from 7-8pm', 'lesson', '2026-12-23', '19:00', '1h', 'with May'],
+    ['May 7 7-8pm', 'practice', '2026-05-07', '19:00', '1h', ''],
+    ['3rd of May 7-8pm', 'practice', '2026-05-03', '19:00', '1h', ''],
+  ]);
+});
+
+test('a clear time is read whatever stands beside it', () => reads([
+  ['practice 45m 7pm', 'practice', '2026-12-23', '19:00', '45m', ''],
+  ['Monday 7-8pm m. 12', 'practice', '2026-12-21', '19:00', '1h', 'm. 12'],
+  ['Monday 7-8pm March slowly', 'practice', '2026-12-21', '19:00', '1h', 'March slowly'],
 ]));
 
 test('everyday words for each type', () => {

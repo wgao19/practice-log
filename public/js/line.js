@@ -17,6 +17,8 @@ const MONTHS = ['jan(?:uary)?', 'feb(?:ruary)?', 'mar(?:ch)?', 'apr(?:il)?', 'ma
 const MONTH = `(?:${MONTHS.join('|')})`;
 const WEEKDAYS = ['sun(?:day)?', 'mon(?:day)?', 'tue(?:s(?:day)?)?', 'wed(?:nesday)?', 'thu(?:r(?:s(?:day)?)?)?', 'fri(?:day)?', 'sat(?:urday)?'];
 const WEEKDAY = `(?:${WEEKDAYS.join('|')})`;
+// Months that are also names or words, as in "lesson with May".
+const NAME_MONTH = /^(?:jan|march|april|may|june|august)$/i;
 const indexIn = (list, word) => list.findIndex((w) => new RegExp(`^${w}$`, 'iu').test(word));
 
 // Words for each type. Those in `also` say more than the type does, so they stay in the notes too.
@@ -30,7 +32,10 @@ const NOT_A_TYPE = '(?!\\s+(?:pieces?|program(?:me)?|music|rep|repertoire|prep|p
 // What comes after these is what the session was for, not what it was: "practice for Sunday's concert".
 const FOR = new RegExp(`(?<!\\p{L})(?:for|before|after)\\s+(?:(?:the|my|our|an?|this|next|${WEEKDAY}|\\p{L}+['’]s)\\s+)*$`, 'iu');
 
-/** The type a text mentions: { type, at, text, keep, other }, or null. `other` is a second type it might be. */
+/**
+ * The type a text mentions: { type, at, text, keep, other }, or null. If `other` is set,
+ * the text mentions that type as well, and which one it was isn't clear.
+ */
 export function typeIn(text) {
   const found = [];
   for (const [type, { words, also }] of Object.entries(TYPE_WORDS)) {
@@ -43,18 +48,18 @@ export function typeIn(text) {
     }
   }
   found.sort((a, b) => a.at - b.at);
-  // A "concert rehearsal" is a rehearsal, so performance only counts by itself.
-  const first = found.find((f) => f.type !== 'performance') ?? found[0];
-  if (!first) return null;
-  const other = found.find((f) => f.type !== first.type && f.type !== 'performance')?.type;
-  return { ...first, other };
+  // A "concert rehearsal" is a rehearsal.
+  const [first, ...rest] = found.filter((f, i) => f.type !== 'performance' || !found[i + 1]
+    || /\S/.test(text.slice(f.at + f.text.length, found[i + 1].at)));
+  return first ? { ...first, other: rest.find((f) => f.type !== first.type)?.type } : null;
 }
 
 const CLOCK = '(?:noon|midnight|\\d{1,2}(?:[:.]\\d{2})?(?:\\s?(?:am|pm|a\\.m\\.?|p\\.m\\.?))?)';
 const UNIT = '(?:h|hrs?|hours?|m|mins?|minutes?)';
-const NOT_A_CLOCK = `(?!\\s*(?:${UNIT}|(?:st|nd|rd|th)?\\s*(?:of\\s+)?${MONTH})(?!\\p{L}))`;
+// After am or pm it's a time whatever follows, as in "8pm March slowly".
+const NOT_A_CLOCK = `(?:(?<=\\d\\s?[ap]\\.?m\\.?)|(?!\\s*(?:${UNIT}|(?:st|nd|rd|th)?\\s*(?:of\\s+)?${MONTH})(?!\\p{L})))`;
 // "bars 7-10" and "op. 8" are never times.
-const COUNTED = /(?<!\p{L})(?:bars?|measures?|mm?|op|opus|nos?|numbers?|pages?|pp?|lines?|letters?|movements?|mvts?|variations?|vars?|[eé]tudes?|exercises?|chapters?|k|kv|bwv)\.?\s*$/iu;
+const COUNTED = /(?<![\p{L}\d])(?:bars?|measures?|mm?|op|opus|nos?|numbers?|pages?|pp?|lines?|letters?|movements?|mvts?|variations?|vars?|[eé]tudes?|exercises?|chapters?|k|kv|bwv)\.?\s*$/iu;
 
 /** One time as typed: { h, m, half }, where half is 'am', 'pm' or null. Null if no clock shows it. */
 function clock(text) {
@@ -134,7 +139,8 @@ export function readLine(line, now) {
     const year = y && (y.length === 2 ? `20${y}` : y);
     const readings = [[a, b], [b, a]].map(([month, day]) => year ? realDay(year, month, day) : latest(month, day));
     const days = [...new Set(readings.filter(Boolean))];
-    if (days.length === 1) dates.push({ ...item, day: days[0] });
+    // 4/4 and 15/8 can also be time signatures.
+    if (days.length === 1 && (year || !/^0?[248]$/.test(b))) dates.push({ ...item, day: days[0] });
     else if (days.length) maybe.push(item);
   };
   /** The most recent time this date came round. */
@@ -152,7 +158,7 @@ export function readLine(line, now) {
     const day = realDay(m[3], m[2], m[1]);
     (day ? dates : maybe).push({ at: m.index, text: m[0], day });
   }
-  const figures = [...dates, ...maybe];
+  const figures = [...dates];
   useAll(figures);
 
   // --- Times.
@@ -160,13 +166,22 @@ export function readLine(line, now) {
   const partOfDay = (part?.[1] ?? part?.[2])?.toLowerCase();
   const times = [];
   const vague = [];
+  const either = []; // "May 7-8pm": 7 May, or a time after a name
   const range = re(`(?:(?<!\\p{L})(from|at)\\s+)?${START}(${CLOCK})(\\s*[-–—]\\s*|\\s+(?:to|till?|until)\\s+)(${CLOCK})${END}${NOT_A_CLOCK}`);
   for (let m; (m = range.exec(left));) {
     const before = left.slice(0, m.index);
     const [from, to] = [clock(m[2]), clock(m[4])];
     const skip = () => { range.lastIndex = m.index + m[0].length - m[4].length - m[3].length; };
     // In "Dec 8 - 7pm" the 8 is the day.
-    const isDate = new RegExp(`(?<!\\d(?:st|nd|rd|th)?\\s*)(?<!\\p{L})${MONTH}\\.?\\s+$`, 'iu').test(before);
+    const bare = (text) => /^\d+$/.test(text);
+    const month = !m[1] && bare(m[2])
+      && new RegExp(`(?<!\\d(?:st|nd|rd|th)?\\s*(?:of\\s+)?)(?<!\\p{L})(${MONTH})\\.?\\s+$`, 'iu').exec(before);
+    // But "May 7-8pm" may be about someone called May, and "Dec 7-8" may be two days.
+    if (month && (bare(m[4]) || (NAME_MONTH.test(month[1]) && from?.h >= 1 && from.h <= 12 && to))) {
+      either.push({ at: month.index, text: month[0] + m[0] });
+      continue;
+    }
+    const isDate = Boolean(month);
     if (!from || !to || isDate || COUNTED.test(before) || (from.h > 12 && to.half)) { skip(); continue; }
     const item = { at: m.index, text: m[0] };
     if (from.bare && to.bare) {
@@ -178,8 +193,8 @@ export function readLine(line, now) {
     else vague.push(item);
   }
   useAll(times);
-  const hidden = left; // vague ranges are left for the notes, but aren't read again below
-  useAll(vague);
+  const hidden = left; // unclear ranges are left for the notes, but aren't read again below
+  useAll([...vague, ...either]);
   const named = [];
   for (const m of left.matchAll(re(`(?:(?<!\\p{L})(at|from)\\s+)?${START}(${CLOCK})${END}${NOT_A_CLOCK}`))) {
     const from = clock(m[2]);
@@ -220,7 +235,7 @@ export function readLine(line, now) {
 
   // --- Type.
   const type = typeIn(line);
-  if (type && !type.keep) use(type.at, type.text);
+  if (type && !type.other && !type.keep) use(type.at, type.text);
   if (type?.other) unclear.push(`This mentions both ${type.type} and ${type.other}. Check the type below.`);
 
   // --- Days in words.
@@ -235,6 +250,9 @@ export function readLine(line, now) {
     push(m, addDays(today, -amount(m[1]) * (m[2].toLowerCase() === 'week' ? 7 : 1)));
   }
   for (const m of words.matchAll(re(`${START}last\\s+(?:week|month|weekend)${END}`))) maybe.push({ at: m.index, text: m[0] });
+  for (const m of words.matchAll(re(`${START}\\d{1,2}\\s*[-–—]\\s*\\d{1,2}\\s+${MONTH}${END}`))) {
+    if (!COUNTED.test(words.slice(0, m.index))) maybe.push({ at: m.index, text: m[0] }); // two days
+  }
   const taken = []; // "Dvořák 8 Dec 18" can be read two ways
   const YEAR = '(?:,?\\s+(\\d{4}))?';
   for (const [source, d, mo] of [
@@ -242,6 +260,7 @@ export function readLine(line, now) {
     [`(?:(?<!\\p{L})on\\s+)?${START}(${MONTH})\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?${YEAR}${END}`, 2, 1],
   ]) {
     for (const m of words.matchAll(re(source))) {
+      if (either.some((e) => m.index < e.at + e.text.length && m.index + m[0].length > e.at)) continue;
       const month = indexIn(MONTHS, m[mo]) + 1;
       const day = Number(m[d]) && (m[3] ? realDay(m[3], month, m[d]) : latest(month, m[d]));
       const item = { at: m.index, text: m[0], day };
@@ -285,10 +304,14 @@ export function readLine(line, now) {
   } else if (days.size) {
     day = '';
     unclear.push('There’s more than one day here. Choose the date below.');
+  } else if (either.length) {
+    day = '';
   } else if (maybe.length) {
     day = '';
     unclear.push(`It isn’t clear which day “${maybe[0].name ?? maybe[0].text}” means. Choose the date below.`);
   }
+  const open = [!day && !days.size && 'date', !time && !times.length && 'start time'].filter(Boolean);
+  if (either.length && open.length) unclear.push(`“${either[0].text}” can be read in more than one way. Enter the ${open.join(' and ')} below.`);
   // Whatever was found but couldn't be settled goes back into the notes.
   for (const { at, text } of [...(days.size === 1 ? [] : figures), ...(time ? [] : times)]) {
     left = left.slice(0, at) + text + left.slice(at + text.length);
@@ -303,7 +326,7 @@ export function readLine(line, now) {
   }
 
   return {
-    type: type?.type ?? 'practice',
+    type: type && !type.other ? type.type : 'practice',
     day,
     time: time ? `${pad(Math.floor(time.start / 60))}:${pad(time.start % 60)}` : '',
     hours: length >= 60 ? String(Math.floor(length / 60)) : '',
