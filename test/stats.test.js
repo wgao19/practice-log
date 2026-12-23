@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addDays, buckets, currentStreak, longestStreak, pastTimes, playedMs, practiceMs, totalsByDay, weekStart,
+  addDays, buckets, currentStreak, longestStreak, pastTimes, playedMs, practiceMs, totalsByDay, typeTotals, weekStart,
 } from '../public/js/stats.js';
 
 const MIN = 60_000;
@@ -46,6 +46,44 @@ test('buckets cover days, weeks and months ending today', () => {
     { from: '2025-12-29', ms: 30 * MIN }, { from: '2026-01-05', ms: 40 * MIN }]);
   assert.deepEqual(buckets(totals, 'month', 2, '2026-01-31'), [
     { from: '2025-12-01', ms: 10 * MIN }, { from: '2026-01-01', ms: 60 * MIN }]);
+});
+
+test('a day with only a lesson, rehearsal or performance keeps the streak going', () => {
+  for (const type of ['lesson', 'rehearsal', 'performance']) {
+    const totals = totalsByDay([
+      session('2026-02-28', 10, { type: 'practice' }), session('2026-03-01', 10, { type }), session('2026-03-02', 10, { type: 'practice' }),
+    ]);
+    assert.equal(currentStreak(totals, '2026-03-02'), 3);
+    assert.equal(longestStreak(totals), 3);
+  }
+});
+
+const TYPES = ['practice', 'lesson', 'rehearsal', 'performance'];
+
+test('time by type leaves out breaks, running sessions and types without time', () => {
+  const sessions = [
+    session('2026-03-02', 60, { type: 'lesson', breakMs: 15 * MIN }),
+    session('2026-03-01', 30, { type: 'practice' }),
+    session('2026-03-02', 20, { type: 'practice', pauses: [{ startedAt: 0, endedAt: 5 * MIN }] }),
+    session('2026-03-02', 30, { type: 'rehearsal', breakMs: 30 * MIN }),
+    session('2026-03-02', 0, { type: 'performance', endedAt: null }),
+  ];
+  assert.deepEqual(typeTotals(sessions, TYPES, 'day', 30, '2026-03-02'), [
+    { type: 'practice', ms: 45 * MIN, count: 2 }, { type: 'lesson', ms: 45 * MIN, count: 1 }]);
+  assert.deepEqual(typeTotals(sessions, TYPES, 'day', 30, '2026-05-02'), []);
+});
+
+test('time by type adds up to the bar chart for every period', () => {
+  // One a day for over a year, so sessions fall on and beside both ends of each period.
+  const sessions = Array.from({ length: 420 }, (_, i) =>
+    session(addDays('2026-03-04', 2 - i), 1 + (i % 50), { type: TYPES[i % 4] }));
+  const totals = totalsByDay(sessions);
+  const sum = (list) => list.reduce((all, { ms }) => all + ms, 0);
+  for (const [unit, count] of [['day', 30], ['week', 12], ['month', 12]]) {
+    const types = typeTotals(sessions, TYPES, unit, count, '2026-03-04');
+    assert.equal(types.length, 4);
+    assert.equal(sum(types), sum(buckets(totals, unit, count, '2026-03-04')));
+  }
 });
 
 /** Runs `check` as if on a device in another time zone. */

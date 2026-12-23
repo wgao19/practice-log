@@ -93,12 +93,31 @@ export function longestStreak(totals) {
   return best;
 }
 
-/** The last `count` days, weeks or months ending with the one containing today. */
-export function buckets(totals, unit, count, today) {
+/**
+ * The first day of each of the last `count` days, weeks or months, ending with
+ * the one containing today, and then the day after they end.
+ */
+function edges(unit, count, today) {
   const start = { day: today, week: weekStart(today), month: addMonths(today, 0) }[unit];
   const step = { day: addDays, week: (d, n) => addDays(d, n * 7), month: addMonths }[unit];
-  return Array.from({ length: count }, (_, i) => {
-    const from = step(start, i - count + 1);
-    return { from, ms: sumBetween(totals, from, step(from, 1)) };
-  });
+  return Array.from({ length: count + 1 }, (_, i) => step(start, i - count + 1));
+}
+
+/** The last `count` days, weeks or months ending with the one containing today. */
+export function buckets(totals, unit, count, today) {
+  const days = edges(unit, count, today);
+  return days.slice(0, -1).map((from, i) => ({ from, ms: sumBetween(totals, from, days[i + 1]) }));
+}
+
+/**
+ * Time and number of sessions for each of `types`, over the same period as
+ * `buckets`. Types without any time are left out.
+ */
+export function typeTotals(sessions, types, unit, count, today) {
+  const days = edges(unit, count, today);
+  const inPeriod = sessions.filter((s) => s.endedAt && s.day >= days[0] && s.day < days.at(-1));
+  return types.map((type) => {
+    const ofType = inPeriod.filter((s) => s.type === type);
+    return { type, ms: ofType.reduce((sum, s) => sum + practiceMs(s), 0), count: ofType.length };
+  }).filter(({ ms }) => ms > 0);
 }
