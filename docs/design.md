@@ -65,6 +65,8 @@ Clock digits have a fixed width, so the time doesn't jitter.
   the timer's buttons sit low, within reach of a thumb.
 - New buttons and fields are at least `--tap` (48px) high. The timer's buttons
   are `--tap-stand` (72px), to be hit from a music stand.
+- The browser's own bar takes the header's color, so it's yellow or pink with the
+  timer. Not every phone browser shows it.
 
 - **Long lists of choices** (importing from a calendar) are rows with a tick box,
   divided by lines. The button that saves them stays at the bottom of the screen

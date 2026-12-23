@@ -16,6 +16,7 @@ const VIEWS = {
 const header = document.getElementById('header');
 const main = document.getElementById('main');
 const notice = document.getElementById('notice');
+const browserBar = document.querySelectorAll('meta[name="theme-color"]');
 let leave;          // cleanup for the view on screen
 let noticeTimer;
 
@@ -29,6 +30,7 @@ export const app = {
     if (!store.handle) {
       document.title = 'Practice Log';
       main.replaceChildren(loginView(app));
+      app.matchBrowserBar();
       return;
     }
     const name = route();
@@ -37,6 +39,13 @@ export const app = {
     const view = VIEWS[name].view(app);
     main.replaceChildren(view.el);
     leave = view.leave;
+    app.matchBrowserBar();
+  },
+
+  /** Gives the phone browser's own bar the header's color, which CSS takes from the timer. */
+  matchBrowserBar() {
+    const { backgroundColor } = getComputedStyle(header);
+    for (const meta of browserBar) meta.content = backgroundColor;
   },
 
   go(name) {
@@ -97,6 +106,8 @@ window.addEventListener('hashchange', () => {
   app.render();
   window.scrollTo(0, 0);
 });
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', app.matchBrowserBar);
 
 // Coming back to the tab, pick up a session started, paused or finished elsewhere.
 document.addEventListener('visibilitychange', async () => {

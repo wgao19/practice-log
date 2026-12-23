@@ -116,7 +116,10 @@ function runningView(app, { id, type, notes: savedNotes }) {
     const label = isPaused ? `${TYPES[type].name} paused` : TYPES[type].running;
     if (status.textContent !== label) status.textContent = label;
     pauseButton.textContent = isPaused ? 'Resume' : 'Pause';
-    digits.classList.toggle('is-paused', isPaused);
+    if (digits.classList.contains('is-paused') !== isPaused) {
+      digits.classList.toggle('is-paused', isPaused);
+      app.matchBrowserBar();
+    }
     document.title = `${isPaused ? 'Paused ' : ''}${text} · Practice Log`;
     line.draw();
   }
