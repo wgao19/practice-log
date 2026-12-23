@@ -173,7 +173,7 @@ button, input, textarea { font: inherit; color: inherit; }
   content: ''; position: absolute; inset: 0; z-index: -1; height: var(--h);
   border-radius: calc(var(--h) * .2) 0 0 calc(var(--h) * .2);
   clip-path: polygon(0 0, calc(100% - var(--cone)) 0,
-    calc(100% - var(--h) * 0.071) 39.0%, calc(100% - var(--h) * 0.042) 40.9%, calc(100% - var(--h) * 0.019) 43.5%, calc(100% - var(--h) * 0.005) 46.6%, 100% 50%, calc(100% - var(--h) * 0.005) 53.4%, calc(100% - var(--h) * 0.019) 56.5%, calc(100% - var(--h) * 0.042) 59.1%, calc(100% - var(--h) * 0.071) 61.0%,
+    calc(100% - var(--h) * 0.028) 45.5%, calc(100% - var(--h) * 0.016) 46.3%, calc(100% - var(--h) * 0.008) 47.4%, calc(100% - var(--h) * 0.002) 48.6%, 100% 50%, calc(100% - var(--h) * 0.002) 51.4%, calc(100% - var(--h) * 0.008) 52.6%, calc(100% - var(--h) * 0.016) 53.7%, calc(100% - var(--h) * 0.028) 54.5%,
     calc(100% - var(--cone)) 100%, 0 100%);
   background:
     linear-gradient(90deg, transparent calc(100% - var(--cone) * .3), var(--point) 0),
@@ -249,7 +249,7 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .pencil-on::after {
   content: ''; position: absolute; left: 100%; top: 0; height: 100%; width: calc(var(--h) * 1.1);
   background: linear-gradient(90deg, var(--wood) 62%, var(--point) 0);
-  clip-path: polygon(0 0, 93.0% 38.8%, 95.8% 40.6%, 98.1% 43.2%, 99.5% 46.4%, 100.0% 50.0%, 99.5% 53.6%, 98.1% 56.8%, 95.8% 59.4%, 93.0% 61.2%, 0 100%);
+  clip-path: polygon(0 0, 97.2% 45.4%, 98.4% 46.2%, 99.2% 47.2%, 99.8% 48.6%, 100.0% 50.0%, 99.8% 51.4%, 99.2% 52.8%, 98.4% 53.8%, 97.2% 54.6%, 0 100%);
 }
 
 /* Stats */
