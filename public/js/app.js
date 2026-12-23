@@ -1,0 +1,120 @@
+import { h } from './dom.js';
+import { ApiError, forget, loadMe, loadSessions, logout, running, store } from './store.js';
+import { journalView } from './views/journal.js';
+import { loginView } from './views/login.js';
+import { practiceView } from './views/practice.js';
+import { statsView } from './views/stats.js';
+
+const VIEWS = {
+  practice: { title: 'Practice', view: practiceView },
+  journal: { title: 'Journal', view: journalView },
+  stats: { title: 'Stats', view: statsView },
+};
+
+const header = document.getElementById('header');
+const main = document.getElementById('main');
+const notice = document.getElementById('notice');
+let leave;          // cleanup for the view on screen
+let noticeTimer;
+
+const route = () => (Object.hasOwn(VIEWS, location.hash.slice(2)) ? location.hash.slice(2) : 'practice');
+
+export const app = {
+  render() {
+    leave?.();
+    leave = undefined;
+    header.hidden = !store.handle;
+    if (!store.handle) {
+      document.title = 'Practice Log';
+      main.replaceChildren(loginView(app));
+      return;
+    }
+    const name = route();
+    drawHeader(name);
+    document.title = `${VIEWS[name].title} · Practice Log`;
+    const view = VIEWS[name].view(app);
+    main.replaceChildren(view.el);
+    leave = view.leave;
+  },
+
+  go(name) {
+    if (route() === name) app.render();
+    else location.hash = `/${name}`;
+  },
+
+  notify(message) {
+    clearTimeout(noticeTimer);
+    notice.textContent = message;
+    notice.hidden = !message;
+    if (message) noticeTimer = setTimeout(() => { notice.hidden = true; }, 8000);
+  },
+
+  /** Runs a request from a button: no double submits, and errors are always shown. */
+  async run(button, action) {
+    if (button.disabled) return;
+    button.disabled = true;
+    app.notify('');
+    try {
+      await action();
+    } catch (err) {
+      await app.handle(err);
+    } finally {
+      button.disabled = false;
+    }
+  },
+
+  async handle(err) {
+    if (!(err instanceof ApiError)) console.error(err);
+    app.notify(err instanceof ApiError ? err.message : 'Something went wrong. Reload the page and try again.');
+    if (err.status === 401 && store.handle) {
+      forget();
+      app.render();
+    } else if (store.handle && (err.status === 404 || err.status === 409)) {
+      // Another tab or device changed things first: show what is true now.
+      await loadSessions().then(app.render, () => {});
+    }
+  },
+};
+
+function drawHeader(current) {
+  header.replaceChildren(
+    h('a', { class: 'brand', href: '#/practice' }, 'Practice Log'),
+    h('nav', { 'aria-label': 'Main' }, Object.entries(VIEWS).map(([name, { title }]) =>
+      h('a', { href: `#/${name}`, 'aria-current': name === current && 'page' }, title))),
+    h('div', { class: 'account' },
+      h('span', { class: 'handle' }, `@${store.handle}`),
+      h('button', {
+        class: 'link', type: 'button',
+        onclick: (e) => app.run(e.currentTarget, async () => { await logout(); app.render(); }),
+      }, 'Log out')),
+  );
+}
+
+window.addEventListener('hashchange', () => {
+  app.notify('');
+  app.render();
+  window.scrollTo(0, 0);
+});
+
+// Coming back to the tab, pick up a session started, paused or finished elsewhere.
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !store.handle || route() !== 'practice' || store.draft) return;
+  const editing = document.activeElement?.tagName === 'TEXTAREA';
+  const before = JSON.stringify(running());
+  if (editing) return;
+  try {
+    await loadSessions();
+    if (route() === 'practice' && !store.draft && JSON.stringify(running()) !== before) app.render();
+  } catch (err) {
+    if (err.status === 401) app.handle(err);
+  }
+});
+
+try {
+  await loadMe();
+  app.render();
+} catch (err) {
+  main.replaceChildren(h('div', { class: 'page' },
+    h('p', {}, err.message),
+    h('button', { class: 'button', type: 'button', onclick: () => location.reload() }, 'Try again')));
+}

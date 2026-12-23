@@ -1,0 +1,93 @@
+import { h } from './dom.js';
+import { day as formatDay, duration } from './format.js';
+import { addDays, weekStart } from './stats.js';
+
+const MIN = 60_000;
+
+/** Shows `data-tip` / `data-tip-value` of whichever mark the pointer is on. */
+export function withTooltip(el) {
+  const value = h('strong');
+  const label = h('span');
+  const tip = h('div', { class: 'tooltip', hidden: true, 'aria-hidden': 'true' }, value, label);
+  document.body.append(tip);
+
+  const show = (e) => {
+    const mark = e.target.closest('[data-tip]');
+    tip.hidden = !mark;
+    if (!mark) return;
+    value.textContent = mark.dataset.tipValue;
+    label.textContent = mark.dataset.tip;
+    const box = mark.getBoundingClientRect();
+    const half = tip.offsetWidth / 2;
+    const x = Math.min(Math.max(box.left + box.width / 2, half + 8), document.documentElement.clientWidth - half - 8);
+    const top = (mark.querySelector('.bar') ?? mark).getBoundingClientRect().top;
+    tip.style.left = `${x}px`;
+    tip.style.top = `${top - 8}px`;
+  };
+  const hide = () => { tip.hidden = true; };
+  el.addEventListener('pointerover', show);
+  el.addEventListener('pointerdown', show);
+  el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hide(); });
+  window.addEventListener('scroll', hide, { passive: true });
+  return { el, stop() { window.removeEventListener('scroll', hide); tip.remove(); } };
+}
+
+/** `data` is [{ label, short, ms }]; `short` is the axis label, blank to skip it. */
+export function barChart(data, title) {
+  const top = Math.max(...data.map((d) => d.ms));
+  const step = [10, 15, 30, 60, 120, 300, 600, 1200, 3000, 6000].map((m) => m * MIN).find((s) => top / s <= 4) ?? 12000 * MIN;
+  const max = Math.max(1, Math.ceil(top / step)) * step;
+  const percent = (ms) => `${(ms / max) * 100}%`;
+  const ticks = Array.from({ length: max / step + 1 }, (_, i) => i * step);
+
+  return h('div', { class: 'bar-chart', role: 'img', 'aria-label': `${title}. The same figures are in the table below.` },
+    h('div', { class: 'plot' },
+      ticks.map((t) => h('div', { class: 'tick', style: { bottom: percent(t) } },
+        h('span', {}, t ? duration(t) : '0'))),
+      h('div', { class: 'bars' }, data.map((d) =>
+        h('div', { class: 'slot', 'data-tip': d.label, 'data-tip-value': duration(d.ms) },
+          h('div', { class: 'bar', style: { height: percent(d.ms) } }))))),
+    h('div', { class: 'x-axis' }, data.map((d) => h('div', {}, h('span', {}, d.short)))));
+}
+
+export function dataTable(data, heading) {
+  return h('details', { class: 'table-view' },
+    h('summary', {}, 'Show as a table'),
+    h('table', {},
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, heading), h('th', { scope: 'col' }, 'Practice time'))),
+      h('tbody', {}, data.toReversed().map((d) =>
+        h('tr', {}, h('th', { scope: 'row' }, d.label), h('td', {}, duration(d.ms)))))));
+}
+
+const LEVELS = [30, 60, 120, 180];
+const level = (ms) => (ms ? 1 + LEVELS.filter((min) => ms >= min * MIN).length : 0);
+
+/** A year of days, one column per week, darker for more practice. */
+export function yearMap(totals, today) {
+  const first = addDays(weekStart(today), -52 * 7);
+  const cells = [];
+  const months = [];
+  for (let day = first, i = 0; day <= today; day = addDays(day, 1), i++) {
+    const ms = totals.get(day) ?? 0;
+    const column = Math.floor(i / 7) + 1;
+    cells.push(h('div', {
+      class: 'cell', 'data-level': level(ms),
+      'data-tip': formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+      'data-tip-value': ms ? duration(ms) : 'No practice',
+    }));
+    if (day.endsWith('-01') && column < 52) {
+      months.push(h('span', { style: { 'grid-column': String(column) } }, formatDay(day, { month: 'short' })));
+    }
+  }
+  const active = [...totals].filter(([d, ms]) => ms && d >= first).length;
+  const scroller = h('div', { class: 'year-scroll' },
+    h('div', { class: 'year', role: 'img', 'aria-label': `Practice on each day of the past year: ${active} days practiced. The journal lists every session.` },
+      h('div', { class: 'year-months' }, months),
+      h('div', { class: 'year-cells' }, cells)));
+  // On narrow screens start at the recent end.
+  requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
+
+  const key = ['None', 'Under 30 min', '30 min+', '1 h+', '2 h+', '3 h+'];
+  return h('div', {}, scroller, h('div', { class: 'year-key' }, key.map((text, i) =>
+    h('span', {}, h('i', { class: 'cell', 'data-level': i }), text))));
+}

@@ -1,0 +1,80 @@
+import { h } from '../dom.js';
+import { day as formatDay, duration, timeRange } from '../format.js';
+import { pausedMs, practiceMs } from '../stats.js';
+import { finished, remove } from '../store.js';
+import { entryForm } from './entry-form.js';
+
+export function journalView(app) {
+  const list = h('div');
+  const search = h('input', { type: 'search', placeholder: 'Search notes', 'aria-label': 'Search notes', oninput: draw });
+  const onlyNotes = h('input', { type: 'checkbox', onchange: draw });
+
+  function draw() {
+    const words = search.value.trim().toLowerCase();
+    const sessions = finished().filter((s) =>
+      (!onlyNotes.checked || s.notes) && s.notes.toLowerCase().includes(words));
+
+    if (!sessions.length) {
+      list.replaceChildren(h('p', { class: 'empty' }, finished().length
+        ? 'No entries match.'
+        : ['Your journal is empty. ', h('a', { href: '#/practice' }, 'Start a practice session'), ' and it will appear here.']));
+      return;
+    }
+    const days = Map.groupBy(sessions, (s) => s.day);
+    const months = Map.groupBy([...days.keys()].sort().reverse(), (d) => d.slice(0, 7));
+    list.replaceChildren(...[...months].map(([month, dates]) => h('section', { class: 'month' },
+      h('h2', {}, formatDay(`${month}-01`, { month: 'long', year: 'numeric' })),
+      dates.map((date) => h('div', { class: 'day' },
+        h('h3', { class: 'day-date' },
+          h('span', { class: 'day-number' }, String(Number(date.slice(8)))),
+          h('span', {}, formatDay(date, { weekday: 'long' }))),
+        h('div', { class: 'day-entries' }, days.get(date).map((s) => entry(app, s, draw))))))));
+  }
+
+  draw();
+  return {
+    el: h('div', { class: 'page' },
+      h('h1', {}, 'Journal'),
+      finished().length > 0 && h('div', { class: 'filters' }, search,
+        h('label', { class: 'check' }, onlyNotes, 'Only entries with notes')),
+      list),
+  };
+}
+
+function entry(app, session, redraw) {
+  const el = h('article', { class: 'entry' });
+  const off = pausedMs(session) + session.breakMs;
+
+  function read() {
+    const removeButton = h('button', {
+      class: 'link', type: 'button',
+      onclick: () => {
+        if (!confirm('Delete this entry? Its time and notes can’t be recovered.')) return;
+        app.run(removeButton, async () => { await remove(session.id); redraw(); });
+      },
+    }, 'Delete');
+    el.replaceChildren(...[
+      h('p', { class: 'entry-meta' },
+        h('strong', {}, duration(practiceMs(session))),
+        h('span', {}, timeRange(session.startedAt, session.endedAt)),
+        off >= 60_000 && h('span', {}, `${duration(off)} of breaks`)),
+      session.notes && h('p', { class: 'entry-notes' }, session.notes),
+      h('div', { class: 'entry-actions' },
+        h('button', { class: 'link', type: 'button', onclick: edit }, session.notes ? 'Edit' : 'Add notes'),
+        removeButton),
+    ].filter(Boolean));
+  }
+
+  function edit() {
+    const form = entryForm(app, session, {
+      saveLabel: 'Save changes',
+      actions: h('button', { class: 'link', type: 'button', onclick: read }, 'Cancel'),
+      onSaved: redraw,
+    });
+    el.replaceChildren(form);
+    form.querySelector('textarea').focus();
+  }
+
+  read();
+  return el;
+}

@@ -1,0 +1,62 @@
+import { h } from '../dom.js';
+import { duration } from '../format.js';
+import { save } from '../store.js';
+import { playedMs } from '../stats.js';
+
+const MIN = 60_000;
+export const NOTES_MAX = 20_000;
+
+/**
+ * Break time and notes for a finished session. `draft` holds unsaved input so
+ * it survives moving to another tab of the app.
+ */
+export function entryForm(app, session, { draft, onSaved, actions = [], saveLabel }) {
+  const played = playedMs(session);
+  const most = Math.floor(played / MIN);
+  draft ??= { breakMin: String(session.breakMs / MIN), notes: session.notes };
+
+  const total = h('strong');
+  const error = h('p', { class: 'field-error', id: `break-error-${session.id}`, 'aria-live': 'polite' });
+  const input = h('input', {
+    type: 'number', inputmode: 'numeric', min: 0, max: most, step: 1, value: draft.breakMin,
+    'aria-describedby': error.id,
+    oninput: () => { draft.breakMin = input.value; update(); },
+  });
+  const notes = h('textarea', {
+    rows: 7, maxlength: NOTES_MAX, value: draft.notes,
+    placeholder: 'What you worked on, what improved, what to pick up next time',
+    oninput: () => { draft.notes = notes.value; },
+  });
+  const button = h('button', { class: 'button' }, saveLabel);
+
+  function update() {
+    const minutes = Number(input.value);
+    const tooLong = minutes > most;
+    error.textContent = tooLong ? `This session has ${duration(played)} on the clock, so breaks can be up to ${most} min.` : '';
+    total.textContent = tooLong ? '–' : duration(played - Math.max(0, minutes) * MIN);
+  }
+
+  const add = (n) => h('button', {
+    class: 'button small', type: 'button',
+    onclick: () => { input.value = draft.breakMin = String(Number(input.value) + n); update(); },
+  }, `+${n}`);
+
+  update();
+  return h('form', {
+    class: 'entry-form',
+    onsubmit: (e) => {
+      e.preventDefault();
+      app.run(button, async () => {
+        await save(session.id, { notes: notes.value.trim(), breakMs: Number(input.value) * MIN });
+        onSaved();
+      });
+    },
+  },
+  h('div', { class: 'field' },
+    h('label', { for: input.id = `break-${session.id}` }, 'Break time to deduct, in minutes'),
+    h('div', { class: 'break-row' }, input, add(5), add(10), add(15)),
+    error),
+  h('p', { class: 'practice-total', 'aria-live': 'polite' }, 'Practice time: ', total),
+  h('label', {}, 'Notes', notes),
+  h('div', { class: 'actions' }, button, actions));
+}
