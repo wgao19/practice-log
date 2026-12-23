@@ -66,10 +66,10 @@ export const app = {
   async handle(err) {
     if (!(err instanceof ApiError)) console.error(err);
     app.notify(err instanceof ApiError ? err.message : 'Something went wrong. Reload the page and try again.');
-    if (err.status === 401) {
+    if (err.status === 401 && store.handle) {
       forget();
       app.render();
-    } else if (err.status === 404 || err.status === 409) {
+    } else if (store.handle && (err.status === 404 || err.status === 409)) {
       // Another tab or device changed things first: show what is true now.
       await loadSessions().then(app.render, () => {});
     }

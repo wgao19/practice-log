@@ -5,6 +5,7 @@ import {
   startLogin, verifyPassword,
 } from './auth.js';
 import { HttpError } from './errors.js';
+import { googleVerifier } from './google-token.js';
 import {
   deleteSession, finishSession, listSessions, pauseSession, resumeSession, startSession,
   updateSession,
@@ -12,7 +13,9 @@ import {
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
 
-export function createApp(db, { inviteCode = '', trustProxy = false } = {}) {
+export function createApp(db, {
+  inviteCode = '', trustProxy = false, googleClientId = '', verifyGoogle = googleVerifier(googleClientId),
+} = {}) {
   const app = express();
   const attempts = failureLimiter();
   app.disable('x-powered-by');
@@ -20,9 +23,10 @@ export function createApp(db, { inviteCode = '', trustProxy = false } = {}) {
 
   app.use((req, res, next) => {
     res.set({
-      'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      'Content-Security-Policy': contentSecurityPolicy(googleClientId),
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'same-origin',
+      // Google's button checks which site it is on, so it needs the origin.
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
     });
     next();
   });
@@ -38,24 +42,50 @@ export function createApp(db, { inviteCode = '', trustProxy = false } = {}) {
   });
 
   api.get('/me', (req, res) => {
-    res.json({ handle: currentUser(db, req)?.handle ?? null, inviteRequired: Boolean(inviteCode) });
+    res.json({ handle: currentUser(db, req)?.handle ?? null, inviteRequired: Boolean(inviteCode), googleClientId: googleClientId || null });
   });
 
-  api.post('/register', async (req, res) => {
+  function checkInvite(req) {
     const key = `register:${req.ip}`;
     attempts.check(key);
     if (inviteCode && !safeEqual(String(req.body.invite ?? '').trim(), inviteCode)) {
       attempts.fail(key);
       throw new HttpError(403, 'That invite code isn’t right.');
     }
-    const handle = checkHandle(req.body.handle);
-    const hash = await hashPassword(checkPassword(req.body.password));
-    // The unique index decides, so two people can't race to the same handle.
+  }
+
+  // The unique index decides, so two people can't race to the same handle.
+  function createUser(handle, { passwordHash = '', googleSub = null }) {
     const { changes, lastInsertRowid } = db
-      .prepare('INSERT INTO users (handle, password_hash, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING')
-      .run(handle, hash, Date.now());
+      .prepare(`INSERT INTO users (handle, password_hash, google_sub, created_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT (handle) DO NOTHING`)
+      .run(handle, passwordHash, googleSub, Date.now());
     if (!changes) throw new HttpError(409, `The handle “${handle}” is taken. Try another.`);
-    startLogin(db, req, res, lastInsertRowid);
+    return lastInsertRowid;
+  }
+
+  api.post('/register', async (req, res) => {
+    checkInvite(req);
+    const handle = checkHandle(req.body.handle);
+    const passwordHash = await hashPassword(checkPassword(req.body.password));
+    startLogin(db, req, res, createUser(handle, { passwordHash }));
+    res.status(201).json({ handle });
+  });
+
+  // Someone new gets { needsHandle: true } back; the page asks for a handle and
+  // sends the same token again with it.
+  api.post('/google', async (req, res) => {
+    if (!googleClientId) throw new HttpError(404, 'Google sign-in isn’t set up here.');
+    const { sub } = await verifyGoogle(req.body.credential);
+    const user = db.prepare('SELECT id, handle FROM users WHERE google_sub = ?').get(sub);
+    if (user) {
+      startLogin(db, req, res, user.id);
+      return res.json({ handle: user.handle });
+    }
+    if (req.body.handle === undefined) return res.json({ needsHandle: true });
+    checkInvite(req);
+    const handle = checkHandle(req.body.handle);
+    startLogin(db, req, res, createUser(handle, { googleSub: sub }));
     res.status(201).json({ handle });
   });
 
@@ -114,4 +144,17 @@ export function createApp(db, { inviteCode = '', trustProxy = false } = {}) {
   });
 
   return app;
+}
+
+// The Google entries come from its setup guide, plus the inline styles and data:
+// images its button turns out to need. Scripts stay limited to named sources.
+function contentSecurityPolicy(withGoogle) {
+  const google = 'https://accounts.google.com/gsi/';
+  return [
+    "default-src 'self'", "frame-ancestors 'none'", "base-uri 'none'", "form-action 'self'",
+    ...(withGoogle ? [
+      `script-src 'self' ${google}client`, `style-src 'self' 'unsafe-inline' ${google}style`, "img-src 'self' data:",
+      `connect-src 'self' ${google}`, `frame-src ${google}`,
+    ] : []),
+  ].join('; ');
 }

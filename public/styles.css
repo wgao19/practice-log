@@ -119,6 +119,8 @@ textarea { resize: vertical; line-height: 1.6; }
 
 .login { min-height: 100vh; min-height: 100dvh; }
 .login form { width: 100%; max-width: 22rem; display: grid; gap: 1.125rem; text-align: left; }
+.google { min-height: 44px; }
+.google-area { display: grid; justify-items: center; gap: 1rem; }
 .login .hint { display: block; margin-top: .25rem; color: var(--ink); }
 
 .entry-form { display: grid; gap: 1.25rem; }

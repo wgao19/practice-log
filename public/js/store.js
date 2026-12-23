@@ -3,6 +3,7 @@
 export const store = {
   handle: null,
   inviteRequired: false,
+  googleClientId: null,
   sessions: [],       // newest first
   clockOffset: 0,     // server clock minus this device's clock
   draft: null,        // the finish form for a session that just ended: { id, breakMin, notes }
@@ -48,7 +49,8 @@ function put(session) {
 const change = async (...args) => put((await request(...args)).session);
 
 export async function loadMe() {
-  const { handle, inviteRequired } = await request('GET', '/me');
+  const { handle, inviteRequired, googleClientId } = await request('GET', '/me');
+  store.googleClientId = googleClientId;
   store.inviteRequired = inviteRequired;
   store.handle = handle;
   if (handle) await loadSessions();
@@ -58,10 +60,13 @@ export async function loadSessions() {
   store.sessions = (await request('GET', '/sessions')).sessions;
 }
 
+/** Logs in or joins. Resolves to false if a new Google user still has to pick a handle. */
 export async function enter(kind, fields) {
-  const { handle } = await request('POST', `/${kind}`, fields);
+  const { handle, needsHandle } = await request('POST', `/${kind}`, fields);
+  if (needsHandle) return false;
   await loadSessions();
   store.handle = handle;
+  return true;
 }
 
 export function forget() {

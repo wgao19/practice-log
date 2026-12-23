@@ -7,7 +7,7 @@ Time your music practice, keep notes on it, and see how it adds up.
 - **Journal**: every session by date, with search. Break time and notes stay editable.
 - **Stats**: this week, streaks, daily / weekly / monthly charts and a map of the year.
 
-Accounts are a unique handle and a password. There is no email.
+People log in with Google or with a password, and everyone picks a unique handle. No email address is stored.
 
 ## Run it
 
@@ -22,14 +22,21 @@ Then open http://localhost:3000. Run the tests with `npm test`.
 
 ## Settings
 
-Set these as environment variables. All are optional.
+Set these as environment variables, or in a `.env` file (see `.env.example`). All are optional.
 
 | Name | Default | What it does |
 |---|---|---|
 | `PORT` | `3000` | Port to listen on |
 | `DATABASE_PATH` | `data/practice.db` | Where the SQLite file lives |
 | `INVITE_CODE` | none | If set, people need this code to register |
+| `GOOGLE_CLIENT_ID` | none | Turns on “Sign in with Google” (below) |
 | `TRUST_PROXY` | off | Set to `1` behind an HTTPS proxy (most hosts), so login cookies are marked secure and rate limits see real addresses |
+
+### Google sign-in
+
+1. In [Google Cloud Console](https://console.cloud.google.com), pick or create a project and open **Google Auth Platform**. Set the app name to “Practice Log” and the audience to External, keeping the default scopes. While the app is in Testing, only the test users you list can sign in; publish it to let anyone.
+2. Under **Clients**, create a **Web application**. Add these **Authorized JavaScript origins**: your site's address, `http://localhost` and `http://localhost:3000`. Leave redirect URIs empty.
+3. Set `GOOGLE_CLIENT_ID` to the client ID and restart. The client secret isn't used, so don't put it anywhere.
 
 ## Host it
 

@@ -42,6 +42,12 @@ const MIGRATIONS = [
   CREATE UNIQUE INDEX one_open_pause ON pauses(session_id) WHERE ended_at IS NULL;
   CREATE INDEX pauses_by_session ON pauses(session_id);
   `,
+  // Google's permanent id for the person. People who joined with Google have
+  // an empty password_hash, which no password matches.
+  `
+  ALTER TABLE users ADD COLUMN google_sub TEXT;
+  CREATE UNIQUE INDEX users_by_google_sub ON users(google_sub);
+  `,
 ];
 
 export function openDatabase(path) {

@@ -28,6 +28,7 @@ export async function hashPassword(password) {
 }
 
 export async function verifyPassword(password, stored) {
+  if (!stored) return false; // joined with Google
   const [salt, key] = stored.split(':').map((part) => Buffer.from(part, 'hex'));
   return timingSafeEqual(await scrypt(password, salt, 32), key);
 }
