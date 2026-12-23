@@ -7,6 +7,7 @@ export const store = {
   sessions: [],       // newest first
   clockOffset: 0,     // server clock minus this device's clock
   draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes }
+  past: null,         // the form for adding a past session, while it's open: see views/past-form.js
 };
 
 export const now = () => Date.now() + store.clockOffset;
@@ -41,8 +42,9 @@ async function request(method, path, body, options) {
 
 function put(session) {
   const i = store.sessions.findIndex((s) => s.id === session.id);
-  if (i === -1) store.sessions.unshift(session);
+  if (i === -1) store.sessions.push(session);
   else store.sessions[i] = session;
+  store.sessions.sort((a, b) => b.startedAt - a.startedAt);
   return session;
 }
 
@@ -65,20 +67,25 @@ export async function enter(kind, fields) {
   const { handle, needsHandle } = await request('POST', `/${kind}`, fields);
   if (needsHandle) return false;
   await loadSessions();
+  if (store.past?.handle !== handle) store.past = null;
   store.handle = handle;
   return true;
 }
 
+// Keeps `past`, so nothing typed is lost when a login runs out. enter() drops
+// it if someone else logs in.
 export function forget() {
   Object.assign(store, { handle: null, sessions: [], draft: null });
 }
 
 export async function logout() {
   await request('POST', '/logout');
+  store.past = null;
   forget();
 }
 
 export const start = (day, type) => change('POST', '/sessions', { day, type });
+export const addPast = (fields) => change('POST', '/sessions/past', fields);
 export const pause = (id) => change('POST', `/sessions/${id}/pause`);
 export const resume = (id) => change('POST', `/sessions/${id}/resume`);
 export const finish = (id) => change('POST', `/sessions/${id}/finish`);

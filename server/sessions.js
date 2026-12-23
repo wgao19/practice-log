@@ -3,7 +3,8 @@ import { HttpError } from './errors.js';
 // What each is called on screen is in public/js/types.js.
 export const TYPES = ['practice', 'lesson', 'rehearsal', 'performance'];
 const NOTES_MAX = 20_000;
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 export async function listSessions(db, userId) {
   const [rows, pauses] = await Promise.all([
@@ -28,6 +29,25 @@ export async function startSession(db, userId, { day, type = 'practice' }) {
   return toJson(row, []);
 }
 
+/** Adds a session that wasn't timed. The browser works out `day` and the times from what was typed. */
+export async function addPastSession(db, userId, { day, startedAt, endedAt, notes = '', type = 'practice' }) {
+  checkType(type);
+  checkNotes(notes);
+  checkPastTimes(day, startedAt, endedAt);
+  return db.transaction(async (tx) => {
+    // One at a time for each person, so a request sent twice adds one session.
+    await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId]);
+    const [same] = await tx.query(
+      'SELECT id FROM sessions WHERE user_id = $1 AND started_at = $2 AND ended_at = $3', [userId, startedAt, endedAt]);
+    if (same) throw new HttpError(409, 'Your journal already has a session with that start time and length.');
+    const [row] = await tx.query(`
+      INSERT INTO sessions (user_id, day, started_at, ended_at, notes, type)
+      VALUES ($1, $2, $3, $4, $5, $6) RETURNING *
+    `, [userId, day, startedAt, endedAt, storable(notes), type]);
+    return toJson(row, []);
+  });
+}
+
 // Pausing a paused session (a double tap, a second device) changes nothing.
 export const pauseSession = (db, userId, id) => changeRunning(db, userId, id, (tx, now) =>
   tx.query('INSERT INTO pauses (session_id, started_at) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, now]));
@@ -42,9 +62,7 @@ export const finishSession = (db, userId, id) => changeRunning(db, userId, id, a
 
 export async function updateSession(db, userId, id, { notes, breakMs, type }) {
   if (type !== undefined) checkType(type);
-  if (notes !== undefined && (typeof notes !== 'string' || notes.length > NOTES_MAX)) {
-    throw new HttpError(400, `Notes can be up to ${NOTES_MAX.toLocaleString('en')} characters.`);
-  }
+  if (notes !== undefined) checkNotes(notes);
   if (breakMs !== undefined && (!Number.isSafeInteger(breakMs) || breakMs < 0)) {
     throw new HttpError(400, 'Break time must be zero or more.');
   }
@@ -56,12 +74,12 @@ export async function updateSession(db, userId, id, { notes, breakMs, type }) {
       throw new HttpError(400, 'Break time can’t be longer than the session.');
     }
   }
-  // Only what was sent is changed. Postgres can't store NUL characters.
+  // Only what was sent is changed.
   await db.query(`
     UPDATE sessions SET notes = COALESCE($1, notes), break_ms = COALESCE($2, break_ms),
       type = COALESCE($3, type)
     WHERE id = $4 AND user_id = $5
-  `, [notes?.replaceAll('\0', '') ?? null, breakMs ?? null, type ?? null, id, userId]);
+  `, [notes === undefined ? null : storable(notes), breakMs ?? null, type ?? null, id, userId]);
   return getSession(db, userId, id);
 }
 
@@ -102,6 +120,34 @@ function checkDay(day) {
     throw new HttpError(400, 'Your device’s date looks wrong. Check it and try again.');
   }
 }
+
+// A start belongs to the date it had somewhere on Earth: UTC-12 to UTC+14.
+function checkPastTimes(day, startedAt, endedAt) {
+  if (!Number.isSafeInteger(startedAt) || !Number.isSafeInteger(endedAt)) {
+    throw new HttpError(400, 'Enter a date, start time and length.');
+  }
+  if (startedAt < 0) throw new HttpError(400, 'That date is too long ago. Check the year.');
+  if (endedAt <= startedAt) throw new HttpError(400, 'Enter how long the session was.');
+  if (endedAt - startedAt > DAY_MS) throw new HttpError(400, 'A session can be up to 24 hours long.');
+  if (endedAt > Date.now()) {
+    throw new HttpError(400, 'That session would end in the future. Check the date, start time and length.');
+  }
+  const possible = [-12, 14].map((hours) => new Date(startedAt + hours * HOUR_MS).toISOString().slice(0, 10));
+  const real = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day)
+    && new Date(Date.parse(day) || 0).toISOString().startsWith(day);
+  if (!real || day < possible[0] || day > possible[1]) {
+    throw new HttpError(400, 'The date and start time don’t match. Check them and try again.');
+  }
+}
+
+function checkNotes(notes) {
+  if (typeof notes !== 'string' || notes.length > NOTES_MAX) {
+    throw new HttpError(400, `Notes can be up to ${NOTES_MAX.toLocaleString('en')} characters.`);
+  }
+}
+
+// Postgres can't store NUL characters.
+const storable = (notes) => notes.replaceAll('\0', '');
 
 function checkType(type) {
   if (!TYPES.includes(type)) throw new HttpError(400, 'Choose practice, lesson, rehearsal or performance.');

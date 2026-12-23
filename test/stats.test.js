@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addDays, buckets, currentStreak, longestStreak, playedMs, practiceMs, totalsByDay, weekStart,
+  addDays, buckets, currentStreak, longestStreak, pastTimes, playedMs, practiceMs, totalsByDay, weekStart,
 } from '../public/js/stats.js';
 
 const MIN = 60_000;
@@ -46,4 +46,66 @@ test('buckets cover days, weeks and months ending today', () => {
     { from: '2025-12-29', ms: 30 * MIN }, { from: '2026-01-05', ms: 40 * MIN }]);
   assert.deepEqual(buckets(totals, 'month', 2, '2026-01-31'), [
     { from: '2025-12-01', ms: 10 * MIN }, { from: '2026-01-01', ms: 60 * MIN }]);
+});
+
+/** Runs `check` as if on a device in another time zone. */
+function inZone(zone, check) {
+  const before = process.env.TZ;
+  process.env.TZ = zone;
+  try { check(); } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+}
+const typed = (day, time, hours = '1', minutes = '') => ({ day, time, hours, minutes });
+const NOW = Date.parse('2026-12-23T12:00:00Z');
+
+test('a typed session is placed in the device’s time zone', () => {
+  for (const [zone, start] of [
+    ['UTC', '2026-12-22T19:00:00Z'], ['America/New_York', '2026-12-23T00:00:00Z'], ['Asia/Singapore', '2026-12-22T11:00:00Z'],
+  ]) {
+    inZone(zone, () => assert.deepEqual(pastTimes(typed('2026-12-22', '19:00', '1', '30'), NOW),
+      { day: '2026-12-22', startedAt: Date.parse(start), endedAt: Date.parse(start) + 90 * MIN }));
+  }
+});
+
+test('a typed session past midnight stays on the day it started', () => {
+  inZone('America/New_York', () => {
+    const { day, startedAt, endedAt } = pastTimes(typed('2026-12-19', '22:00', '2', '30'), NOW);
+    assert.equal(day, '2026-12-19');
+    assert.equal(new Date(startedAt).toISOString(), '2026-12-20T03:00:00.000Z');
+    assert.equal(endedAt - startedAt, 150 * MIN);
+  });
+});
+
+test('clock changes keep the typed length', () => {
+  inZone('America/New_York', () => {
+    const at = (...args) => {
+      const { day, startedAt, endedAt } = pastTimes(typed(...args), NOW);
+      return [day, new Date(startedAt).toISOString().slice(0, 16), (endedAt - startedAt) / MIN];
+    };
+    assert.deepEqual(at('2026-03-07', '23:00', '6'), ['2026-03-07', '2026-03-08T04:00', 360]);
+    // 2:30 was skipped, so it becomes 3:30. 1:30 came twice in November: the first.
+    assert.deepEqual(at('2026-03-08', '02:30'), ['2026-03-08', '2026-03-08T07:30', 60]);
+    assert.deepEqual(at('2026-11-01', '01:30'), ['2026-11-01', '2026-11-01T05:30', 60]);
+  });
+});
+
+test('a typed session that can’t be right says what to fix', () => {
+  inZone('UTC', () => {
+    const wrong = (...args) => { const { field, missing = false } = pastTimes(typed(...args), NOW); return [field, missing]; };
+    assert.deepEqual(wrong('', '19:00'), ['day', true]);
+    assert.deepEqual(wrong('2026-12-22', ''), ['time', true]);
+    assert.deepEqual(wrong('2026-12-22', '19:00', '', ''), ['hours', true]);
+    assert.deepEqual(wrong('2026-12-22', '19:00', '0', '0'), ['hours', true]);
+    assert.deepEqual(wrong('2026-12-22', '19:00', '2', '-30'), ['hours', false]);
+    assert.deepEqual(wrong('2026-12-20', '19:00', '24', '1'), ['hours', false]);
+    assert.deepEqual(wrong('0026-12-20', '19:00'), ['day', false]);
+    assert.deepEqual(wrong('2026-12-23', '11:30'), ['hours', false]); // ends after now
+    assert.deepEqual(wrong('2026-12-24', '11:30'), ['day', false]);
+    assert.equal(pastTimes(typed('2026-12-20', '19:00', '24'), NOW).error, undefined);
+    assert.equal(pastTimes(typed('2026-12-23', '11:00'), NOW).endedAt, NOW); // ends right now
+    const { startedAt, endedAt } = pastTimes(typed('2026-12-22', '19:00', '1.5'), NOW);
+    assert.equal(endedAt - startedAt, 90 * MIN);
+  });
 });

@@ -212,6 +212,19 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .break-row input:not([type=checkbox]) { width: 6.5rem; margin: 0; }
 .actions { display: flex; align-items: center; gap: 1.5rem; }
 
+/* Adding a past session */
+.past-form { margin-bottom: var(--space-6); }
+.past-form h2 { width: max-content; max-width: 100%; }
+.when { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.when > * { min-width: 0; }
+.when input { min-width: 0; }
+.length { margin: 0; padding: 0; border: 0; }
+.length legend { padding: 0; font-weight: 650; }
+.length-row { display: flex; gap: var(--space-3); margin-top: var(--space-2); }
+.length-row label { flex: 1 1 auto; display: flex; align-items: center; gap: var(--space-2); font-weight: 400; }
+.length-row input:not([type=checkbox]) { flex: 1 1 0; width: 0; margin: 0; }
+.past-range { display: inline-block; color: var(--ink-soft); }
+
 /* Tags: a length of time, on the ground that says whether it counted. */
 .entry-meta strong, .practice-total strong, .entry-meta .entry-off {
   padding: .0625rem .5rem; border-radius: var(--radius-tag); font-weight: 650;
@@ -357,13 +370,16 @@ th:last-child, td:last-child { text-align: right; }
   .tile dd { display: contents; }
   .tile-value { grid-area: 1 / 2 / 3 / 3; margin: 0; font-size: 2.5rem; }
   .tile .tile-note { grid-column: 1; }
+  .when { grid-template-columns: 1fr 1fr; }
+  .length { grid-column: 1 / -1; }
   .bar-chart { --axis: 5rem; padding: 1.5rem 1.75rem .625rem .625rem; }
   .segments, .types .segments { width: 100%; }
   .segments button, .segments label { flex: 1; padding-inline: .25rem; }
 }
 
-/* Too narrow for four words in a row. */
+/* Too narrow for four words, or a date and a time, in a row. */
 @media (max-width: 22.4rem) {
   .types .segments { display: grid; grid-template-columns: 1fr 1fr; }
   .types .segments label { border-radius: 8px; }
+  .when { grid-template-columns: 1fr; }
 }

@@ -2,9 +2,10 @@ import { pencil } from '../charts.js';
 import { h } from '../dom.js';
 import { day as formatDay, duration, timeRange } from '../format.js';
 import { pausedMs, practiceMs } from '../stats.js';
-import { finished, remove } from '../store.js';
+import { finished, remove, store } from '../store.js';
 import { TYPES } from '../types.js';
 import { entryForm } from './entry-form.js';
+import { newPast, pastForm } from './past-form.js';
 
 export function journalView(app) {
   const list = h('div');
@@ -19,7 +20,7 @@ export function journalView(app) {
     if (!sessions.length) {
       list.replaceChildren(h('p', { class: 'empty' }, finished().length
         ? 'No entries match.'
-        : ['Your journal is empty. ', h('a', { href: '#/practice' }, 'Start a session'), ' and it will appear here.']));
+        : ['Your journal is empty. ', h('a', { href: '#/practice' }, 'Start a session'), ' and it will appear here, or add a past one.']));
       return;
     }
     // Every pencil shares one scale: the longest session, or two hours.
@@ -35,10 +36,43 @@ export function journalView(app) {
         h('div', { class: 'day-entries' }, days.get(date).map((s) => entry(app, s, full, draw))))))));
   }
 
+  // The form for a past session opens between the heading and the entries.
+  const adding = h('div', {}, store.past && openForm());
+  const addButton = h('button', {
+    class: 'button quiet', type: 'button', hidden: Boolean(store.past),
+    onclick: () => {
+      store.past = newPast();
+      addButton.hidden = true;
+      const form = openForm();
+      adding.replaceChildren(form);
+      form.querySelector('h2').focus();
+    },
+  }, 'Add a past session');
+
+  function openForm() {
+    return pastForm(app, {
+      onCancel: () => {
+        store.past = null;
+        adding.replaceChildren();
+        addButton.hidden = false;
+        addButton.focus();
+      },
+      onSaved: ({ id }) => {
+        store.past = null;
+        if (location.hash !== '#/journal') return; // moved on while it was saving
+        app.render();
+        const added = document.getElementById(`entry-${id}`);
+        added.scrollIntoView({ block: 'center' });
+        added.focus({ preventScroll: true });
+      },
+    });
+  }
+
   draw();
   return {
     el: h('div', { class: 'page' },
-      h('h1', {}, 'Journal'),
+      h('div', { class: 'section-head' }, h('h1', {}, 'Journal'), addButton),
+      adding,
       finished().length > 0 && h('div', { class: 'filters' }, search,
         h('label', { class: 'check' }, onlyNotes, 'Only entries with notes')),
       list),
@@ -48,7 +82,7 @@ export function journalView(app) {
 const offMs = (s) => pausedMs(s) + s.breakMs;
 
 function entry(app, session, full, redraw) {
-  const el = h('article', { class: 'entry' });
+  const el = h('article', { class: 'entry', id: `entry-${session.id}`, tabindex: -1 });
   const off = offMs(session);
 
   function read() {
