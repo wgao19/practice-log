@@ -58,7 +58,7 @@ const CLOCK = '(?:noon|midnight|\\d{1,2}(?:[:.]\\d{2})?(?:\\s?(?:am|pm|a\\.m\\.?
 const UNIT = '(?:h|hrs?|hours?|m|mins?|minutes?)';
 // After am or pm it's a time whatever follows, as in "8pm March slowly".
 const NOT_A_CLOCK = `(?:(?<=\\d\\s?[ap]\\.?m\\.?)|(?!\\s*(?:${UNIT}|(?:st|nd|rd|th)?\\s*(?:of\\s+)?${MONTH})(?!\\p{L})))`;
-// "bars 7-10" and "op. 8" are never times.
+// "bars 7-10" and "op. 8" are never times. "45 m 7pm" is.
 const COUNTED = /(?<![\p{L}\d])(?:bars?|measures?|mm?|op|opus|nos?|numbers?|pages?|pp?|lines?|letters?|movements?|mvts?|variations?|vars?|[eé]tudes?|exercises?|chapters?|k|kv|bwv)\.?\s*$/iu;
 
 /** One time as typed: { h, m, half }, where half is 'am', 'pm' or null. Null if no clock shows it. */
@@ -106,6 +106,8 @@ function resolve(from, to, part) {
   return length <= DAY_MIN / 2 ? { start: minutes(from), length } : null;
 }
 
+// Not the "m" in "Dec 18 m. 12", which is a measure.
+const MIN = '(?:\\s*(?:mins?|minutes?)|m|\\s+m(?!\\.?\\s*\\d))';
 const NUMBERS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4 };
 const NUMBER = '\\d+(?:[.,]\\d+)?|an?|one|two|three|four';
 const amount = (text) => NUMBERS[text.toLowerCase()] ?? Number(text.replace(',', '.'));
@@ -149,12 +151,12 @@ export function readLine(line, now) {
     const thisYear = `${year}-${pad(month)}-${pad(day)}` <= today;
     return realDay(thisYear ? year : year - 1, month, day);
   };
-  for (const m of left.matchAll(re(`(?:on\\s+)?${START}(\\d{4})-(\\d{1,2})-(\\d{1,2})${END}`))) {
+  for (const m of left.matchAll(re(`(?:(?<!\\p{L})on\\s+)?${START}(\\d{4})-(\\d{1,2})-(\\d{1,2})${END}`))) {
     const day = realDay(m[1], m[2], m[3]);
     (day ? dates : maybe).push({ at: m.index, text: m[0], day });
   }
-  for (const m of left.matchAll(re(`(?:on\\s+)?${START}(?<!(?:^|\\s)in\\s+)(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?${END}(?!\\s*h)`))) numeric(m, m[3], m[1], m[2]);
-  for (const m of left.matchAll(re(`(?:on\\s+)?${START}(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})${END}`))) {
+  for (const m of left.matchAll(re(`(?:(?<!\\p{L})on\\s+)?${START}(?<!(?:^|\\s)in\\s+)(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?${END}(?!\\s*h)`))) numeric(m, m[3], m[1], m[2]);
+  for (const m of left.matchAll(re(`(?:(?<!\\p{L})on\\s+)?${START}(\\d{1,2})\\.(\\d{1,2})\\.(\\d{4})${END}`))) {
     const day = realDay(m[3], m[2], m[1]);
     (day ? dates : maybe).push({ at: m.index, text: m[0], day });
   }
@@ -176,8 +178,9 @@ export function readLine(line, now) {
     const bare = (text) => /^\d+$/.test(text);
     const month = !m[1] && bare(m[2])
       && new RegExp(`(?<!\\d(?:st|nd|rd|th)?\\s*(?:of\\s+)?)(?<!\\p{L})(${MONTH})\\.?\\s+$`, 'iu').exec(before);
-    // But "May 7-8pm" may be about someone called May, and "Dec 7-8" may be two days.
-    if (month && (bare(m[4]) || (NAME_MONTH.test(month[1]) && from?.h >= 1 && from.h <= 12 && to))) {
+    // But "May 7-8pm" and "May 19-20:30" may be about someone called May, and "Dec 7-8" may be two days.
+    const isRange = from?.h >= 1 && to && !(from.h > 12 && to.half);
+    if (month && (bare(m[4]) || (isRange && (NAME_MONTH.test(month[1]) || !/^\s+[-–—]\s+$/.test(m[3]))))) {
       either.push({ at: month.index, text: month[0] + m[0] });
       continue;
     }
@@ -199,7 +202,7 @@ export function readLine(line, now) {
   for (const m of left.matchAll(re(`(?:(?<!\\p{L})(at|from)\\s+)?${START}(${CLOCK})${END}${NOT_A_CLOCK}`))) {
     const from = clock(m[2]);
     const item = { at: m.index, text: m[0] };
-    if (!from || COUNTED.test(left.slice(0, m.index)) || (from.bare && !m[1])) continue;
+    if (!from || (!from.half && COUNTED.test(left.slice(0, m.index))) || (from.bare && !m[1])) continue;
     if (from.bare && (from.h < 1 || from.h > 12)) continue;
     if (/^\d+\.\d+$/.test(m[2])) continue; // 7.30 needs am or pm
     const read = resolve(from, null, partOfDay);
@@ -214,35 +217,43 @@ export function readLine(line, now) {
   else if (times.length) unclear.push('There’s more than one time here. Enter the start time and length below.');
   else if (vague.length) unclear.push(`“${vague[0].text.replace(/^(?:at|from)\s+/i, '')}” could be morning or evening. Add am or pm.`);
 
+  // --- Type. Before the length, so that "1h 30 lesson" ends in a number.
+  const type = typeIn(line);
+  if (type && !type.other && !type.keep) use(type.at, type.text);
+  if (type?.other) unclear.push(`This mentions both ${type.type} and ${type.other}. Check the type below.`);
+
   // --- Length. With a range it's already known, and "20 min scales" is a note.
   let length = time?.length;
   if (length === undefined && times.length < 2) {
     const lengths = [];
     const add = (m, min) => lengths.push({ at: m.index, text: m[0], min });
     const lead = '(?:(?<!\\p{L})for\\s+)?';
-    for (const m of left.matchAll(re(`${lead}${START}(?:(half)\\s+an?\\s+hour|an?\\s+(half)\\s+hour|(${NUMBER})\\s*(?:h|hrs?|hours?)(?:\\s+and\\s+a\\s+(half)|\\s*(?:and\\s+)?(\\d{1,2})\\s*(?:m|mins?|minutes?)?)?)${END}`))) {
-      add(m, m[1] || m[2] ? 30 : amount(m[3]) * 60 + (m[4] ? 30 : Number(m[5] ?? 0)));
+    // In "1h 72 bpm" and "1h 2 octaves" the number is for the notes. In "1h 30 scales" it could be either.
+    const lone = `\\s+(?:and\\s+)?([0-5]\\d)${END}(?!\\s*(?:%|bpm(?!\\p{L})|[-–—]\\s*\\d|(?:of\\s+)?${MONTH}(?!\\p{L})))`;
+    const ends = `(?=\\s*(?:$|[\\0,.;:–—-]|(?:on\\s+)?(?:(?:last|this)\\s+)?(?:${WEEKDAY}|yesterday|today|tonight|last night)${END}))`;
+    let unsure = null;
+    for (const m of left.matchAll(re(`${lead}${START}(?:(half)\\s+an?\\s+hour|an?\\s+(half)\\s+hour|(${NUMBER})\\s*(?:h|hrs?|hours?)(?:\\s+and\\s+a\\s+(half)|\\s*(?:and\\s+)?([0-5]?\\d)${MIN}|([0-5]?\\d)|${lone}${ends})?)${END}`))) {
+      add(m, m[1] || m[2] ? 30 : amount(m[3]) * 60 + (m[4] ? 30 : Number(m[5] ?? m[6] ?? m[7] ?? 0)));
+      const more = m[3] && !(m[4] ?? m[5] ?? m[6] ?? m[7]) && new RegExp(`^${lone}`, 'iu').exec(left.slice(m.index + m[0].length));
+      if (more) unsure = m[0] + more[0];
     }
     const hours = [...lengths];
-    for (const m of left.matchAll(re(`${lead}${START}(\\d+)\\s*(?:m|mins?|minutes?)${END}`))) {
+    for (const m of left.matchAll(re(`${lead}${START}(\\d+)${MIN}${END}`))) {
       if (!hours.some((l) => m.index >= l.at && m.index < l.at + l.text.length)) add(m, Number(m[1]));
     }
-    if (lengths.length === 1) {
+    if (lengths.length === 1 && unsure) {
+      unclear.push(`It isn’t clear whether all of “${unsure}” is the length. Enter the length below.`);
+    } else if (lengths.length === 1) {
       length = Math.round(lengths[0].min);
       use(lengths[0].at, lengths[0].text);
     } else if (lengths.length) unclear.push('There’s more than one length here. Enter the length below.');
   }
 
-  // --- Type.
-  const type = typeIn(line);
-  if (type && !type.other && !type.keep) use(type.at, type.text);
-  if (type?.other) unclear.push(`This mentions both ${type.type} and ${type.other}. Check the type below.`);
-
   // --- Days in words.
   const weekdays = [];
   const words = left;
   const push = (m, day) => dates.push({ at: m.index, text: m[0], day });
-  for (const m of words.matchAll(re(`(?:(?<!\\p{L})on\\s+)?${START}(?:the\\s+)?(day before yesterday|yesterday|today|tonight|tomorrow|last night|this (?:morning|afternoon|evening))${END}`))) {
+  for (const m of words.matchAll(re(`(?:(?<!\\p{L})on\\s+)?${START}(?:the\\s+)?(day before yesterday|yesterday(?:\\s+(?:morning|afternoon|evening|night))?|today|tonight|tomorrow|last night|this (?:morning|afternoon|evening))${END}`))) {
     const word = m[1].toLowerCase();
     push(m, addDays(today, word.startsWith('day before') ? -2 : /yesterday|last night/.test(word) ? -1 : word === 'tomorrow' ? 1 : 0));
   }

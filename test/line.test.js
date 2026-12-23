@@ -136,12 +136,16 @@ test('a month that may be a name, or the first of two days, doesn’t set the da
     ['lesson with May 7-8pm', /“May 7-8pm”.*date and start time/, 'lesson', '', '', '', 'with May 7-8pm'],
     ['lesson with May 7 - 8pm', /“May 7 - 8pm”.*date and start time/, 'lesson', '', '', '', 'with May 7 - 8pm'],
     ['yesterday lesson with May 7-8pm', /“May 7-8pm”.*the start time/, 'lesson', '2026-12-22', '', '', 'with May 7-8pm'],
+    ['lesson with May 19-20:30', /“May 19-20:30”.*date and start time/, 'lesson', '', '', '', 'with May 19-20:30'],
+    ['lesson with May 14-15:30', /“May 14-15:30”.*date and start time/, 'lesson', '', '', '', 'with May 14-15:30'],
+    ['Dec 7-8pm', /“Dec 7-8pm”.*date and start time/, 'practice', '', '', '', 'Dec 7-8pm'],
     ['Dec 7-8 7pm 1h', /“Dec 7-8”.*the date below/, 'practice', '', '19:00', '1h', 'Dec 7-8'],
   ]);
   reads([
     ['lesson with May yesterday 7-8pm', 'lesson', '2026-12-22', '19:00', '1h', 'with May'],
     ['lesson with May 7:30-8pm', 'lesson', '2026-12-23', '19:30', '30m', 'with May'],
     ['lesson with May from 7-8pm', 'lesson', '2026-12-23', '19:00', '1h', 'with May'],
+    ['May 19 - 8pm', 'practice', '2026-05-19', '20:00', '', ''],
     ['May 7 7-8pm', 'practice', '2026-05-07', '19:00', '1h', ''],
     ['3rd of May 7-8pm', 'practice', '2026-05-03', '19:00', '1h', ''],
   ]);
@@ -150,8 +154,42 @@ test('a month that may be a name, or the first of two days, doesn’t set the da
 test('a clear time is read whatever stands beside it', () => reads([
   ['practice 45m 7pm', 'practice', '2026-12-23', '19:00', '45m', ''],
   ['Monday 7-8pm m. 12', 'practice', '2026-12-21', '19:00', '1h', 'm. 12'],
+  ['45 m 7pm', 'practice', '2026-12-23', '19:00', '45m', ''],
+  ['7pm Dec 18 m. 12', 'practice', '2026-12-18', '19:00', '', 'm. 12'],
+  ['yesterday evening 8-9pm', 'practice', '2026-12-22', '20:00', '1h', ''],
   ['Monday 7-8pm March slowly', 'practice', '2026-12-21', '19:00', '1h', 'March slowly'],
 ]));
+
+test('a word ending in "on" keeps its letters before a date in figures', () => {
+  for (const figures of ['12/21', '21.12.2026', '2026-12-21']) {
+    reads([
+      [`Mon ${figures} 7-8pm`, 'practice', '2026-12-21', '19:00', '1h', ''],
+      [`on ${figures} 7-8pm`, 'practice', '2026-12-21', '19:00', '1h', ''],
+      [`third position ${figures} 7-8pm`, 'practice', '2026-12-21', '19:00', '1h', 'third position'],
+      [`with Ron ${figures} 7-8pm`, 'practice', '2026-12-21', '19:00', '1h', 'with Ron'],
+    ]);
+  }
+  asks(['12/22', '22.12.2026', '2026-12-22'].map((figures) => (
+    [`Mon ${figures} 7-8pm`, /more than one day/, 'practice', '', '19:00', '1h', `Mon ${figures}`])));
+});
+
+test('a number after the hours is only minutes when that’s clear', () => {
+  for (const [typed, length, notes] of [
+    ['1h 72 bpm', '1h', '72 bpm'], ['1h 50 bpm', '1h', '50 bpm'], ['1h 2 octaves', '1h', '2 octaves'], ['2h 3 Bach fugues', '2h', '3 Bach fugues'],
+    ['1h 90% speed', '1h', '90% speed'], ['1h 50% speed', '1h', '50% speed'], ['1h 10-12 bars', '1h', '10-12 bars'], ['1h, 72 bpm', '1h', '72 bpm'],
+    ['1h30', '1h 30m', ''], ['1h30 scales', '1h 30m', 'scales'], ['1h 30', '1h 30m', ''], ['1h 30, scales', '1h 30m', 'scales'],
+    ['1h 5 min scales', '1h 5m', 'scales'], ['1 hour and 15 minutes', '1h 15m', ''],
+  ]) reads([[`Monday 7pm ${typed}`, 'practice', '2026-12-21', '19:00', length, notes]]);
+  reads([
+    ['7pm 1h 30 yesterday', 'practice', '2026-12-22', '19:00', '1h 30m', ''],
+    ['7pm 1h 30 lesson', 'lesson', '2026-12-23', '19:00', '1h 30m', ''],
+    ['7pm 1h 18 Dec', 'practice', '2026-12-18', '19:00', '1h', ''],
+  ]);
+  asks([
+    ['Monday 7pm 1h 30 scales', /“1h 30” is the length/, 'practice', '2026-12-21', '19:00', '', '1h 30 scales'],
+    ['Monday 7pm 1h 90 min', /more than one length/, 'practice', '2026-12-21', '19:00', '', '1h 90 min'],
+  ]);
+});
 
 test('everyday words for each type', () => {
   for (const [text, type] of [
