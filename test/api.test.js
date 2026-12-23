@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { before, beforeEach, mock, test } from 'node:test';
+import { TYPES } from '../server/sessions.js';
+import { TYPES as NAMES } from '../public/js/types.js';
 import { client as connect, database, serve } from './helpers.js';
 
 const MIN = 60_000;
@@ -116,8 +118,44 @@ test('nobody can see or change someone else’s sessions', async () => {
   const { session: { id } } = await clara('POST', '/sessions', { day: today() });
   assert.deepEqual((await robert('GET', '/sessions')).sessions, []);
   assert.equal((await robert('PATCH', `/sessions/${id}`, { notes: 'x' })).status, 404);
+  assert.equal((await robert('PATCH', `/sessions/${id}`, { type: 'lesson' })).status, 404);
+  assert.equal((await clara('GET', '/sessions')).sessions[0].type, 'practice');
   assert.equal((await robert('POST', `/sessions/${id}/finish`)).status, 404);
   assert.equal((await robert('DELETE', `/sessions/${id}`)).status, 404);
+});
+
+test('a session has a type, practice unless told otherwise', async () => {
+  const call = await member('clara');
+  for (const type of ['gig', '', null, ['lesson'], 'toString']) {
+    assert.equal((await call('POST', '/sessions', { day: today(), type })).status, 400, String(type));
+  }
+  for (const type of [undefined, ...TYPES]) {
+    const { status, session } = await call('POST', '/sessions', { day: today(), type });
+    assert.equal(status, 201);
+    assert.equal(session.type, type ?? 'practice');
+    assert.equal((await call('POST', `/sessions/${session.id}/finish`)).session.type, session.type);
+  }
+  assert.deepEqual((await call('GET', '/sessions')).sessions.map((s) => s.type).sort(), ['practice', ...TYPES].sort());
+});
+
+test('changing the type keeps notes and break time, and the other way round', async () => {
+  const call = await member('clara');
+  mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  const { session: { id } } = await call('POST', '/sessions', { day: today() });
+  mock.timers.tick(30 * MIN);
+  await call('POST', `/sessions/${id}/finish`);
+  await call('PATCH', `/sessions/${id}`, { notes: 'Dvořák', breakMs: 5 * MIN });
+  const pick = ({ type, notes, breakMs }) => ({ type, notes, breakMs });
+  const lesson = { type: 'lesson', notes: 'Dvořák', breakMs: 5 * MIN };
+  assert.deepEqual(pick((await call('PATCH', `/sessions/${id}`, { type: 'lesson' })).session), lesson);
+  assert.equal((await call('PATCH', `/sessions/${id}`, { type: 'gig' })).status, 400);
+  // What a tab opened before types existed sends.
+  const saved = await call('PATCH', `/sessions/${id}`, { notes: 'Brahms', breakMs: 0 });
+  assert.deepEqual(pick(saved.session), { type: 'lesson', notes: 'Brahms', breakMs: 0 });
+});
+
+test('the page and the server know the same types', () => {
+  assert.deepEqual(Object.keys(NAMES), TYPES);
 });
 
 test('a start date far from today is refused', async () => {

@@ -117,7 +117,7 @@ export function createApp(db, {
   api.get('/sessions', async (req, res) => {
     res.json({ sessions: await listSessions(db, req.user.id), now: Date.now() });
   });
-  api.post('/sessions', async (req, res) => send(res, await startSession(db, req.user.id, req.body.day), 201));
+  api.post('/sessions', async (req, res) => send(res, await startSession(db, req.user.id, req.body), 201));
   api.post('/sessions/:id/pause', async (req, res) => send(res, await pauseSession(db, req.user.id, req.params.id)));
   api.post('/sessions/:id/resume', async (req, res) => send(res, await resumeSession(db, req.user.id, req.params.id)));
   api.post('/sessions/:id/finish', async (req, res) => send(res, await finishSession(db, req.user.id, req.params.id)));

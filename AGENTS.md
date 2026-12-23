@@ -25,7 +25,8 @@ and desktop, in light and dark.
 - `server/app.js`: every API route.
 - `server/auth.js`: handles, passwords, login cookies, the attempt limiter.
 - `server/google-token.js`: checks Google ID tokens.
-- `server/sessions.js`: practice sessions, pauses, break time and notes.
+- `server/sessions.js`: practice sessions, types, pauses, break time
+  and notes.
 - `server/db.js`: the connection to Postgres (Neon). `server/local-db.js` is the
   same thing in-process (PGlite), for local use and tests only: the live app
   must not import it.
@@ -36,6 +37,7 @@ and desktop, in light and dark.
 - `public/js/app.js`: routing, header, error messages. `store.js` holds the
   person's data and makes every request. `views/` has one file per screen.
 - `public/js/stats.js`: all time and date arithmetic. Pure; tested in Node.
+- `public/js/types.js`: the session types, their wording and the picker.
 - `public/js/charts.js`, `staff.js`: the charts and pencils, and the timer's
   music staff.
 - `docs/design.md`: what the colours, pencil and type mean. Read it before

@@ -213,11 +213,11 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .actions { display: flex; align-items: center; gap: 1.5rem; }
 
 /* Tags: a length of time, on the ground that says whether it counted. */
-.entry-meta strong, .practice-total strong, .entry-meta span + span {
+.entry-meta strong, .practice-total strong, .entry-meta .entry-off {
   padding: .0625rem .5rem; border-radius: var(--radius-tag); font-weight: 650;
 }
 .entry-meta strong, .practice-total strong { background: var(--counting); color: var(--on-counting); }
-.entry-meta span + span { background: var(--resting); color: var(--on-resting); font-weight: 400; }
+.entry-meta .entry-off { background: var(--resting); color: var(--on-resting); font-weight: 400; }
 
 .notice {
   position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem);
@@ -236,6 +236,7 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .day-number { font: 700 3.5rem/.8 var(--font-display); color: var(--ink); margin-bottom: .625rem; }
 .day-entries { display: grid; gap: var(--space-5); min-width: 0; }
 .entry-meta { display: flex; flex-wrap: wrap; gap: .25rem .875rem; color: var(--ink-soft); }
+.entry-type { color: var(--ink); font-weight: 650; }
 .entry-notes { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 1rem; font-size: 1.1875rem; line-height: 1.55; }
 .entry-actions { display: flex; gap: 1.25rem; margin-top: var(--space-1); font-size: .9375rem; }
 
@@ -268,11 +269,20 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .page section.month + .month { margin-top: var(--space-6); }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
 .segments { display: flex; border: 1.5px solid var(--edge); border-radius: var(--radius-control); overflow: clip; overflow-clip-margin: 6px; }
-.segments button { background: none; border: 0; padding: .4rem 1rem; min-height: 2.8125rem; cursor: pointer; }
-.segments button:first-child { border-radius: 8px 0 0 8px; }
-.segments button:last-child { border-radius: 0 8px 8px 0; }
-.segments button:hover { background: var(--paper-shade); }
-.segments [aria-pressed=true], .segments [aria-pressed=true]:hover { background: var(--action); color: var(--on-action); font-weight: 650; }
+.segments button, .segments label { background: none; border: 0; padding: .4rem 1rem; min-height: 2.8125rem; cursor: pointer; }
+.segments :is(button, label):first-child { border-radius: 8px 0 0 8px; }
+.segments :is(button, label):last-child { border-radius: 0 8px 8px 0; }
+.segments button:hover, .segments label:hover { background: var(--paper-shade); }
+.segments [aria-pressed=true], .segments [aria-pressed=true]:hover, .segments label:has(:checked) { background: var(--action); color: var(--on-action); font-weight: 650; }
+
+/* Radio buttons that look like .segments. */
+.types { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
+.types legend { padding: 0; margin-bottom: var(--space-2); font-weight: 650; }
+.types .segments { width: max-content; max-width: 100%; }
+.types .segments label { position: relative; display: grid; place-items: center; min-height: var(--tap); font-weight: 400; }
+.types .segments input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.types .segments label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; z-index: 1; }
+.types .segments label:has(:checked) { font-weight: 650; }
 
 .bar-chart { --axis: 4.75rem; background: var(--counting); color: var(--on-counting); border-radius: var(--radius-control); padding: 2rem 1.5rem 1rem; }
 .plot { position: relative; height: 17rem; margin-left: var(--axis); }
@@ -348,6 +358,12 @@ th:last-child, td:last-child { text-align: right; }
   .tile-value { grid-area: 1 / 2 / 3 / 3; margin: 0; font-size: 2.5rem; }
   .tile .tile-note { grid-column: 1; }
   .bar-chart { --axis: 5rem; padding: 1.5rem 1.75rem .625rem .625rem; }
-  .segments { width: 100%; }
-  .segments button { flex: 1; padding-inline: .25rem; }
+  .segments, .types .segments { width: 100%; }
+  .segments button, .segments label { flex: 1; padding-inline: .25rem; }
+}
+
+/* Too narrow for four words in a row. */
+@media (max-width: 22.4rem) {
+  .types .segments { display: grid; grid-template-columns: 1fr 1fr; }
+  .types .segments label { border-radius: 8px; }
 }

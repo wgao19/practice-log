@@ -5,7 +5,7 @@ import pg from 'pg';
 import { createApp } from '../server/app.js';
 import { openPostgres } from '../server/db.js';
 import { prepareDatabase } from '../server/deploy.js';
-import { migrate } from '../server/migrations.js';
+import { MIGRATIONS, migrate } from '../server/migrations.js';
 import { SAMPLE_LOGIN } from '../server/sample-data.js';
 import { localSite } from '../server/site.js';
 import { resetTestDatabase } from '../server/test-database.js';
@@ -23,6 +23,20 @@ test('migrations run once, and a broken one changes nothing', async () => {
   assert.deepEqual(await db.query("SELECT to_regclass('b') AS b"), [{ b: null }]);
   assert.equal(await migrate(db, [...first, 'CREATE TABLE b (x INT)']), 1);
   assert.deepEqual(await db.query('SELECT x FROM a'), [{ x: 1 }]);
+});
+
+test('sessions from before types become practice, and lose nothing', async () => {
+  const db = await database({ migrated: false });
+  await migrate(db, MIGRATIONS.slice(0, 1));
+  await addUser(db, 'clara');
+  // How the version before types starts a session. It is still live during the deploy.
+  const insert = (at) => db.query("INSERT INTO sessions (user_id, day, started_at, ended_at, notes) VALUES (1, '2026-12-01', $1, $1, 'x')", [at]);
+  await insert(1);
+  const before = await db.query('SELECT * FROM sessions');
+  assert.equal(await migrate(db, MIGRATIONS.slice(0, 2)), 1);
+  assert.deepEqual(await db.query('SELECT * FROM sessions'), before.map((s) => ({ ...s, type: 'practice' })));
+  await insert(2);
+  assert.deepEqual(await db.query('SELECT type FROM sessions'), [{ type: 'practice' }, { type: 'practice' }]);
 });
 
 test('a production deploy keeps the data and adds none', async () => {
@@ -71,6 +85,7 @@ test('the sample account has finished sessions, notes, breaks and pauses', async
   const { sessions } = await call('GET', '/sessions');
   assert.ok(sessions.length > 80);
   assert.ok(sessions.some((s) => s.notes) && sessions.some((s) => s.breakMs));
+  assert.deepEqual([...new Set(sessions.map((s) => s.type))].sort(), ['lesson', 'performance', 'practice', 'rehearsal']);
   assert.ok(sessions.some((s) => s.pauses.length));
   for (const s of sessions) {
     assert.ok(s.endedAt > s.startedAt && s.endedAt < Date.now());

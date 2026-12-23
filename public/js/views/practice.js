@@ -3,6 +3,7 @@ import { clock, day as formatDay, duration, timeRange } from '../format.js';
 import { staff } from '../staff.js';
 import { localDay, pausedMs, playedMs, practiceMs, sumBetween, totalsByDay, weekStart, addDays } from '../stats.js';
 import { finish, finished, now, pause, remove, resume, running, save, start, store } from '../store.js';
+import { TYPES, typePicker } from '../types.js';
 import { entryForm, NOTES_MAX } from './entry-form.js';
 
 export function practiceView(app) {
@@ -19,27 +20,35 @@ function idleView(app) {
   const week = weekStart(today);
   const weekMs = sumBetween(totals, week, addDays(week, 7));
 
+  let type = 'practice';
+  const startButton = h('button', {
+    class: 'button big', type: 'button',
+    onclick: () => app.run(startButton, async () => {
+      await start(localDay(Date.now()), type);
+      app.render();
+    }),
+  }, TYPES[type].start);
+  const picker = typePicker('type-new', type, (picked) => {
+    type = picked;
+    startButton.textContent = TYPES[type].start;
+  });
+
   return {
     el: h('div', { class: 'cover' },
       h('p', { class: 'cover-date' }, formatDay(today, { weekday: 'long', day: 'numeric', month: 'long' })),
-      h('h1', {}, todayMs ? `${duration(todayMs)} so far today` : 'Ready to practice?'),
-      h('button', {
-        class: 'button big', type: 'button',
-        onclick: (e) => app.run(e.currentTarget, async () => {
-          await start(localDay(Date.now()));
-          app.render();
-        }),
-      }, 'Start practicing'),
+      h('h1', {}, todayMs ? `${duration(todayMs)} so far today` : 'Ready to play?'),
+      picker,
+      startButton,
       h('p', { class: 'cover-foot' }, weekMs ? `${duration(weekMs)} this week` : 'Nothing logged yet this week')),
   };
 }
 
-function runningView(app, { id, notes: savedNotes }) {
+function runningView(app, { id, type, notes: savedNotes }) {
   const session = () => store.sessions.find((s) => s.id === id);
   const paused = () => session().pauses.some((p) => !p.endedAt);
 
   const status = h('p', { class: 'cover-date', 'aria-live': 'polite' });
-  const digits = h('div', { class: 'clock', role: 'timer', 'aria-label': 'Practice time' });
+  const digits = h('div', { class: 'clock', role: 'timer', 'aria-label': `${TYPES[type].name} time` });
   const line = staff(() => ({ ...session(), end: now(), live: true }));
 
   const pauseButton = h('button', {
@@ -56,7 +65,7 @@ function runningView(app, { id, notes: savedNotes }) {
       await finish(id);
       clearTimeout(timer);
       dirty = false;
-      store.draft = { id, breakMin: '0', notes: written };
+      store.draft = { id, type, breakMin: '0', notes: written };
       app.render();
       // The form still has the notes if this fails; saving it sends them again.
       await save(id, { notes: written });
@@ -104,7 +113,7 @@ function runningView(app, { id, notes: savedNotes }) {
     if (digits.textContent !== text) {
       digits.replaceChildren(...[...text].map((c) => h('span', { class: c === ':' ? 'colon' : 'digit' }, c)));
     }
-    const label = isPaused ? 'Paused' : 'Practicing';
+    const label = isPaused ? `${TYPES[type].name} paused` : TYPES[type].running;
     if (status.textContent !== label) status.textContent = label;
     pauseButton.textContent = isPaused ? 'Resume' : 'Pause';
     digits.classList.toggle('is-paused', isPaused);

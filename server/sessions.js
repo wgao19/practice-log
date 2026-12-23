@@ -1,5 +1,7 @@
 import { HttpError } from './errors.js';
 
+// What each is called on screen is in public/js/types.js.
+export const TYPES = ['practice', 'lesson', 'rehearsal', 'performance'];
 const NOTES_MAX = 20_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -15,13 +17,14 @@ export async function listSessions(db, userId) {
   return rows.map((row) => toJson(row, bySession.get(row.id) ?? []));
 }
 
-export async function startSession(db, userId, day) {
+export async function startSession(db, userId, { day, type = 'practice' }) {
   checkDay(day);
+  checkType(type);
   const [row] = await db.query(`
-    INSERT INTO sessions (user_id, day, started_at) VALUES ($1, $2, $3)
+    INSERT INTO sessions (user_id, day, started_at, type) VALUES ($1, $2, $3, $4)
     ON CONFLICT (user_id) WHERE ended_at IS NULL DO NOTHING RETURNING *
-  `, [userId, day, Date.now()]);
-  if (!row) throw new HttpError(409, 'A practice session is already running.');
+  `, [userId, day, Date.now(), type]);
+  if (!row) throw new HttpError(409, 'A session is already running.');
   return toJson(row, []);
 }
 
@@ -37,7 +40,8 @@ export const finishSession = (db, userId, id) => changeRunning(db, userId, id, a
   await tx.query('UPDATE sessions SET ended_at = $1 WHERE id = $2', [now, id]);
 });
 
-export async function updateSession(db, userId, id, { notes, breakMs }) {
+export async function updateSession(db, userId, id, { notes, breakMs, type }) {
+  if (type !== undefined) checkType(type);
   if (notes !== undefined && (typeof notes !== 'string' || notes.length > NOTES_MAX)) {
     throw new HttpError(400, `Notes can be up to ${NOTES_MAX.toLocaleString('en')} characters.`);
   }
@@ -54,9 +58,10 @@ export async function updateSession(db, userId, id, { notes, breakMs }) {
   }
   // Only what was sent is changed. Postgres can't store NUL characters.
   await db.query(`
-    UPDATE sessions SET notes = COALESCE($1, notes), break_ms = COALESCE($2, break_ms)
-    WHERE id = $3 AND user_id = $4
-  `, [notes?.replaceAll('\0', '') ?? null, breakMs ?? null, id, userId]);
+    UPDATE sessions SET notes = COALESCE($1, notes), break_ms = COALESCE($2, break_ms),
+      type = COALESCE($3, type)
+    WHERE id = $4 AND user_id = $5
+  `, [notes?.replaceAll('\0', '') ?? null, breakMs ?? null, type ?? null, id, userId]);
   return getSession(db, userId, id);
 }
 
@@ -98,8 +103,13 @@ function checkDay(day) {
   }
 }
 
+function checkType(type) {
+  if (!TYPES.includes(type)) throw new HttpError(400, 'Choose practice, lesson, rehearsal or performance.');
+}
+
 const toJson = (row, pauses) => ({
   id: row.id,
+  type: row.type,
   day: row.day,
   startedAt: row.started_at,
   endedAt: row.ended_at,
