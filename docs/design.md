@@ -57,12 +57,18 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 ## Layout
 
+- **Sessions are recorded on Practice and read in the journal.** Adding a past
+  session is a page of its own under Practice, reached by a quiet link so the
+  start button stays the main thing. The journal has no button for it; only an
+  empty journal links there.
 - Content is aligned left, not centred.
 - Lines and space separate things, not cards or shadows. The bar chart's yellow
   panel is the exception.
 - Use the `--space-*` and `--radius-*` steps instead of new values.
 - **On phones** (up to 40rem wide) the navigation is a bar at the bottom, and
   the timer's buttons sit low, within reach of a thumb.
+- The session types are one row in a shared frame. Where four words don't fit in
+  a row, they are separate buttons, two by two, each with its own outline.
 - New buttons and fields are at least `--tap` (48px) high. The timer's buttons
   are `--tap-stand` (72px), to be hit from a music stand.
 - The browser's own bar takes the header's color, so it's yellow or pink with the
