@@ -8,37 +8,35 @@ code.
 
 ## First-time setup
 
-### 1. Create the two databases
+### 1. Create the Vercel project
 
-In the [Neon console](https://console.neon.tech), create two projects. Choose
-**AWS Asia Pacific (Singapore)** for both; the region can't be changed later.
+In Vercel, choose **Add New → Project**, import this repository and click
+**Deploy**. Leave the build settings alone: `vercel.json` has them. This first
+deploy fails, saying `DATABASE_URL` isn't set. That's expected: the project has
+to exist before the databases can be connected to it.
 
-- `practice-log`, for the live site
-- `practice-log-test`, for previews
+### 2. Create the two databases
 
-They are separate projects, not branches, because a Neon branch starts as a
-copy of the live data.
+In the project, open **Storage → Create Database → Neon**, twice. Choose the
+Free plan and **Singapore** for both; the region can't be changed later.
 
-For each one, open **Connect** and copy the connection string, with connection
-pooling on. It starts with `postgresql://`.
+| Database | Environments |
+|---|---|
+| `practice-log-prod`, for the live site | Production only |
+| `practice-log-test`, for previews | Preview only |
 
-### 2. Create the Vercel project
+When connecting each one:
 
-In Vercel, choose **Add New → Project** and import this repository. Before
-deploying, add these environment variables:
+- Leave both boxes under **Create database branch for deployment** unticked.
+  A branch starts as a copy of its database, live data included.
+- Leave **Custom Prefix** blank, so the setting is named `DATABASE_URL`.
 
-| Name | Environment | Value |
-|---|---|---|
-| `DATABASE_URL` | Production only | the `practice-log` connection string |
-| `DATABASE_URL` | Preview only | the `practice-log-test` connection string |
-| `INVITE_CODE` | Production only | a code of your choice, to share with the people you invite |
-| `GOOGLE_CLIENT_ID` | Production only | from step 3; can be added later |
+Vercel adds `DATABASE_URL` for each environment. Then open **Deployments**, and
+choose **Redeploy** in the failed deploy's **⋯** menu.
 
-If the form doesn't let you add `DATABASE_URL` twice, add the Production one,
-deploy, then add the Preview one under **Settings → Environment Variables**.
-
-Leave the build settings alone: `vercel.json` has them. Deploy, then open the
-address Vercel gives you and create your account.
+To limit who can register, set `INVITE_CODE` for Production under **Settings →
+Environment Variables**. Without it, anyone with the address can. Changed
+settings only take effect on the next deploy.
 
 ### 3. Turn on Google sign-in
 
@@ -82,7 +80,8 @@ After the first deploy:
 
 ## Forgotten passwords
 
-On a computer with this repository, put the live `DATABASE_URL` in `.env`, then:
+On a computer with this repository, put the live `DATABASE_URL` in `.env` (in
+Vercel: **Storage → practice-log-prod → Open in Neon → Connect**), then:
 
 ```bash
 npm run reset-password -- their_handle
