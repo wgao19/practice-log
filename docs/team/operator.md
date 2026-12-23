@@ -37,6 +37,8 @@ or email addresses.
   a sample account with a password. They share it, so the newest deploy wins.
 - **Design:** the Pencil design (#7), made directly with the owner. Its rules are
   in [`docs/design.md`](../design.md). The music staff on the timer stays.
+- **Design PRs** come straight to the repo without an issue. The team gets them
+  ready, reviews them and merges them (`flow.md` → Design PRs).
 
 ## Routines
 

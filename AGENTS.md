@@ -67,3 +67,9 @@ and desktop, in light and dark.
 ## Development flow
 
 Planning, building and reviewing are described in `docs/team/flow.md`.
+
+**Working on a design with the owner?** Open the PR straight to this repo, from
+a branch in it, and add the `design` label. No issue is needed. Keep it a draft
+until it's ready, because the team picks up any design PR that isn't. Say in the
+description what changed and why, and anything that's deliberate but might look
+like a mistake. The team then updates the docs, reviews it and merges it.

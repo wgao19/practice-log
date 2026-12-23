@@ -16,6 +16,10 @@ first. Sign comments `[Reviewer]`.
 
 1. Read the linked issue, the `[Developer] Plan` comment, and any owner reply.
    Review against what was agreed, not against your own preferred design.
+   A PR labelled `design` has no issue: review it against its description and
+   the `[Developer] Ready for review` comment. How it looks is the designer's
+   choice. Check that it works, that `docs/design.md`, `AGENTS.md` and
+   `README.md` match what it does, and that nothing from `main` was lost.
 2. Check out the PR branch and run `npm test`.
 3. **Exercise the change**, don't just read it:
    - **Server**: trace every route and branch: logged out, someone else's
