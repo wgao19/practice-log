@@ -1,3 +1,4 @@
+import { pencil } from '../charts.js';
 import { h } from '../dom.js';
 import { day as formatDay, duration, timeRange } from '../format.js';
 import { pausedMs, practiceMs } from '../stats.js';
@@ -20,6 +21,8 @@ export function journalView(app) {
         : ['Your journal is empty. ', h('a', { href: '#/practice' }, 'Start a practice session'), ' and it will appear here.']));
       return;
     }
+    // Every pencil shares one scale: the longest session, or two hours.
+    const full = Math.max(120 * 60_000, ...finished().map((s) => practiceMs(s) + offMs(s)));
     const days = Map.groupBy(sessions, (s) => s.day);
     const months = Map.groupBy([...days.keys()].sort().reverse(), (d) => d.slice(0, 7));
     list.replaceChildren(...[...months].map(([month, dates]) => h('section', { class: 'month' },
@@ -28,7 +31,7 @@ export function journalView(app) {
         h('h3', { class: 'day-date' },
           h('span', { class: 'day-number' }, String(Number(date.slice(8)))),
           h('span', {}, formatDay(date, { weekday: 'long' }))),
-        h('div', { class: 'day-entries' }, days.get(date).map((s) => entry(app, s, draw))))))));
+        h('div', { class: 'day-entries' }, days.get(date).map((s) => entry(app, s, full, draw))))))));
   }
 
   draw();
@@ -41,9 +44,11 @@ export function journalView(app) {
   };
 }
 
-function entry(app, session, redraw) {
+const offMs = (s) => pausedMs(s) + s.breakMs;
+
+function entry(app, session, full, redraw) {
   const el = h('article', { class: 'entry' });
-  const off = pausedMs(session) + session.breakMs;
+  const off = offMs(session);
 
   function read() {
     const removeButton = h('button', {
@@ -58,6 +63,7 @@ function entry(app, session, redraw) {
         h('strong', {}, duration(practiceMs(session))),
         h('span', {}, timeRange(session.startedAt, session.endedAt)),
         off >= 60_000 && h('span', {}, `${duration(off)} of breaks`)),
+      pencil(practiceMs(session), off, full),
       session.notes && h('p', { class: 'entry-notes' }, session.notes),
       h('div', { class: 'entry-actions' },
         h('button', { class: 'link', type: 'button', onclick: edit }, session.notes ? 'Edit' : 'Add notes'),
