@@ -32,6 +32,13 @@ export function withTooltip(el) {
   return { el, stop() { window.removeEventListener('scroll', hide); tip.remove(); } };
 }
 
+/** A pencil as long as the time it stands for: yellow for practice, eraser for time taken off. */
+export function pencil(ms, offMs, fullMs) {
+  const part = (cls, value) => h('span', { class: cls, style: { 'flex-basis': `${(value / fullMs) * 100}%` } });
+  return h('div', { class: 'pencil', 'aria-hidden': 'true' }, h('div', { class: 'pencil-body' },
+    offMs >= MIN && part('pencil-off', offMs), part('pencil-on', ms)));
+}
+
 /** `data` is [{ label, short, ms }]; `short` is the axis label, blank to skip it. */
 export function barChart(data, title) {
   const top = Math.max(...data.map((d) => d.ms));

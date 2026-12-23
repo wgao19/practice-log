@@ -1,4 +1,4 @@
-import { barChart, dataTable, withTooltip, yearMap } from '../charts.js';
+import { barChart, dataTable, pencil, withTooltip, yearMap } from '../charts.js';
 import { h } from '../dom.js';
 import { day as formatDay, duration, plural } from '../format.js';
 import {
@@ -29,6 +29,7 @@ export function statsView() {
   const thisWeek = sumBetween(totals, week, addDays(week, 7));
   // Compare like with like: last week only up to the same weekday.
   const lastWeek = sumBetween(totals, addDays(week, -7), addDays(today, -6));
+  const longerWeek = Math.max(thisWeek, lastWeek);
   const all = [...totals.values()].reduce((a, b) => a + b, 0);
   const daysPracticed = [...totals.values()].filter(Boolean).length;
   const streak = currentStreak(totals, today);
@@ -63,8 +64,14 @@ export function statsView() {
 
   const { el, stop } = withTooltip(h('div', { class: 'page wide' },
     h('h1', {}, 'Stats'),
+    h('div', { class: 'week' },
+      h('h2', {}, 'This week'),
+      h('p', { class: 'week-value' }, duration(thisWeek)),
+      thisWeek > 0 && pencil(thisWeek, 0, longerWeek),
+      h('p', { class: 'tile-note' }, `${duration(lastWeek)} by this point last week`),
+      lastWeek > 0 && h('div', { class: 'week-scale', 'aria-hidden': 'true' },
+        h('div', { class: 'week-last', style: { width: `${(lastWeek / longerWeek) * 100}%` } }))),
     h('dl', { class: 'tiles' },
-      tile('This week', duration(thisWeek), `${duration(lastWeek)} by this point last week`),
       tile('Current streak', plural(streak, 'day'), `Longest: ${plural(longestStreak(totals), 'day')}`),
       tile('Average day', duration(daysPracticed ? all / daysPracticed : 0), 'On days you practiced'),
       tile('All time', duration(all), `${plural(sessions.length, 'session')} on ${plural(daysPracticed, 'day')}`)),
