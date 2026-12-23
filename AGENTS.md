@@ -39,6 +39,9 @@ and desktop, in light and dark.
 - `public/js/stats.js`: all time and date arithmetic. Pure; tested in Node.
 - `public/js/line.js`: reads a past session typed as one line, and has the words
   for each type. Pure; tested in Node.
+- `public/js/calendar.js`: reads past events from a calendar file (`.ics`) and
+  suggests their types. Pure; tested in Node. The file must never leave the
+  browser: only the sessions someone chooses are sent.
 - `public/js/types.js`: the session types, their wording and the picker.
 - `public/js/charts.js`, `staff.js`: the charts and pencils, and the timer's
   music staff.

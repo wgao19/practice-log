@@ -256,6 +256,70 @@ test('a past session needs a login and goes to that person’s account only', as
   assert.deepEqual((await clara('GET', '/sessions')).sessions, [session]);
 });
 
+const imported = (n) => Array.from({ length: n }, (_, i) => {
+  const startedAt = past().startedAt - i * 24 * HOUR;
+  return { day: new Date(startedAt).toISOString().slice(0, 10), startedAt, endedAt: startedAt + HOUR, type: 'rehearsal', notes: `Tutti ${i}` };
+});
+
+test('many past sessions can be added at once, and sending them again adds nothing', async () => {
+  const call = await member('clara');
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const list = imported(500);
+  await call('POST', '/sessions/past', { ...list[3], notes: 'Mine' });
+  const first = await call('POST', '/sessions/import', { sessions: [...list.slice(0, 499), list[0]] });
+  assert.equal(first.status, 201);
+  assert.equal(first.sessions.length, 498); // not the one already there, nor the one sent twice
+  const results = await Promise.all([1, 2].map(() => call('POST', '/sessions/import', { sessions: list })));
+  assert.deepEqual(results.map((r) => r.sessions.length).sort(), [0, 1]);
+  const { sessions } = await call('GET', '/sessions');
+  assert.equal(sessions.length, 500);
+  assert.equal(sessions[3].notes, 'Mine');
+  const { id, ...rest } = sessions[0];
+  assert.deepEqual(rest, { ...list[0], breakMs: 0, pauses: [] });
+  assert.equal((await call('PATCH', `/sessions/${id}`, { type: 'lesson' })).session.type, 'lesson');
+  assert.equal((await call('DELETE', `/sessions/${id}`)).status, 204);
+});
+
+test('an import with anything wrong in it adds nothing', async () => {
+  const call = await member('clara');
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const [good, other] = imported(2);
+  for (const [why, sessions] of Object.entries({
+    'no list': undefined,
+    'not a list': 'all of them',
+    'an empty list': [],
+    'too many': imported(501),
+    'not a session': [good, null],
+    'the future': [good, { ...other, endedAt: NOW + 1 }],
+    'over 24 hours': [good, { ...other, endedAt: other.startedAt + 24 * HOUR + 1 }],
+    'another day': [good, { ...other, day: '2026-12-01' }],
+    'an unknown type': [good, { ...other, type: 'nap' }],
+    'no type': [good, { ...other, type: undefined }],
+    'notes too long': [good, { ...other, notes: 'x'.repeat(20_001) }],
+  })) {
+    const res = await call('POST', '/sessions/import', { sessions });
+    assert.equal(res.status, 400, why);
+    assert.notEqual(res.error, 'Something went wrong. Try again.', why);
+  }
+  assert.deepEqual((await call('GET', '/sessions')).sessions, []);
+  // Text a database can't store as it is.
+  const odd = await call('POST', '/sessions/import', { sessions: [{ ...good, notes: 'a\0b\ud83d' }] });
+  assert.equal(odd.sessions[0].notes, 'ab\ufffd');
+});
+
+test('an import needs a login and goes to that person’s account only', async () => {
+  const clara = await member('clara');
+  const robert = await member('robert');
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const [{ id: robertId }] = await db.query("SELECT id FROM users WHERE handle = 'robert'");
+  const sessions = imported(2).map((s) => ({ ...s, user_id: robertId, userId: robertId }));
+  assert.equal((await client()('POST', '/sessions/import', { sessions })).status, 401);
+  assert.equal((await clara('POST', '/sessions/import', { sessions, userId: robertId })).sessions.length, 2);
+  assert.deepEqual((await robert('GET', '/sessions')).sessions, []);
+  // The same rehearsals can be in someone else's journal.
+  assert.equal((await robert('POST', '/sessions/import', { sessions })).sessions.length, 2);
+});
+
 test('odd ids, handles and notes are handled, not server errors', async () => {
   const call = await member('clara');
   for (const id of ['1abc', '-1', '99999999999999999999', '%00', '0']) {

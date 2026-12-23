@@ -66,6 +66,10 @@ Clock digits have a fixed width, so the time doesn't jitter.
 - New buttons and fields are at least `--tap` (48px) high. The timer's buttons
   are `--tap-stand` (72px), to be hit from a music stand.
 
+- **Long lists of choices** (importing from a calendar) are rows with a tick box,
+  divided by lines. The button that saves them stays at the bottom of the screen
+  and says how many it will add. Notes about a row are words under it.
+
 ## Light and dark
 
 Every colour that changes has a value for each. In dark mode the grounds become

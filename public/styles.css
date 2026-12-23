@@ -145,7 +145,8 @@ nav a[aria-current] { color: var(--on); font-weight: 650; box-shadow: inset 0 -4
 .empty { color: var(--ink-soft); }
 
 /* Controls */
-button, input, textarea { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+select { min-height: var(--tap); padding: .5rem .75rem; background: var(--paper); color: var(--ink); border: 1.5px solid var(--edge); border-radius: var(--radius-control); }
 .button {
   min-height: var(--tap); padding: .5rem 1.375rem; border: 2px solid var(--action); border-radius: var(--radius-control);
   background: var(--action); color: var(--on-action); font-weight: 650; cursor: pointer;
@@ -225,6 +226,34 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .length-row label { flex: 1 1 auto; display: flex; align-items: center; gap: var(--space-2); font-weight: 400; }
 .length-row input:not([type=checkbox]) { flex: 1 1 0; width: 0; margin: 0; }
 .past-range { display: inline-block; color: var(--ink-soft); }
+
+/* Importing from a calendar */
+.import > p { margin-bottom: var(--space-5); }
+.import-from { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-4); }
+.import-from > * { min-width: 0; }
+.import-from input { min-width: 0; }
+.import-summary { display: grid; gap: var(--space-2); margin: var(--space-5) 0 var(--space-2); }
+.import-summary p { overflow-wrap: anywhere; }
+.import-list { min-width: 0; margin: 0; padding: 0; border: 0; }
+.events { margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.event { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--rule); }
+.event .check { min-width: 0; }
+.event .check input { flex: none; margin: 0; }
+.event :is(input, select, button) { scroll-margin-bottom: 14rem; } /* clear of .import-save */
+.import-done { margin: var(--space-5) 0 var(--space-2); }
+.event-text { min-width: 0; overflow-wrap: anywhere; }
+.event-text span { display: block; }
+.event-title { font-weight: 650; }
+.event-when, .event-added { color: var(--ink-soft); font-size: .9375rem; }
+.event.is-added { min-height: var(--tap); }
+.event.is-added .event-text { padding-left: 1.875rem; }
+.event-note, .event .link { grid-column: 1 / -1; padding-left: 1.875rem; justify-self: start; text-align: left; font-size: .9375rem; }
+.event .link { min-height: var(--tap); overflow-wrap: anywhere; }
+/* Within reach however long the list is. */
+.import-save {
+  position: sticky; bottom: 0; z-index: 1; display: grid; justify-items: start; gap: var(--space-2);
+  margin-top: var(--space-5); padding: var(--space-3) 0; background: var(--paper); border-top: 2px solid var(--ink);
+}
 
 /* Tags: a length of time, on the ground that says whether it counted. */
 .entry-meta strong, .practice-total strong, .entry-meta .entry-off {
@@ -382,6 +411,8 @@ th:last-child, td:last-child { text-align: right; }
   .tile .tile-note { grid-column: 1; }
   .when { grid-template-columns: 1fr 1fr; }
   .length { grid-column: 1 / -1; }
+  .import-from { grid-template-columns: 1fr; }
+  .import-save { bottom: calc(3.625rem + env(safe-area-inset-bottom)); }
   .bar-chart { --axis: 5rem; padding: 1.5rem 1.75rem .625rem .625rem; }
   .segments, .types .segments { width: 100%; }
   .segments button, .segments label { flex: 1; padding-inline: .25rem; }

@@ -3,6 +3,7 @@ import { HttpError } from './errors.js';
 // What each is called on screen is in public/js/types.js.
 export const TYPES = ['practice', 'lesson', 'rehearsal', 'performance'];
 const NOTES_MAX = 20_000;
+export const IMPORT_MAX = 500; // the same as in public/js/views/import.js
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -45,6 +46,40 @@ export async function addPastSession(db, userId, { day, startedAt, endedAt, note
       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *
     `, [userId, day, startedAt, endedAt, storable(notes), type]);
     return toJson(row, []);
+  });
+}
+
+/**
+ * Adds many sessions at once, or none. Any with the same start and length as one
+ * already in the journal is skipped, so sending the same list twice is safe.
+ * Returns the ones that were added.
+ */
+export async function importSessions(db, userId, { sessions }) {
+  if (!Array.isArray(sessions) || !sessions.length) throw new HttpError(400, 'Choose at least one session to add.');
+  if (sessions.length > IMPORT_MAX) throw new HttpError(400, `You can add up to ${IMPORT_MAX} sessions at once.`);
+  const rows = new Map();
+  for (const session of sessions) {
+    const { day, startedAt, endedAt, notes = '', type } = session ?? {};
+    checkType(type);
+    checkNotes(notes);
+    checkPastTimes(day, startedAt, endedAt);
+    const key = `${startedAt} ${endedAt}`;
+    if (!rows.has(key)) rows.set(key, { day, started_at: startedAt, ended_at: endedAt, notes: storable(notes).toWellFormed(), type });
+  }
+  return db.transaction(async (tx) => {
+    // As in addPastSession: one at a time for each person.
+    await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId]);
+    const added = await tx.query(`
+      INSERT INTO sessions (user_id, day, started_at, ended_at, notes, type)
+      SELECT $1, day, started_at, ended_at, notes, type
+      FROM jsonb_to_recordset($2::jsonb)
+        AS new(day TEXT, started_at BIGINT, ended_at BIGINT, notes TEXT, type TEXT)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM sessions old
+        WHERE old.user_id = $1 AND old.started_at = new.started_at AND old.ended_at = new.ended_at)
+      RETURNING *
+    `, [userId, JSON.stringify([...rows.values()])]);
+    return added.map((row) => toJson(row, []));
   });
 }
 
