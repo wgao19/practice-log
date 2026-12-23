@@ -8,12 +8,12 @@ export const TYPES = {
   performance: { name: 'Performance', start: 'Start performance', running: 'Performance' },
 };
 
-/** One choice out of the four. `group` must be unique on the page. */
+/** One choice out of the four. `group` is the field's name, and must be unique on the page. */
 export function typePicker(group, value, onpick) {
   return h('fieldset', { class: 'types' },
     h('legend', {}, 'Session type'),
     h('div', { class: 'segments' }, Object.entries(TYPES).map(([type, { name }]) =>
       h('label', {}, h('input', {
-        type: 'radio', name: group, value: type, checked: type === value, onchange: () => onpick(type),
+        type: 'radio', name: group, value: type, checked: type === value, onchange: onpick && (() => onpick(type)),
       }), name))));
 }

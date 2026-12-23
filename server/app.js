@@ -6,7 +6,7 @@ import {
 import { HttpError } from './errors.js';
 import { googleVerifier } from './google-token.js';
 import {
-  deleteSession, finishSession, listSessions, pauseSession, resumeSession, startSession,
+  addPastSession, deleteSession, finishSession, listSessions, pauseSession, resumeSession, startSession,
   updateSession,
 } from './sessions.js';
 
@@ -118,6 +118,7 @@ export function createApp(db, {
     res.json({ sessions: await listSessions(db, req.user.id), now: Date.now() });
   });
   api.post('/sessions', async (req, res) => send(res, await startSession(db, req.user.id, req.body), 201));
+  api.post('/sessions/past', async (req, res) => send(res, await addPastSession(db, req.user.id, req.body), 201));
   api.post('/sessions/:id/pause', async (req, res) => send(res, await pauseSession(db, req.user.id, req.params.id)));
   api.post('/sessions/:id/resume', async (req, res) => send(res, await resumeSession(db, req.user.id, req.params.id)));
   api.post('/sessions/:id/finish', async (req, res) => send(res, await finishSession(db, req.user.id, req.params.id)));

@@ -165,6 +165,97 @@ test('a start date far from today is refused', async () => {
   }
 });
 
+const HOUR = 60 * MIN;
+const NOW = Date.parse('2026-12-23T12:00:00Z');
+const past = (fields) => {
+  const startedAt = Date.parse('2026-12-21T19:00:00Z');
+  return { day: '2026-12-21', startedAt, endedAt: startedAt + 2 * HOUR, ...fields };
+};
+
+test('a past session of any type can be added, edited and deleted', async () => {
+  const call = await member('clara');
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  for (const [i, type] of [undefined, ...TYPES].entries()) {
+    const startedAt = past().startedAt - i * 24 * HOUR;
+    const day = new Date(startedAt).toISOString().slice(0, 10);
+    const { status, session } = await call('POST', '/sessions/past',
+      { type, day, startedAt, endedAt: startedAt + HOUR, notes: 'Dvo\0řák' });
+    assert.equal(status, 201);
+    const { id, ...rest } = session;
+    assert.deepEqual(rest, {
+      type: type ?? 'practice', day, startedAt, endedAt: startedAt + HOUR, breakMs: 0, notes: 'Dvořák', pauses: [],
+    });
+  }
+  const { sessions } = await call('GET', '/sessions');
+  assert.equal(sessions.length, 1 + TYPES.length);
+  assert.equal(sessions[0].day, '2026-12-21');
+  const { id } = sessions[0];
+  assert.equal((await call('PATCH', `/sessions/${id}`, { breakMs: 10 * MIN })).session.breakMs, 10 * MIN);
+  assert.equal((await call('DELETE', `/sessions/${id}`)).status, 204);
+});
+
+test('a past session that can’t be right is refused', async () => {
+  const call = await member('clara');
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const { startedAt } = past();
+  for (const [why, fields] of Object.entries({
+    'no start': { startedAt: undefined },
+    'text for a time': { endedAt: '2026-12-21' },
+    'no length': { endedAt: startedAt },
+    'ends before it starts': { endedAt: startedAt - 1 },
+    'over 24 hours': { endedAt: startedAt + 24 * HOUR + 1 },
+    'ends in the future': { day: '2026-12-23', startedAt: NOW - HOUR, endedAt: NOW + 1 },
+    'before 1970': { day: '1969-12-31', startedAt: -HOUR, endedAt: 0 },
+    'another day': { day: '2026-12-19' },
+    'a later day': { day: '2026-12-23' },
+    'no day': { day: undefined },
+    'not a day': { day: '2026-12-32' },
+    'a day that doesn’t exist': { day: '2026-02-30', startedAt: Date.parse('2026-03-02T10:00Z'), endedAt: Date.parse('2026-03-02T11:00Z') },
+    'unknown type': { type: 'gig' },
+    'long notes': { notes: 'x'.repeat(20_001) },
+    'notes that aren’t text': { notes: null },
+  })) {
+    const res = await call('POST', '/sessions/past', past(fields));
+    assert.equal(res.status, 400, why);
+    assert.notEqual(res.error, 'Something went wrong. Try again.', why);
+  }
+  assert.deepEqual((await call('GET', '/sessions')).sessions, []);
+  // 24 hours exactly, ending now, and local dates either side of UTC's are fine.
+  assert.equal((await call('POST', '/sessions/past', { day: '2026-12-22', startedAt: NOW - 24 * HOUR, endedAt: NOW })).status, 201);
+  assert.equal((await call('POST', '/sessions/past', past({ day: '2026-12-22' }))).status, 201); // Singapore
+});
+
+test('adding a past session leaves the running timer alone', async () => {
+  const call = await member('clara');
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const { session } = await call('POST', '/sessions', { day: '2026-12-23' });
+  assert.equal((await call('POST', '/sessions/past', past())).status, 201);
+  const { sessions } = await call('GET', '/sessions');
+  assert.deepEqual(sessions[0], session);
+  assert.equal(sessions.length, 2);
+});
+
+test('a past session sent several times is added once', async () => {
+  const call = await member('clara');
+  const robert = await member('robert');
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  const results = await Promise.all(Array.from({ length: 4 }, () => call('POST', '/sessions/past', past())));
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409, 409, 409]);
+  // Someone else can have been at the same rehearsal.
+  assert.equal((await robert('POST', '/sessions/past', past())).status, 201);
+});
+
+test('a past session needs a login and goes to that person’s account only', async () => {
+  const clara = await member('clara');
+  const robert = await member('robert');
+  mock.timers.enable({ apis: ['Date'], now: NOW });
+  assert.equal((await client()('POST', '/sessions/past', past())).status, 401);
+  const [{ id: robertId }] = await db.query("SELECT id FROM users WHERE handle = 'robert'");
+  const { session } = await clara('POST', '/sessions/past', past({ user_id: robertId, userId: robertId }));
+  assert.deepEqual((await robert('GET', '/sessions')).sessions, []);
+  assert.deepEqual((await clara('GET', '/sessions')).sessions, [session]);
+});
+
 test('odd ids, handles and notes are handled, not server errors', async () => {
   const call = await member('clara');
   for (const id of ['1abc', '-1', '99999999999999999999', '%00', '0']) {

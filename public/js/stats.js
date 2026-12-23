@@ -1,7 +1,8 @@
 // Pure calculations over sessions. Days are 'YYYY-MM-DD' strings and weeks
 // start on Monday. Date arithmetic is done in UTC so clock changes can't skew it.
 
-const DAY = 24 * 60 * 60 * 1000;
+const MIN = 60 * 1000;
+const DAY = 24 * 60 * MIN;
 const toDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 
 export const addDays = (day, n) => toDay(Date.parse(day) + n * DAY);
@@ -16,6 +17,29 @@ export function localDay(ms) {
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/**
+ * When a session typed in afterwards took place. Fields are as typed: 'YYYY-MM-DD',
+ * 'HH:MM', and hours and minutes as text. Returns { day, startedAt, endedAt }, or
+ * { field, error } for the first thing to fix, with `missing` if it's just empty.
+ *
+ * The time is local to this device. One skipped by a clock change moves on by
+ * the hour skipped, and one that happens twice means the first.
+ */
+export function pastTimes({ day, time, hours, minutes }, now) {
+  if (!day) return { field: 'day', error: 'Enter the date.', missing: true };
+  if (!time) return { field: 'time', error: 'Enter the start time.', missing: true };
+  const length = Math.round((Number(hours) * 60 + Number(minutes)) * MIN);
+  if (Number(hours) < 0 || Number(minutes) < 0) return { field: 'hours', error: 'The length can’t be less than zero.' };
+  if (!(length >= MIN)) return { field: 'hours', error: 'Enter how long the session was.', missing: true };
+  if (length > DAY) return { field: 'hours', error: 'A session can be up to 24 hours long.' };
+  const startedAt = Date.parse(`${day}T${time}`);
+  if (!(startedAt >= 0)) return { field: 'day', error: 'Check the year of the date.' };
+  const endedAt = startedAt + length;
+  if (startedAt > now) return { field: 'day', error: 'That’s in the future. Check the date and start time.' };
+  if (endedAt > now) return { field: 'hours', error: 'That would end in the future. Check the start time and length.' };
+  return { day: localDay(startedAt), startedAt, endedAt };
 }
 
 export function pausedMs(session, now) {

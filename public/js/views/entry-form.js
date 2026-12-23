@@ -6,6 +6,7 @@ import { TYPES, typePicker } from '../types.js';
 
 const MIN = 60_000;
 export const NOTES_MAX = 20_000;
+export const NOTES_HINT = 'What you worked on, what improved, what to pick up next time';
 
 /**
  * Type, break time and notes for a finished session. `draft` holds unsaved input so
@@ -27,7 +28,7 @@ export function entryForm(app, session, { draft, onSaved, actions = [], saveLabe
   });
   const notes = h('textarea', {
     rows: 7, maxlength: NOTES_MAX, value: draft.notes,
-    placeholder: 'What you worked on, what improved, what to pick up next time',
+    placeholder: NOTES_HINT,
     oninput: () => { draft.notes = notes.value; },
   });
   const button = h('button', { class: 'button' }, saveLabel);
