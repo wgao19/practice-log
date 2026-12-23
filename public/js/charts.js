@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { day as formatDay, duration } from './format.js';
+import { day as formatDay, duration, plural } from './format.js';
 import { addDays, weekStart } from './stats.js';
 
 const MIN = 60_000;
@@ -61,15 +61,28 @@ export function dataTable(data, heading) {
   return h('details', { class: 'table-view' },
     h('summary', {}, 'Show as a table'),
     h('table', {},
-      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, heading), h('th', { scope: 'col' }, 'Practice time'))),
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, heading), h('th', { scope: 'col' }, 'Time'))),
       h('tbody', {}, data.toReversed().map((d) =>
         h('tr', {}, h('th', { scope: 'row' }, d.label), h('td', {}, duration(d.ms)))))));
+}
+
+/** How a period splits between session types. `data` is [{ name, ms, count }], none of them empty. */
+export function typeTable(data) {
+  const all = data.reduce((sum, d) => sum + d.ms, 0);
+  return h('table', { class: 'by-type' },
+    h('caption', {}, 'By type'),
+    h('thead', {}, h('tr', {}, ['Type', 'Sessions', 'Time'].map((text) => h('th', { scope: 'col' }, text)))),
+    h('tbody', {}, data.map((d) => h('tr', {},
+      h('th', { scope: 'row' }, d.name,
+        h('div', { class: 'share', 'aria-hidden': 'true' }, h('div', { style: { width: `${(d.ms / all) * 100}%` } }))),
+      h('td', {}, d.count.toLocaleString()),
+      h('td', {}, duration(d.ms))))));
 }
 
 const LEVELS = [30, 60, 120, 180];
 const level = (ms) => (ms ? 1 + LEVELS.filter((min) => ms >= min * MIN).length : 0);
 
-/** A year of days, one column per week, darker for more practice. */
+/** A year of days, one column per week, darker for more time. */
 export function yearMap(totals, today) {
   const first = addDays(weekStart(today), -52 * 7);
   const cells = [];
@@ -80,7 +93,7 @@ export function yearMap(totals, today) {
     cells.push(h('div', {
       class: 'cell', 'data-level': level(ms),
       'data-tip': formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
-      'data-tip-value': ms ? duration(ms) : 'No practice',
+      'data-tip-value': ms ? duration(ms) : 'No time logged',
     }));
     if (day.endsWith('-01') && column < 52) {
       months.push(h('span', { style: { 'grid-column': String(column) } }, formatDay(day, { month: 'short' })));
@@ -88,7 +101,7 @@ export function yearMap(totals, today) {
   }
   const active = [...totals].filter(([d, ms]) => ms && d >= first).length;
   const scroller = h('div', { class: 'year-scroll' },
-    h('div', { class: 'year', role: 'img', 'aria-label': `Practice on each day of the past year: ${active} days practiced. The journal lists every session.` },
+    h('div', { class: 'year', role: 'img', 'aria-label': `Time on each day of the past year: ${plural(active, 'day')} played. The journal lists every session.` },
       h('div', { class: 'year-months' }, months),
       h('div', { class: 'year-cells' }, cells)));
   // On narrow screens start at the recent end.

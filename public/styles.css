@@ -317,6 +317,15 @@ table { border-collapse: collapse; width: 100%; max-width: 28rem; font-variant-n
 th, td { text-align: left; font-weight: 400; padding: .5rem 0; border-bottom: 1px solid var(--rule); }
 thead th { color: var(--ink-soft); }
 th:last-child, td:last-child { text-align: right; }
+.by-type { max-width: none; margin-top: var(--space-5); }
+.by-type caption { text-align: left; font: 700 1.5rem/1.1 var(--font-display); padding-bottom: var(--space-2); }
+.by-type :is(th, td) { vertical-align: top; }
+.by-type :is(th, td):nth-child(2) { text-align: right; }
+.by-type :is(th, td):not(:first-child) { white-space: nowrap; padding-left: var(--space-4); }
+.by-type th:first-child { width: 100%; }
+.by-type tbody th { font-weight: 650; }
+.share { height: .75rem; margin: var(--space-1) 0; background: var(--counting); border-radius: var(--radius-cell); overflow: hidden; }
+.share div { height: 100%; min-width: 2px; background: var(--on-counting); }
 
 .year-scroll { overflow-x: auto; margin-top: 1.25rem; }
 .year { min-width: 46rem; }
@@ -377,9 +386,10 @@ th:last-child, td:last-child { text-align: right; }
   .segments button, .segments label { flex: 1; padding-inline: .25rem; }
 }
 
-/* Too narrow for four words, or a date and a time, in a row. */
+/* Too narrow for four words, a date and a time, or a long total in a row. */
 @media (max-width: 22.4rem) {
   .types .segments { display: grid; grid-template-columns: 1fr 1fr; }
   .types .segments label { border-radius: 8px; }
   .when { grid-template-columns: 1fr; }
+  .by-type :is(th, td):not(:first-child) { padding-left: var(--space-2); }
 }

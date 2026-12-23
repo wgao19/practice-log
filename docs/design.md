@@ -15,7 +15,8 @@ are for.
 - **Graphite** (`--ink`, `--action`): text, buttons and chart bars.
 
 Lessons, rehearsals and performances count like practice, so they are yellow too.
-Tell the types apart with words, never with colours of their own.
+Tell the types apart with words, never with colours of their own. In Stats, each
+type's share is graphite on a yellow strip that stands for the whole period.
 
 Don't use yellow or pink as decoration, or for warnings, errors or success.
 Errors are `--error`. Links and focus outlines are green (`--link`). Everything
