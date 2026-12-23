@@ -102,3 +102,10 @@ test('the local site sends the live site’s security headers', async () => {
   }
   assert.ok(headers.some((h) => h.key === 'Content-Security-Policy' && h.value.includes("frame-ancestors 'none'")));
 });
+
+// Vercel serves public/ by exact file name and sends everything else to the
+// API, so without this the home page is "not found".
+test('Vercel is told where the home page is', () => {
+  const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)));
+  assert.deepEqual(rewrites, [{ source: '/', destination: '/index.html' }]);
+});
