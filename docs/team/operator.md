@@ -35,6 +35,8 @@ or email addresses.
   running a script with the database address.
 - **Previews** use a separate test database, reset on every preview deploy, and
   a sample account with a password. They share it, so the newest deploy wins.
+- **Design:** the Pencil design (#7), made directly with the owner. Its rules are
+  in [`docs/design.md`](../design.md). The music staff on the timer stays.
 
 ## Routines
 

@@ -40,7 +40,7 @@ At the start of every session, before picking a task, the Developer merges any
 PRs that pass the auto-merge rules. That doesn't count as the session's task.
 Then it takes, in this order:
 
-1. its own open PR labelled `changes-requested`
+1. its own open PR (one that closes an issue) labelled `changes-requested`
 2. an issue labelled `owner-approved` + `tech-design-review` (build it)
 3. the lowest-numbered workable sub-issue of an open `project` issue with no
    `in-dev`, no `tech-design-review`, no open PR and no `low-priority`
@@ -89,6 +89,14 @@ not, set it again and re-check. Only then mention it in a comment.
   session's environment mandates a branch name, use it, but start it from
   `origin/main`.
 - PRs are merged with **Rebase and merge**.
+
+## Work the owner does directly
+
+The owner may design or build something in their own session, without an issue.
+Its PR says so in the description and gets `awaiting-review` like any other, so
+the Reviewer checks it. If the review finds problems, they're fixed in the owner's
+session, not by the Developer. The owner merges it, and can do so without
+waiting for the review.
 
 ## Who merges
 

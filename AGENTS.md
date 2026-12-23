@@ -36,7 +36,10 @@ and desktop, in light and dark.
 - `public/js/app.js`: routing, header, error messages. `store.js` holds the
   person's data and makes every request. `views/` has one file per screen.
 - `public/js/stats.js`: all time and date arithmetic. Pure; tested in Node.
-- `public/js/charts.js`, `staff.js`: the charts and the timer's music staff.
+- `public/js/charts.js`, `staff.js`: the charts and pencils, and the timer's
+  music staff.
+- `docs/design.md`: what the colours, pencil and type mean. Read it before
+  changing anything visible.
 - `docs/hosting.md`: accounts, settings and first deploy.
 - `docs/team/`: how work is planned, built and reviewed.
 
@@ -56,7 +59,7 @@ and desktop, in light and dark.
 
 - Plain JavaScript modules, no framework or build step. Few dependencies.
 - Colours and fonts are CSS variables at the top of `public/styles.css`, with
-  light and dark values.
+  light and dark values. What each is for is in `docs/design.md`.
 - A session belongs to the local date on which it started.
 
 ## Development flow

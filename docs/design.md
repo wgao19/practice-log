@@ -1,0 +1,82 @@
+# Design
+
+The app is built around a pencil. Follow this for anything visible. The values
+are the variables at the top of `public/styles.css`; this explains what they
+are for.
+
+## The rule
+
+**Yellow is time that counts. Pink is time taken off. Graphite writes on both.**
+
+- **Yellow** (`--counting`): the timer while practicing, the finish screen,
+  practice-time tags, and the ground of the bar chart. The year map runs from
+  pale yellow to dark brown as a day's practice grows (`--heat-1` to `--heat-5`).
+- **Pink** (`--resting`): the timer while paused, and tags for breaks.
+- **Graphite** (`--ink`, `--action`): text, buttons and chart bars.
+
+Don't use yellow or pink as decoration, or for warnings, errors or success.
+Errors are `--error`. Links and focus outlines are green (`--link`). Everything
+else is plain paper.
+
+## The pencil
+
+It means practice time, and appears in four places:
+
+- **Start button**: the only button drawn as a pencil. On hover it moves
+  forward, unless the device asks for less motion.
+- **Journal**: each entry's pencil is as long as its session. The eraser end is
+  the breaks and pauses. All of them share one scale: the longest session, or
+  two hours if that's longer.
+- **Stats**: this week, above a plain bar for the same point last week.
+- **Login and the app icon**: as the app's mark.
+
+A pencil that shows a length is never the only way to read it: the time is
+always written beside it, and the drawing is hidden from screen readers. Use
+`pencil()` in `charts.js` instead of drawing another.
+
+## The staff
+
+The timer and finish screen draw the session on a music staff (`staff.js`):
+played time is inked, pauses are rests, and barlines mark the minutes. It takes
+its colour from the ground it's on.
+
+## Type
+
+Both fonts are self-hosted, because the security headers block font services.
+
+- **Sofia Sans Extra Condensed** (`--font-display`), weight 700: page and
+  section headings, the clock, large numbers, the app's name and the start
+  button.
+- **Sofia Sans** (`--font-text`): everything else, with weight 650 for emphasis.
+
+Clock digits have a fixed width, so the time doesn't jitter.
+
+## Layout
+
+- Content is aligned left, not centred.
+- Lines and space separate things, not cards or shadows. The bar chart's yellow
+  panel is the exception.
+- Use the `--space-*` and `--radius-*` steps instead of new values.
+- **On phones** (up to 40rem wide) the navigation is a bar at the bottom, and
+  the timer's buttons sit low, within reach of a thumb.
+- New buttons and fields are at least `--tap` (48px) high. The timer's buttons
+  are `--tap-stand` (72px), to be hit from a music stand.
+
+## Light and dark
+
+Every colour that changes has a value for each. In dark mode the grounds become
+deep yellow-brown and deep pink-brown, with the bright colour used for the text
+on them. The pencil stays bright in both.
+
+Text needs a contrast of at least 4.5 to 1 with what's behind it, and the edges
+of buttons and fields 3 to 1. Check both themes when changing a colour.
+
+## Words
+
+Short and plain, in sentence case, with American spelling ("practicing"). A
+button says what it does: "Start practicing", "Finish", "Save to journal".
+
+## Changing the design
+
+The owner decides changes to this guide. A change to the design updates this
+file in the same PR.
