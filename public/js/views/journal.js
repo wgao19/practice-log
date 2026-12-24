@@ -64,10 +64,10 @@ export function journalView(app, at) {
     h('div', { class: 'month-head' }, h('h2', {}, title), h('div', { class: 'month-turns' }, back, on), total),
     h('div', { class: 'month-body' }, calendar, list));
 
-  /** The nearest month before or after this one with something in it; in another year when choosing by year. */
-  function next(step) {
+  /** The nearest month before or after this one with something in it; `by` a year, the nearest in another year. */
+  function next(step, by = byYear ? 'year' : 'month') {
     const all = [...new Set(finished().map((s) => s.day.slice(0, 7)))].sort();
-    const size = byYear ? 4 : 7;
+    const size = by === 'year' ? 4 : 7;
     return step < 0 ? all.findLast((m) => m.slice(0, size) < month.slice(0, size)) : all.find((m) => m.slice(0, size) > month.slice(0, size));
   }
 
@@ -93,7 +93,7 @@ export function journalView(app, at) {
 
   function drawMonth() {
     const inMonth = (m) => finished().filter((s) => s.day.startsWith(m));
-    if (!inMonth(month).length) month = next(-1) ?? next(1); // its last entry was deleted
+    if (!inMonth(month).length) month = next(-1, 'month') ?? next(1, 'month'); // its last entry was deleted
     const shown = inMonth(byYear ? month.slice(0, 4) : month);
     title.textContent = byYear ? month.slice(0, 4) : monthName(month);
     title.setAttribute('aria-label', byYear ? `${title.textContent}, back to days` : `${title.textContent}, choose a month`);
