@@ -132,8 +132,8 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 ## Journals and instruments
 
-Being built. The Journals page and the form are done, but nothing links to them until
-sessions can be recorded into a journal (#38). The mockups are in `docs/design/books/`: open `index.html`. If they
+Being built. The Journals page, the form and recording into a journal are done. Reading
+(#39), importing (#40), Stats (#41) and existing sessions (#49) are still to come. The mockups are in `docs/design/books/`: open `index.html`. If they
 and this section disagree, this section wins. The plan is in issue #34, which
 says "book" for what the screens call a journal.
 
@@ -226,19 +226,21 @@ still see each instrument in Stats.
   is just the instruments.
 - On Practice it's a line of text above the headline, so the start button stays the
   main thing. It starts on the journal and instrument of the newest session, unless
-  a journal has been created since.
+  a journal has been created since. "No instrument" isn't offered here, so after a session
+  without one it starts on the last instrument used in that journal, or the journal's first.
 - The timer says what's being recorded, above the clock. It isn't a button there: a
   slip while playing would be easy. It's changed when finishing.
 - **In a form** it's a field called "Journal" ("Instrument" with only one journal),
   first after the one-line description. Its list also has "No instrument", and has
   no "Edit journals", which would lose the form.
 - A session whose instrument has left its journal keeps it. Its own list still
-  offers it, marked "No longer in this journal".
+  offers it, marked "No longer in this journal". In the same way, a session with no
+  instrument says "No instrument", also in a journal that has one, until it's given one.
 - If the chosen journal was deleted on another device, the form goes back to the
   newest session's journal, and keeps everything else.
 - **On phones** the list comes up from the bottom edge, within reach of a thumb, with
   the page dimmed behind it. On wider screens it opens at its button. Pressing
-  outside it, Escape or Back closes it without changing anything. It opens scrolled
+  outside it, Escape or Back closes it without changing anything, or pressing what's under it. It opens scrolled
   to the current choice, with the focus on it, and closing it returns the focus to
   the button.
 - When there isn't room, the journal's name is cut short with an ellipsis and the

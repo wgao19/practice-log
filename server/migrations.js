@@ -80,6 +80,9 @@ export const MIGRATIONS = [
     ADD COLUMN instrument TEXT,
     ADD FOREIGN KEY (user_id, book_id) REFERENCES books (user_id, id);
   `,
+  // Practice starts on a journal made since the newest session. Null for a person's first
+  // journal, and for any added by the version that doesn't send it.
+  'ALTER TABLE books ADD COLUMN created_at BIGINT',
 ];
 
 // Held for the whole transaction, so two deploys can't migrate at once.

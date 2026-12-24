@@ -31,7 +31,7 @@ test('everyone starts with one book, and what doesn’t name a book goes there',
   const call = await member();
   const [first, ...others] = await books(call);
   assert.deepEqual(others, []);
-  assert.deepEqual({ ...first, id: 0 }, { id: 0, name: 'My journal', instruments: [] });
+  assert.deepEqual({ ...first, id: 0 }, { id: 0, name: 'My journal', instruments: [], createdAt: null });
   await addBook(call, 'Strings', ['Viola']);
 
   // What the version before books sends.
@@ -49,7 +49,9 @@ test('a book can be added, renamed and given instruments', async () => {
   const call = await member();
   const { status, book } = await call('POST', '/books', { name: '  Chamber \n music ', instruments: [' Viola', 'Viola  d’amore'] });
   assert.equal(status, 201);
-  assert.deepEqual({ ...book, id: 0 }, { id: 0, name: 'Chamber music', instruments: ['Viola', 'Viola d’amore'] });
+  assert.deepEqual({ ...book, id: 0, createdAt: 0 }, { id: 0, name: 'Chamber music', instruments: ['Viola', 'Viola d’amore'], createdAt: 0 });
+  assert.ok(Math.abs(book.createdAt - Date.now()) < 60_000);
+  assert.equal((await books(call))[0].createdAt, null, 'the first one comes with the account');
   assert.deepEqual((await call('PATCH', `/books/${book.id}`, { name: 'Quartet' })).book, { ...book, name: 'Quartet' });
   assert.deepEqual((await call('PATCH', `/books/${book.id}`, { instruments: [] })).book, { ...book, name: 'Quartet', instruments: [] });
   assert.deepEqual((await addBook(call, 'Plain')).instruments, []);

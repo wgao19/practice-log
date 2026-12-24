@@ -1,5 +1,7 @@
 import { h, svg } from '../dom.js';
 import { clock, duration, timeRange } from '../format.js';
+import { journalChoice, which } from '../journal-choice.js';
+import { asks } from '../recording.js';
 import { staff } from '../staff.js';
 import { localDay, pausedMs, playedMs, practiceMs, sumBetween, totalsByDay, weekStart, addDays } from '../stats.js';
 import { finish, finished, loadSessions, now, pause, remove, resume, running, save, start, store } from '../store.js';
@@ -23,10 +25,11 @@ function idleView(app) {
   const weekMs = sumBetween(totals, week, addDays(week, 7));
 
   let type = 'practice';
+  const journal = journalChoice(app, { draft: {} });
   const startButton = h('button', {
     class: 'button big', type: 'button',
     onclick: () => app.run(startButton, async () => {
-      await start(localDay(Date.now()), type);
+      await journal.send((into) => start(localDay(Date.now()), type, into));
       app.render();
     }),
   }, TYPES[type].start);
@@ -39,6 +42,7 @@ function idleView(app) {
   const figure = (label, ms) => h('div', {}, h('dt', {}, label), h('dd', {}, duration(ms)));
   return {
     el: h('div', { class: 'cover is-idle' },
+      journal.el,
       h('h1', {}, 'Ready to play?'),
       picker,
       startButton,
@@ -48,7 +52,7 @@ function idleView(app) {
   };
 }
 
-function runningView(app, { id, type, notes: savedNotes }) {
+function runningView(app, { id, type, notes: savedNotes, bookId, instrument }) {
   const session = () => store.sessions.find((s) => s.id === id);
   const paused = () => session().pauses.some((p) => !p.endedAt);
 
@@ -161,7 +165,8 @@ function runningView(app, { id, type, notes: savedNotes }) {
 
   return {
     el: h('div', {},
-      h('div', { class: 'cover' }, h('div', { class: 'cover-top' }, status, cancelButton), digits, line.el,
+      h('div', { class: 'cover' }, h('div', { class: 'cover-top' }, status, cancelButton),
+        asks(store.books) && h('p', { class: 'recording' }, which({ bookId, instrument })), digits, line.el,
         h('div', { class: 'cover-buttons' }, pauseButton, finishButton)),
       h('div', { class: 'page' },
         h('label', {}, h('span', { class: 'label-row' }, 'Notes', saveState), notes),

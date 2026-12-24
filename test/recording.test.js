@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { asks, choices, describe, lastUsed, onOffer } from '../public/js/recording.js';
+
+const mine = { id: 1, name: 'My journal', instruments: ['Viola'], createdAt: null };
+const early = { id: 2, name: 'Early music', instruments: ['Baroque violin', 'Harpsichord'], createdAt: 100 };
+const plain = { id: 3, name: 'Theory', instruments: [], createdAt: 200 };
+const session = (bookId, instrument, startedAt) => ({ bookId, instrument, startedAt });
+const into = (bookId, instrument) => ({ bookId, instrument });
+
+/** Each row as text, so the lists below read like the screen. */
+const rows = (...args) => choices(...args).map(({ heading, name, note, part }) =>
+  (heading ? `# ${heading}` : [part ? '- ' : '', name, note && ` (${note})`].filter(Boolean).join('')));
+
+test('nothing is asked with one journal and at most one instrument', () => {
+  assert.equal(asks([mine]), false);
+  assert.equal(asks([plain]), false);
+  assert.equal(asks([early]), true);
+  assert.equal(asks([mine, plain]), true);
+});
+
+test('recording starts on the journal and instrument of the newest session', () => {
+  const books = [mine, early, plain];
+  assert.deepEqual(lastUsed(books, [session(2, 'Harpsichord', 300), session(1, 'Viola', 250)]), into(2, 'Harpsichord'));
+  assert.deepEqual(lastUsed(books, [session(3, null, 300)]), into(3, null));
+  // A single instrument is recorded even if the last session had none.
+  assert.deepEqual(lastUsed([mine], [session(1, null, 300)]), into(1, 'Viola'));
+  assert.deepEqual(lastUsed([mine], []), into(1, 'Viola'));
+});
+
+test('recording starts on a journal made since the newest session', () => {
+  const books = [mine, early, plain];
+  assert.deepEqual(lastUsed(books, [session(1, 'Viola', 150)]), into(3, null));
+  assert.deepEqual(lastUsed([mine, early], [session(1, 'Viola', 50)]), into(2, 'Baroque violin'));
+  assert.deepEqual(lastUsed([mine, early], []), into(2, 'Baroque violin'));
+  // Made by a version that didn't say when.
+  assert.deepEqual(lastUsed([mine, { ...early, createdAt: null }], [session(1, 'Viola', 50)]), into(1, 'Viola'));
+});
+
+test('an instrument that has left the journal isn’t started on', () => {
+  const sessions = [session(2, 'Viola da gamba', 300), session(1, 'Viola', 290), session(2, null, 280), session(2, 'harpsichord', 270)];
+  assert.deepEqual(lastUsed([mine, early], sessions), into(2, 'Harpsichord'));
+  assert.deepEqual(lastUsed([mine, early], sessions.slice(0, 2)), into(2, 'Baroque violin'));
+});
+
+test('a choice is said in as few words as will do', () => {
+  const books = [mine, early, plain];
+  assert.deepEqual(describe(books, into(1, 'Viola')), { name: 'My journal', instrument: null });
+  assert.deepEqual(describe(books, into(3, null)), { name: 'Theory', instrument: null });
+  assert.deepEqual(describe(books, into(2, 'Harpsichord')), { name: 'Early music', instrument: 'Harpsichord' });
+  assert.deepEqual(describe(books, into(2, null)), { name: 'Early music', instrument: 'No instrument' });
+  assert.deepEqual(describe([early], into(2, 'Harpsichord')), { name: 'Harpsichord', instrument: null });
+  // Not what the journal's name would suggest, so it's said.
+  assert.deepEqual(describe(books, into(1, null)), { name: 'My journal', instrument: 'No instrument' });
+  assert.deepEqual(describe(books, into(3, 'Piano')), { name: 'Theory', instrument: 'Piano' });
+  assert.equal(describe(books, into(9, 'Piano')).instrument, 'Piano');
+});
+
+test('the list has each journal, with its instruments under it if there are several', () => {
+  assert.deepEqual(rows([mine, early, plain]), ['My journal (Viola)', '# Early music', '- Baroque violin', '- Harpsichord', 'Theory']);
+  assert.deepEqual(rows([mine, early, plain], { none: true }),
+    ['My journal (Viola)', '# Early music', '- Baroque violin', '- Harpsichord', '- No instrument', 'Theory']);
+  assert.deepEqual(rows([early]), ['Baroque violin', 'Harpsichord']);
+  assert.deepEqual(rows([early], { none: true }), ['Baroque violin', 'Harpsichord', 'No instrument']);
+});
+
+test('a saved session is always offered what it has', () => {
+  const books = [mine, early, plain];
+  assert.deepEqual(rows(books, { none: true, current: into(2, 'Viola da gamba') }), ['My journal (Viola)', '# Early music',
+    '- Baroque violin', '- Harpsichord', '- Viola da gamba (No longer in this journal)', '- No instrument', 'Theory']);
+  assert.deepEqual(rows([mine, plain], { none: true, current: into(1, null) }), ['# My journal', '- Viola', '- No instrument', 'Theory']);
+  assert.deepEqual(rows([mine, plain], { none: true, current: into(3, 'Oboe') }),
+    ['My journal (Viola)', '# Theory', '- Oboe (No longer in this journal)', '- No instrument']);
+  for (const current of [into(1, null), into(1, 'Viola'), into(2, 'Viola da gamba'), into(2, null), into(3, null), into(3, 'Oboe')]) {
+    assert.ok(onOffer(books, current, { none: true, current }), JSON.stringify(current));
+  }
+});
+
+test('a choice made earlier is dropped once its journal or instrument has gone', () => {
+  assert.ok(onOffer([mine, early], into(2, 'Harpsichord')));
+  assert.ok(!onOffer([mine], into(2, 'Harpsichord')));
+  assert.ok(!onOffer([mine, { ...early, instruments: ['Baroque violin'] }], into(2, 'Harpsichord')));
+  assert.ok(!onOffer([mine, early], into(2, null)), 'Practice has no “No instrument”');
+  assert.ok(onOffer([mine, early], into(2, null), { none: true }));
+});

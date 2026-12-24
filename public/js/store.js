@@ -5,11 +5,11 @@ export const store = {
   inviteRequired: false,
   googleClientId: null,
   sessions: [],       // newest first
-  books: [],          // the journals, oldest first: { id, name, instruments }. There's always one
+  books: [],          // the journals, oldest first: { id, name, instruments, createdAt }. There's always one
   clockOffset: 0,     // server clock minus this device's clock
-  draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes }
+  draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes, into }
   past: null,         // what's typed in the form for a past session: see views/past-form.js
-  book: null,         // what's typed in the form for a journal: see views/book-form.js
+  bookForms: new Map(), // what's typed in each journal's form, by its id: see views/book-form.js
   importing: null,    // the calendar or CSV file being imported, and what's chosen from it: see views/import.js
 };
 
@@ -55,7 +55,12 @@ function put(session) {
   return session;
 }
 
-const change = async (...args) => put((await request(...args)).session);
+async function change(...args) {
+  const session = put((await request(...args)).session);
+  // Moved on another device to a journal this one hasn't heard of. The change itself is saved.
+  if (session.bookId && !store.books.some((b) => b.id === session.bookId)) await loadSessions().catch(() => {});
+  return session;
+}
 
 export async function loadMe() {
   const { handle, inviteRequired, googleClientId } = await request('GET', '/me');
@@ -77,13 +82,13 @@ export async function enter(kind, fields) {
   if (needsHandle) return false;
   await loadSessions();
   if (store.past?.handle !== handle) store.past = null;
-  if (store.book?.handle !== handle) store.book = null;
+  if ([...store.bookForms.values()].some((draft) => draft.handle !== handle)) store.bookForms.clear();
   if (store.importing?.handle !== handle) store.importing = null;
   store.handle = handle;
   return true;
 }
 
-// Keeps `past`, `book` and `importing`, so nothing is lost when a login runs out. enter()
+// Keeps `past`, `bookForms` and `importing`, so nothing is lost when a login runs out. enter()
 // drops them if someone else logs in.
 export function forget() {
   Object.assign(store, { handle: null, sessions: [], books: [], draft: null });
@@ -92,12 +97,13 @@ export function forget() {
 export async function logout() {
   await request('POST', '/logout');
   store.past = null;
-  store.book = null;
+  store.bookForms.clear();
   store.importing = null;
   forget();
 }
 
-export const start = (day, type) => change('POST', '/sessions', { day, type });
+/** `into` is the journal and instrument: { bookId, instrument }. */
+export const start = (day, type, into) => change('POST', '/sessions', { day, type, ...into });
 export const addPast = (fields) => change('POST', '/sessions/past', fields);
 
 // What the server takes at once: see IMPORT_MAX in server/sessions.js and the limit in server/app.js.

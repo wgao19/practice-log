@@ -15,7 +15,6 @@ const VIEWS = {
   stats: { title: 'Stats', view: statsView },
   import: { title: 'Import past sessions', view: importView, under: 'practice' },
   add: { title: 'Add a past session', view: addView, under: 'practice' },
-  // Nothing links to these until sessions can be recorded into a journal (#38).
   journals: { title: 'Journals', view: booksView, under: 'account' },
   'new-journal': { title: 'New journal', view: newBookView, under: 'account' },
   'edit-journal': { title: 'Edit journal', view: editBookView, under: 'account' }, // #/edit-journal/<id>
@@ -110,6 +109,8 @@ function drawHeader(current) {
       h('button', { class: 'account-button', type: 'button', popovertarget: 'account-menu', 'aria-label': `Account: ${store.handle}` },
         h('span', {}, `@${store.handle}`)),
       h('div', { class: 'account-menu', id: 'account-menu', popover: 'auto' },
+        // Already there, nothing redraws the header, so the menu has to be closed.
+        h('a', { href: '#/journals', onclick: (e) => e.currentTarget.parentNode.hidePopover() }, 'Journals'),
         h('button', {
           type: 'button',
           onclick: (e) => app.run(e.currentTarget, async () => { await logout(); app.render(); }),
@@ -133,11 +134,13 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', app.matchB
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !store.handle || route() !== 'practice' || store.draft) return;
   const editing = document.activeElement?.tagName === 'TEXTAREA';
-  const before = JSON.stringify(running());
-  if (editing) return;
+  // Drawing the page again would take away a list someone is choosing from.
+  if (editing || document.querySelector('dialog[open]')) return;
+  const shown = () => JSON.stringify([running(), store.books]);
+  const before = shown();
   try {
     await loadSessions();
-    if (route() === 'practice' && !store.draft && JSON.stringify(running()) !== before) app.render();
+    if (route() === 'practice' && !store.draft && shown() !== before && !document.querySelector('dialog[open]')) app.render();
   } catch (err) {
     if (err.status === 401) app.handle(err);
   }

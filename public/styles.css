@@ -116,8 +116,8 @@ nav a[aria-current] { color: var(--on); font-weight: 650; box-shadow: inset 0 -4
   position: absolute; inset: 3.75rem max(var(--space-5), (100% - var(--screen)) / 2) auto auto; margin: 0; min-width: 11rem; padding: var(--space-1);
   background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-control);
 }
-.account-menu button { width: 100%; min-height: var(--tap); padding: 0 var(--space-3); background: none; border: 0; border-radius: var(--radius-tag); text-align: left; cursor: pointer; }
-.account-menu button:hover { background: var(--paper-shade); }
+.account-menu :is(a, button) { display: grid; align-items: center; width: 100%; min-height: var(--tap); padding: 0 var(--space-3); background: none; border: 0; border-radius: var(--radius-tag); color: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.account-menu :is(a, button):hover { background: var(--paper-shade); }
 
 /* Timer */
 .cover {
@@ -243,13 +243,60 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .break-row input:not([type=checkbox]) { width: 6.5rem; margin: 0; }
 .actions { display: flex; align-items: center; gap: 1.5rem; }
 
+/* The journal in use, and the instrument if there's a choice of them. One button for both. */
+.choice { min-width: 0; max-width: 100%; }
+.journal-pick {
+  display: inline-flex; align-items: center; gap: .625rem; max-width: 100%; min-height: var(--tap); padding: 0;
+  background: none; border: 0; font-size: 1.25rem; font-weight: 650; text-align: left; cursor: pointer;
+}
+.journal-pick::after, .journal-field::after { flex: none; margin: -.25rem 2px 0 0; }
+.cover > .choice { margin-bottom: calc(-1 * var(--space-4)); }
+/* The name is cut short first, and an instrument only if it's very long. */
+.which { display: flex; gap: .3em; min-width: 0; }
+.which :is(b, i) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
+.which i { flex: none; max-width: min(24rem, 60vw); font-style: normal; font-weight: 400; }
+.which i::before { content: '· '; }
+/* What's being recorded, above the clock. */
+.recording { max-width: 100%; margin-bottom: calc(-1 * var(--space-3)); font-size: 1.25rem; font-weight: 650; }
+/* The same choice in a form. */
+.field { min-width: 0; }
+.journal-field {
+  display: flex; align-items: center; justify-content: space-between; gap: .625rem; width: 100%; min-height: var(--tap); margin-top: var(--space-2); padding: .625rem 1rem .625rem .875rem;
+  background: var(--paper); color: var(--ink); border: 1.5px solid var(--edge); border-radius: var(--radius-control); text-align: left; cursor: pointer;
+}
+.journal-field:hover { background: var(--paper-shade); }
+
+/* The list it opens, placed by choice-list.js. On phones it's a sheet from the bottom. */
+.choices {
+  position: absolute; inset: auto; width: 22rem; max-width: calc(100vw - 2 * var(--space-2)); margin: 0; padding: var(--space-2); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-control); font-size: 1.0625rem; font-weight: 400;
+}
+.choices::backdrop { background: none; }
+.choices h2 { padding: var(--space-3) var(--space-3) var(--space-2); font-size: 1.625rem; }
+.choices h3 { padding: var(--space-3) var(--space-3) 0; font: 650 1.0625rem/1.5 var(--font-text); overflow-wrap: anywhere; }
+.choices :is(button, a) {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; min-height: var(--tap); padding: .5rem var(--space-3);
+  background: none; border: 0; border-radius: var(--radius-tag); text-align: left; cursor: pointer;
+}
+.choices button :is(b, span) { min-width: 0; font-weight: inherit; overflow-wrap: anywhere; }
+/* After the reset of the borders just above. */
+.choices :is(h3:not(:first-of-type), .apart.link) { margin-top: var(--space-2); border-top: 1px solid var(--rule); }
+.choices .whole { font-weight: 650; }
+.choices .part { padding-left: var(--space-5); }
+.choices button span { color: var(--ink-soft); font-weight: 400; text-align: right; }
+.choices button:hover { background: var(--paper-shade); }
+.choices [aria-current], .choices [aria-current]:hover { background: var(--action); color: var(--on-action); }
+.choices [aria-current] span { color: inherit; }
+.choices :focus-visible { outline-offset: -1px; }
+.choices a.link { display: flex; justify-content: flex-start; border-radius: 0; color: var(--link); }
+
 /* A date and its calendar */
 .date-button {
   position: relative; display: block; width: 100%; min-height: var(--tap); margin-top: var(--space-2); padding: .625rem 2.25rem .625rem .875rem;
   background: var(--paper); color: var(--ink); border: 1.5px solid var(--edge); border-radius: var(--radius-control); text-align: left; white-space: nowrap; cursor: pointer;
 }
 .date-button:hover { background: var(--paper-shade); }
-.date-button::after, .calendar-turn::before, .account-button::after, .month-title::after {
+.date-button::after, .calendar-turn::before, .account-button::after, .month-title::after, .journal-pick::after, .journal-field::after {
   content: ''; display: block; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 .date-button::after { position: absolute; right: 1rem; top: calc(50% - .375rem); }
@@ -587,6 +634,11 @@ th:last-child, td:last-child { text-align: right; }
   .cover-buttons { width: 100%; margin-top: auto; }
   .cover-buttons .button { flex: 1; min-width: 0; }
   .page { padding: 1.75rem var(--space-4) var(--space-6); }
+  .choices {
+    position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 80svh; border-width: 2px 0 0; border-radius: 0;
+    padding: var(--space-3) var(--space-2) calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+  .choices::backdrop { background: var(--ink); opacity: .35; }
   .account-menu { inset: 3.25rem var(--space-4) auto auto; }
   .month-turns { margin-left: auto; }
   .month-total { order: 2; width: 100%; margin: 0; }
@@ -627,3 +679,4 @@ th:last-child, td:last-child { text-align: right; }
   .when { grid-template-columns: 1fr; }
   .by-type :is(th, td):not(:first-child) { padding-left: var(--space-2); }
 }
+@media (max-width: 40rem) and (prefers-color-scheme: dark) { .choices::backdrop { background: #000; opacity: .6; } }
