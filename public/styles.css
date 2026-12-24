@@ -274,6 +274,9 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .when { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
 .when > * { min-width: 0; }
 .when input { min-width: 0; }
+/* With its built-in look, an iPhone adds the padding to the box's width and centers the time. */
+.when input[type=time] { -webkit-appearance: none; appearance: none; }
+.when input::-webkit-date-and-time-value { text-align: left; }
 .length { margin: 0; padding: 0; border: 0; }
 .length legend { padding: 0; font-weight: 650; }
 .length-row { display: flex; gap: var(--space-3); margin-top: var(--space-2); }
