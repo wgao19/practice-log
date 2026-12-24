@@ -34,7 +34,8 @@ It means practice time, and appears in these places:
   the breaks and pauses. All of them share one scale: the longest session, but
   at least two hours and at most four, so that one very long session doesn't
   shrink the rest. A session over four hours fills the width, and a slanted cut
-  near the point shows that it's longer than it's drawn.
+  near the point shows that it's longer than it's drawn. In the month's calendar,
+  each day played has a small pencil as long as that day's time.
 - **Stats**: this week, above a plain bar for the same point last week.
 - **Login and the app icon**: as the app's mark. Phones' home screens need PNGs,
   so `public/icons/` has copies of `icon.svg`. Change them together. The Apple
@@ -73,6 +74,11 @@ Clock digits have a fixed width, so the time doesn't jitter.
   headline above it has no figures. Today and this week sit together below it.
 - **Say a time once.** The finish screen shows the total again only when breaks
   change it.
+- **The journal opens on one month**, with a calendar of it: beside the entries, or
+  above them on phones. Pressing the month's name shows the whole year. The arrows
+  skip months with nothing in them. Search covers every month and takes the
+  calendar's place while it's open.
+- An entry has one link, Edit. Deleting is in the edit form.
 - Logging out is in a menu under the person's handle.
 - Content is aligned left, not centred.
 - Lines and space separate things, not cards or shadows. The bar chart's yellow
