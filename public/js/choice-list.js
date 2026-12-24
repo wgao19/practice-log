@@ -4,8 +4,8 @@ let lists = 0;
 
 /**
  * A button that opens a list to choose one thing from: a sheet from the bottom on phones, and
- * beside the button on wider screens. `title` heads the list. `rows()` is called as it opens,
- * and gives `{ heading }` or `{ name, note, part, current, value }`. `foot` is a link, as
+ * beside the button on wider screens. `title()` heads the list. `rows()` gives `{ heading }` or
+ * `{ name, note, part, current, value }`. Both are called as it opens. `foot` is a link, as
  * `{ text, href }`. Returns `button`, to fill in, and `el`, which holds both.
  *
  * It's a modal dialog rather than a popover, because pressing beside a popover also presses
@@ -28,7 +28,7 @@ export function choiceList({ title, rows, onpick, foot, ...props }) {
         onclick: () => { list.close(); onpick(value); },
       }, h('b', {}, name), note && h('span', {}, note)));
     list.replaceChildren(
-      h('h2', { id: `${id}-title` }, title),
+      h('h2', { id: `${id}-title` }, title()),
       ...rows().map(row),
       // Takes the place of the entry that open() added, so Back returns to this page.
       ...(foot ? [h('a', { class: 'link apart', href: foot.href, onclick: (e) => { e.preventDefault(); location.replace(foot.href); } }, foot.text)] : []));
