@@ -1,5 +1,5 @@
 import { h, svg } from '../dom.js';
-import { clock, day as formatDay, duration, timeRange } from '../format.js';
+import { clock, duration, timeRange } from '../format.js';
 import { staff } from '../staff.js';
 import { localDay, pausedMs, playedMs, practiceMs, sumBetween, totalsByDay, weekStart, addDays } from '../stats.js';
 import { finish, finished, loadSessions, now, pause, remove, resume, running, save, start, store } from '../store.js';
@@ -35,14 +35,16 @@ function idleView(app) {
     startButton.textContent = TYPES[type].start;
   });
 
+  // Starting is what this screen is for, so the figures stay together below it.
+  const figure = (label, ms) => h('div', {}, h('dt', {}, label), h('dd', {}, duration(ms)));
   return {
-    el: h('div', { class: 'cover' },
-      h('p', { class: 'cover-date' }, formatDay(today, { weekday: 'long', day: 'numeric', month: 'long' })),
-      h('h1', {}, todayMs ? `${duration(todayMs)} so far today` : 'Ready to play?'),
+    el: h('div', { class: 'cover is-idle' },
+      h('h1', {}, 'Ready to play?'),
       picker,
       startButton,
       h('p', {}, 'Didn’t use the timer? ', addLink()),
-      h('p', { class: 'cover-foot' }, weekMs ? `${duration(weekMs)} this week` : 'Nothing logged yet this week')),
+      weekMs ? h('dl', { class: 'so-far' }, figure('Today', todayMs), figure('This week', weekMs))
+        : h('p', { class: 'so-far' }, 'Nothing logged yet this week')),
   };
 }
 
@@ -179,7 +181,7 @@ function runningView(app, { id, type, notes: savedNotes }) {
 function finishView(app, session) {
   const line = staff(() => ({ ...session, end: session.endedAt, live: false }));
   const paused = pausedMs(session);
-  const done = (view) => { store.draft = null; app.go(view); };
+  const done = (view, at) => { store.draft = null; app.go(view, at); };
   const discard = h('button', {
     class: 'link', type: 'button',
     onclick: () => {
@@ -194,9 +196,9 @@ function finishView(app, session) {
         h('p', { class: 'cover-date' }, timeRange(session.startedAt, session.endedAt)),
         h('h1', {}, `${duration(playedMs(session))} on the clock`),
         line.el,
-        h('p', { class: 'cover-foot' }, paused ? `${duration(paused)} paused, already taken off` : 'No pauses')),
+        paused >= 60_000 && h('p', { class: 'cover-foot' }, `${duration(paused)} paused, already taken off`)),
       h('div', { class: 'page' }, entryForm(app, session, {
-        draft: store.draft, saveLabel: 'Save to journal', actions: discard, onSaved: () => done('journal'),
+        draft: store.draft, saveLabel: 'Save to journal', actions: discard, onSaved: () => done('journal', `entry-${session.id}`), shown: duration(playedMs(session)),
       }))),
   };
 }

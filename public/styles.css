@@ -104,9 +104,20 @@ nav { display: flex; gap: 1.75rem; }
 nav a { color: var(--on-soft); text-decoration: none; padding: .75rem 0; }
 nav a:hover { color: var(--on); }
 nav a[aria-current] { color: var(--on); font-weight: 650; box-shadow: inset 0 -4px var(--on); }
-.account { margin-left: auto; display: flex; gap: 1.25rem; align-items: center; }
-.handle { color: var(--on-soft); }
-.site-header .link { color: var(--on); }
+/* Takes the space that's left, so a long handle is cut short instead of wrapping under the menu. */
+.account { flex: 1 1 0; min-width: 0; }
+.account-button {
+  display: flex; align-items: center; gap: .625rem; max-width: 100%; min-height: var(--tap); margin-left: auto; padding: 0; background: none; border: 0; color: var(--on); cursor: pointer;
+}
+.account-button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.account-button::after { flex: none; margin: -.25rem 2px 0 0; }
+/* Hangs from the header, in line with its right edge. */
+.account-menu {
+  position: absolute; inset: 3.75rem max(var(--space-5), (100% - var(--screen)) / 2) auto auto; margin: 0; min-width: 11rem; padding: var(--space-1);
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-control);
+}
+.account-menu button { width: 100%; min-height: var(--tap); padding: 0 var(--space-3); background: none; border: 0; border-radius: var(--radius-tag); text-align: left; cursor: pointer; }
+.account-menu button:hover { background: var(--paper-shade); }
 
 /* Timer */
 .cover {
@@ -125,6 +136,11 @@ nav a[aria-current] { color: var(--on); font-weight: 650; box-shadow: inset 0 -4
 .cancel { width: var(--tap); height: var(--tap); margin-right: -.75rem; padding: .75rem; background: none; border: 0; border-radius: var(--radius-control); cursor: pointer; }
 .cancel svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--on); stroke-width: 2.5; }
 .cancel:disabled { opacity: .5; cursor: default; }
+.so-far { display: flex; gap: var(--space-6); width: 100%; max-width: 27rem; padding-top: var(--space-4); border-top: 1px solid var(--rule); }
+.so-far dt { color: var(--ink-soft); }
+.so-far dd { font: 700 1.875rem/1.2 var(--font-display); }
+/* The four words and the button below say what this is. */
+.is-idle .types legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cover-buttons { display: flex; gap: var(--space-3); }
 .clock { font: 700 clamp(7rem, 38vw, 18rem)/.78 var(--font-display); display: flex; margin-left: -.03em; }
 /* Ten hours or more: one digit wider. */
@@ -213,7 +229,14 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .login .button { min-height: 3.5rem; }
 .login .hint { display: block; margin-top: var(--space-1); }
 .google { min-height: 44px; }
-.google-area { display: grid; gap: 1rem; }
+/* The first screen: a pencil from beyond the edge of the screen, and the ways in. */
+.login { --edge-gap: max(var(--space-5), (100vw - var(--screen)) / 2); }
+.login.is-start { overflow: clip; }
+.login.is-start::before { --h: clamp(5.5rem, 13vw, 9rem); width: calc(var(--edge-gap) + min(100%, 46rem)); max-width: none; margin-left: calc(-1 * var(--edge-gap)); margin-bottom: var(--space-4); border-radius: 0; }
+.login.is-start h1 { font-size: min(23vw, 9rem); line-height: .85; }
+.login-tagline { font-size: 1.25rem; text-wrap: balance; }
+.login-ways { display: grid; gap: var(--space-3); width: 100%; max-width: 24rem; margin-top: var(--space-4); }
+.login-ways .button { min-height: var(--tap); }
 
 .entry-form { display: grid; gap: 1.5rem; }
 .break-row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
@@ -226,8 +249,8 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
   background: var(--paper); color: var(--ink); border: 1.5px solid var(--edge); border-radius: var(--radius-control); text-align: left; white-space: nowrap; cursor: pointer;
 }
 .date-button:hover { background: var(--paper-shade); }
-.date-button::after, .calendar-turn::before {
-  content: ''; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+.date-button::after, .calendar-turn::before, .account-button::after, .month-title::after {
+  content: ''; display: block; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 .date-button::after { position: absolute; right: 1rem; top: calc(50% - .375rem); }
 .calendar {
@@ -330,8 +353,40 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 }
 
 /* Journal */
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-bottom: var(--space-6); }
-.filters input[type=search] { flex: 1 1 14rem; width: auto; margin: 0; }
+.journal .section-head { margin-bottom: var(--space-5); }
+.filters { display: flex; gap: var(--space-3); max-width: var(--measure); margin-bottom: var(--space-5); }
+.filters input[type=search] { flex: 1 1 10rem; min-width: 0; width: auto; margin: 0; }
+.filters select { flex: none; max-width: 45%; }
+[role=status].empty { margin-bottom: var(--space-5); }
+.journal .month { max-width: var(--measure); margin-top: var(--space-5); }
+.month-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); padding-bottom: var(--space-2); border-bottom: 2px solid var(--ink); }
+.month-title { display: flex; align-items: center; gap: .75rem; min-height: var(--tap); padding: 0; background: none; border: 0; font: inherit; cursor: pointer; }
+.month-title::after { margin-top: -.25rem; }
+.month-title[aria-expanded=true]::after { margin-top: .25rem; transform: rotate(-135deg); }
+.month-turns { order: 1; display: flex; }
+.month-turns button { display: grid; place-items: center; width: var(--tap); height: var(--tap); background: none; border: 0; border-radius: var(--radius-control); cursor: pointer; }
+.month-turns button:hover { background: var(--paper-shade); }
+.month-turns button:disabled { background: none; opacity: .4; cursor: default; }
+.month-total { margin-left: auto; color: var(--ink-soft); }
+.month-body { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: var(--space-6); align-items: start; }
+.month-calendar { order: 1; position: sticky; top: 0; padding-top: var(--space-4); }
+.month-calendar table { table-layout: fixed; max-width: none; border-collapse: separate; border-spacing: 3px; margin: -3px; width: calc(100% + 6px); }
+.month-calendar table :is(th, td) { padding: 0; border: 0; text-align: center; }
+.month-calendar table th { height: 1.75rem; color: var(--ink-soft); font-size: .875rem; }
+.month-day { display: grid; justify-items: center; align-content: start; width: 100%; height: var(--tap); padding: .375rem 5px 0; background: none; border: 0; border-radius: var(--radius-tag); color: var(--ink-soft); line-height: 1.4; }
+button.month-day { color: var(--ink); font-weight: 650; cursor: pointer; }
+button.month-day:hover { background: var(--paper-shade); }
+.month-day[aria-current] { box-shadow: inset 0 0 0 1.5px var(--edge); }
+.month-day .pencil { --h: .4375rem; width: 100%; margin-top: .1875rem; }
+.month-day .pencil-body { justify-content: center; }
+.month-year { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); }
+.month-year button { min-height: 4rem; padding: 0; background: none; border: 0; border-radius: var(--radius-control); font-weight: 650; cursor: pointer; }
+.month-year button span { display: block; font-size: .9375rem; font-weight: 400; color: var(--ink-soft); }
+.month-year button:hover { background: var(--paper-shade); }
+.month-year button:disabled { background: none; opacity: .5; cursor: default; }
+.month-year [aria-pressed=true], .month-year [aria-pressed=true]:hover { background: var(--action); color: var(--on-action); }
+.month-year [aria-pressed=true] span { color: inherit; }
+.month-earlier { margin-top: var(--space-5); }
 .check { display: flex; align-items: center; gap: .625rem; font-weight: 400; min-height: var(--tap); }
 .check input { width: 1.25rem; height: 1.25rem; accent-color: var(--action); }
 .month + .month { margin-top: var(--space-6); }
@@ -342,8 +397,10 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .day-entries { display: grid; gap: var(--space-5); min-width: 0; }
 .entry-meta { display: flex; flex-wrap: wrap; gap: .25rem .875rem; color: var(--ink-soft); }
 .entry-type { color: var(--ink); font-weight: 650; }
-.entry-notes { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 1rem; font-size: 1.1875rem; line-height: 1.55; }
-.entry-actions { display: flex; gap: 1.25rem; margin-top: var(--space-1); font-size: .9375rem; }
+.entry-notes { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0; font-size: 1.1875rem; line-height: 1.55; }
+.entry-line { display: flex; align-items: center; gap: var(--space-4); margin-block: -.25rem; }
+.entry-line .pencil { flex: 1; min-width: 0; margin: 0; }
+.entry-line .link { min-height: var(--tap); font-size: .9375rem; }
 
 /* A pencil as long as the time it stands for. The point and band are extra, the same on every one. */
 .pencil { --h: 1rem; margin-top: .75rem; padding: 0 calc(var(--h) * 1.1) 0 calc(var(--h) * .5); }
@@ -471,12 +528,17 @@ th:last-child, td:last-child { text-align: right; }
   .notice { bottom: 5rem; }
   .cover { min-height: calc(100svh - 7.125rem); padding-block: 1.5rem var(--space-5); }
   .cover:has(.clock) { min-height: calc(100svh - 12rem); }
-  .login { min-height: 100svh; }
+  .login { --edge-gap: var(--space-4); min-height: 100svh; }
   /* State at the top, buttons within reach of a thumb. */
   .cover-top { margin-bottom: auto; }
   .cover-buttons { width: 100%; margin-top: auto; }
   .cover-buttons .button { flex: 1; min-width: 0; }
   .page { padding: 1.75rem var(--space-4) var(--space-6); }
+  .account-menu { inset: 3.25rem var(--space-4) auto auto; }
+  .month-turns { margin-left: auto; }
+  .month-total { order: 2; width: 100%; margin: 0; }
+  .month-body { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .month-calendar { order: 0; position: static; padding-top: var(--space-3); }
   .day { grid-template-columns: 1fr; gap: 1rem; }
   .day-date { flex-direction: row; align-items: baseline; gap: .625rem; }
   .day-number { font-size: 2.75rem; margin: 0; }

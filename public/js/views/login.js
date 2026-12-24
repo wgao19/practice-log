@@ -2,11 +2,16 @@ import { h } from '../dom.js';
 import { enter, store } from '../store.js';
 
 const TEXT = {
-  login: { button: 'Log in', ask: 'New here? ', swap: 'Create an account', to: 'register' },
-  register: { button: 'Create account', ask: 'Already have an account? ', swap: 'Log in', to: 'login' },
-  google: { button: 'Create account', ask: 'Changed your mind? ', swap: 'Back to log in', to: 'login' },
+  login: { title: 'Log in', button: 'Log in', ask: 'New here? ', swap: 'Create an account', to: 'register' },
+  register: { title: 'Create an account', button: 'Create account', ask: 'Already have an account? ', swap: 'Log in', to: 'login' },
+  google: { title: 'Pick your handle', button: 'Create account', ask: 'Changed your mind? ', swap: 'Back to log in', to: 'start' },
 };
 
+/**
+ * Starts with a choice of Google or a password, and shows the form for a password only
+ * once it's chosen. Where Google isn't set up there's nothing to choose, so it starts
+ * with the form.
+ */
 export function loginView(app) {
   const el = h('div', { class: 'cover login' });
   let credential; // Google's token, while someone new picks a handle
@@ -25,7 +30,19 @@ export function loginView(app) {
     }, () => app.notify('Couldn’t load Google sign-in. You can still use a password.'));
   }
 
+  const tagline = () => h('p', { class: 'login-tagline' }, 'Time your practice and keep a journal of it.');
+
+  function drawStart(focus) {
+    const password = h('button', { class: 'button quiet', type: 'button', onclick: () => draw('login') }, 'Continue with a password');
+    el.classList.add('is-start');
+    el.replaceChildren(h('h1', {}, 'Practice Log'), tagline(), h('div', { class: 'login-ways' }, googleBox, password));
+    if (focus) password.focus();
+  }
+
   function draw(kind) {
+    if (kind === 'start') return drawStart(true);
+    const first = kind === 'login' && !store.googleClientId;
+    el.classList.remove('is-start');
     const text = TEXT[kind];
     const joining = kind !== 'login';
     const button = h('button', { class: 'button' }, text.button);
@@ -56,22 +73,23 @@ export function loginView(app) {
     button);
 
     el.replaceChildren(...[
-      h('h1', {}, kind === 'google' ? 'Pick your handle' : 'Practice Log'),
-      h('p', {}, kind === 'google'
-        ? 'You’re signed in with Google. One last step.'
-        : 'Time your practice and keep a journal of it.'),
-      store.googleClientId && kind !== 'google'
-        && h('div', { class: 'google-area' }, googleBox, h('p', {}, 'or use a password')),
+      h('h1', {}, first ? 'Practice Log' : text.title),
+      first && tagline(),
+      kind === 'google' && h('p', {}, 'You’re signed in with Google. One last step.'),
       form,
       h('p', {}, text.ask, h('button', {
         class: 'link', type: 'button',
         onclick: () => { app.notify(''); draw(text.to); },
       }, text.swap)),
+      store.googleClientId && kind !== 'google' && h('button', {
+        class: 'link', type: 'button', onclick: () => { app.notify(''); draw('start'); },
+      }, 'Use Google instead'),
     ].filter(Boolean));
     form.elements.handle.focus();
   }
 
-  draw('login');
+  if (store.googleClientId) drawStart();
+  else draw('login');
   return el;
 }
 
@@ -89,6 +107,6 @@ function showGoogleButton(box, callback, onError) {
     });
   });
   library.then(() => {
-    window.google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'continue_with', width: 280 });
+    window.google.accounts.id.renderButton(box, { theme: 'outline', size: 'large', text: 'continue_with', width: Math.min(384, document.documentElement.clientWidth - 40) });
   }).catch(() => { library = undefined; onError(); });
 }
