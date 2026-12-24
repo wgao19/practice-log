@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, svg } from '../dom.js';
 import { clock, day as formatDay, duration, timeRange } from '../format.js';
 import { staff } from '../staff.js';
 import { localDay, pausedMs, playedMs, practiceMs, sumBetween, totalsByDay, weekStart, addDays } from '../stats.js';
@@ -75,6 +75,21 @@ function runningView(app, { id, type, notes: savedNotes }) {
     }),
   }, 'Finish');
 
+  const cancelButton = h('button', {
+    class: 'cancel', type: 'button', 'aria-label': 'Cancel session', title: 'Cancel session',
+    onclick: () => {
+      // A false start goes at once. Anything worth keeping asks first.
+      const falseStart = practiceMs(session(), now()) < 60_000 && !notes.value.trim();
+      if (!falseStart && !confirm('Delete this session? Its time and notes can’t be recovered.')) return;
+      app.run(cancelButton, async () => {
+        await remove(id);
+        clearTimeout(timer);
+        dirty = false;
+        app.render();
+      });
+    },
+  }, svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, svg('path', { d: 'M4 4L20 20M20 4L4 20' })));
+
   // Notes save themselves a moment after typing stops, and keep trying if offline.
   let dirty = false;
   let closed = false;
@@ -134,7 +149,7 @@ function runningView(app, { id, type, notes: savedNotes }) {
 
   return {
     el: h('div', {},
-      h('div', { class: 'cover' }, status, digits, line.el,
+      h('div', { class: 'cover' }, h('div', { class: 'cover-top' }, status, cancelButton), digits, line.el,
         h('div', { class: 'cover-buttons' }, pauseButton, finishButton)),
       h('div', { class: 'page' },
         h('label', {}, h('span', { class: 'label-row' }, 'Notes', saveState), notes),

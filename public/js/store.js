@@ -11,6 +11,9 @@ export const store = {
   calendar: null,     // the calendar file being imported, and what's chosen from it: see views/import.js
 };
 
+// Sessions deleted here. A pause or notes still on their way back mustn't return one.
+const removed = new Set();
+
 export const now = () => Date.now() + store.clockOffset;
 export const running = () => store.sessions.find((s) => !s.endedAt);
 export const finished = () => store.sessions.filter((s) => s.endedAt);
@@ -42,6 +45,7 @@ async function request(method, path, body, options) {
 }
 
 function put(session) {
+  if (removed.has(session.id)) return session;
   const i = store.sessions.findIndex((s) => s.id === session.id);
   if (i === -1) store.sessions.push(session);
   else store.sessions[i] = session;
@@ -106,5 +110,6 @@ export const save = (id, fields) =>
 
 export async function remove(id) {
   await request('DELETE', `/sessions/${id}`);
+  removed.add(id);
   store.sessions = store.sessions.filter((s) => s.id !== id);
 }

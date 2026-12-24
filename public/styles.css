@@ -120,6 +120,11 @@ nav a[aria-current] { color: var(--on); font-weight: 650; box-shadow: inset 0 -4
 .cover a.link { display: inline-block; }
 .cover-date { font-size: 1.25rem; font-weight: 650; }
 .cover-foot { font-size: 1.25rem; }
+.cover-top { align-self: stretch; display: flex; justify-content: space-between; align-items: center; }
+/* The cross lines up with the edge of the page; the space to tap around it reaches past. */
+.cancel { width: var(--tap); height: var(--tap); margin-right: -.75rem; padding: .75rem; background: none; border: 0; border-radius: var(--radius-control); cursor: pointer; }
+.cancel svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--on); stroke-width: 2.5; }
+.cancel:disabled { opacity: .5; cursor: default; }
 .cover-buttons { display: flex; gap: var(--space-3); }
 .clock { font: 700 clamp(7rem, 38vw, 18rem)/.78 var(--font-display); display: flex; margin-left: -.03em; }
 /* Ten hours or more: one digit wider. */
@@ -468,7 +473,7 @@ th:last-child, td:last-child { text-align: right; }
   .cover:has(.clock) { min-height: calc(100svh - 12rem); }
   .login { min-height: 100svh; }
   /* State at the top, buttons within reach of a thumb. */
-  .cover:has(.clock) .cover-date { margin-bottom: auto; }
+  .cover-top { margin-bottom: auto; }
   .cover-buttons { width: 100%; margin-top: auto; }
   .cover-buttons .button { flex: 1; min-width: 0; }
   .page { padding: 1.75rem var(--space-4) var(--space-6); }
