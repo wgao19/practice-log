@@ -77,6 +77,14 @@ Clock digits have a fixed width, so the time doesn't jitter.
   the timer's buttons sit low, within reach of a thumb.
 - The session types are one row in a shared frame. Where four words don't fit in
   a row, they are separate buttons, two by two, each with its own outline.
+- A few choices that change what's shown, such as the years in Stats, share one
+  frame. From five up they are separate buttons that wrap, at any width, so that
+  every choice stays in sight.
+- **Looking back in Stats** opens on the past year. The other choices are the
+  calendar years with sessions, and there are none until a session is older than
+  the past year. A year's map leaves days outside it, or still to come, blank
+  rather than empty. The past year has no monthly bars, because the chart above
+  it already offers 12 months.
 - New buttons and fields are at least `--tap` (48px) high. The timer's buttons
   are `--tap-stand` (72px), to be hit from a music stand.
 - The browser's own bar takes the header's color, so it's yellow or pink with the

@@ -2,7 +2,8 @@ import { barChart, dataTable, pencil, typeTable, withTooltip, yearMap } from '..
 import { h } from '../dom.js';
 import { day as formatDay, duration, plural } from '../format.js';
 import {
-  addDays, buckets, currentStreak, localDay, longestStreak, sumBetween, totalsByDay, typeTotals, weekStart,
+  addDays, buckets, calendarYear, currentStreak, localDay, longestStreak, monthsIn, pastYear, periodSummary, sumBetween, totalsByDay,
+  typesIn, typeTotals, weekStart, yearsToChoose,
 } from '../stats.js';
 import { finished, now } from '../store.js';
 import { TYPES } from '../types.js';
@@ -39,6 +40,9 @@ export function statsView() {
   const tile = (label, value, note) => h('div', { class: 'tile' },
     h('dt', {}, label), h('dd', {}, h('span', { class: 'tile-value' }, value), h('span', { class: 'tile-note' }, note)));
 
+  // Nothing to split for someone who only logs practice.
+  const typeSplit = (types) => (onlyPractice || !types.length ? [] : [typeTable(types.map((t) => ({ ...t, name: TYPES[t.type].name })))]);
+
   const chart = h('div');
   const byType = h('div');
   const title = h('h2');
@@ -54,8 +58,7 @@ export function statsView() {
         : '',
     }));
     chart.replaceChildren(barChart(data, text), dataTable(data, heading));
-    const types = onlyPractice ? [] : typeTotals(sessions, Object.keys(TYPES), range, count, today);
-    byType.replaceChildren(...(types.length ? [typeTable(types.map((t) => ({ ...t, name: TYPES[t.type].name })))] : []));
+    byType.replaceChildren(...typeSplit(typeTotals(sessions, Object.keys(TYPES), range, count, today)));
     buttons.replaceChildren(...Object.entries(RANGES).map(([key, r]) => h('button', {
       type: 'button', 'aria-pressed': String(key === range), 'data-key': key,
       onclick: () => {
@@ -81,8 +84,45 @@ export function statsView() {
       tile('Average day', duration(daysPlayed ? all / daysPlayed : 0), 'On days you played'),
       tile('All time', duration(all), `${plural(sessions.length, 'session')} on ${plural(daysPlayed, 'day')}`)),
     h('section', {}, h('div', { class: 'section-head' }, title, buttons), chart, byType),
-    h('section', {}, h('h2', {}, 'The past year'), yearMap(totals, today))));
+    lookBack(sessions, totals, today, typeSplit)));
   return { el, leave: stop };
+}
+
+/** The past year, or a calendar year picked from those with sessions. */
+function lookBack(sessions, totals, today, typeSplit) {
+  const years = yearsToChoose(sessions, today);
+  if (!years.length) return h('section', {}, h('h2', {}, 'The past year'), yearMap(totals, pastYear(today), 'the past year', true));
+
+  // A session started further east can be dated tomorrow. It counts in its year.
+  const last = sessions.reduce((day, s) => (s.day > day ? s.day : day), today);
+  const title = h('h2');
+  const body = h('div');
+  const choices = [['', 'Past year'], ...years.map((year) => [year, year])];
+  const buttons = h('div', { class: choices.length > 4 ? 'segments many' : 'segments', role: 'group', 'aria-label': 'Year to look back at' },
+    choices.map(([year, text]) => h('button', { type: 'button', 'data-year': year, onclick: () => draw(year) }, text)));
+
+  function draw(year) {
+    const period = year ? calendarYear(year, last) : pastYear(today);
+    const { ms, count, days } = periodSummary(sessions, period);
+    title.textContent = year || 'The past year';
+    for (const button of buttons.children) button.setAttribute('aria-pressed', String(button.dataset.year === year));
+    body.replaceChildren(
+      h('p', { class: 'year-total' }, h('span', { class: 'tile-value' }, duration(ms)), ' ',
+        h('span', { class: 'tile-note' }, `${plural(count, 'session')} on ${plural(days, 'day')}`)),
+      yearMap(totals, period, year || 'the past year', !year || year >= today.slice(0, 4)),
+      ...(year ? monthBars(period, year) : []),
+      ...typeSplit(typesIn(sessions, Object.keys(TYPES), period)));
+  }
+
+  // Not for the past year: the chart above has 12 months, and this would start partway through one.
+  function monthBars(period, year) {
+    const data = monthsIn(totals, period).map(({ from, ms }) =>
+      ({ ms, label: longLabel('month', from), short: formatDay(from, { month: 'short' }) }));
+    return [h('h3', {}, 'Time each month'), barChart(data, `Time each month of ${year}`), dataTable(data, 'Month')];
+  }
+
+  draw('');
+  return h('section', { class: 'look-back' }, h('div', { class: 'section-head' }, title, buttons), body);
 }
 
 function longLabel(unit, from) {

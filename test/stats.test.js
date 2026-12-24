@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addDays, buckets, currentStreak, longestStreak, monthWeeks, pastTimes, pencilScale, playedMs, practiceMs, sameDayIn, totalsByDay, typeTotals,
-  weekStart,
+  addDays, buckets, calendarYear, currentStreak, longestStreak, mapDays, monthsIn, monthWeeks, pastTimes, pastYear, pencilScale, periodSummary,
+  playedMs, practiceMs, sameDayIn, totalsByDay, typesIn, typeTotals, weekStart, yearsToChoose,
 } from '../public/js/stats.js';
 
 const MIN = 60_000;
@@ -177,4 +177,88 @@ test('a month is six rows from Monday to Sunday', () => {
     assert.equal(days.length, last);
     assert.equal(days[0], `${day.slice(0, 8)}01`);
   }
+});
+
+test('the past year is 53 weeks ending today', () => {
+  assert.deepEqual(pastYear('2026-12-24'), { from: '2025-12-22', to: '2026-12-25', end: '2026-12-25' });
+  for (const [today, days] of [['2026-12-21', 365], ['2026-12-24', 368], ['2026-12-27', 371]]) { // Monday, Thursday, Sunday
+    const map = mapDays(pastYear(today));
+    assert.equal(map.weeks, 53);
+    assert.equal(map.days.length, days);
+    assert.equal(map.days[0], addDays(weekStart(today), -364));
+    assert.equal(map.days.at(-1), today);
+  }
+});
+
+test('a calendar year’s map has every day of it in the right week, and no others', () => {
+  // Year, days, blanks before 1 January, and weeks.
+  for (const [year, count, blanks, weeks] of [
+    ['2024', 366, 0, 53], // leap, from a Monday
+    ['2018', 365, 0, 53], // from a Monday
+    ['2023', 365, 6, 53], // from a Sunday
+    ['2012', 366, 6, 54], // leap, from a Sunday
+    ['2026', 365, 3, 53],
+  ]) {
+    const map = mapDays(calendarYear(year, '2030-06-01'));
+    const days = map.days.filter(Boolean);
+    assert.equal(days.length, count, year);
+    assert.deepEqual([days[0], days.at(-1)], [`${year}-01-01`, `${year}-12-31`]);
+    assert.equal(map.days.indexOf(days[0]), blanks, year);
+    assert.equal(map.weeks, weeks, year);
+    assert.equal(Math.ceil(map.days.length / 7), weeks, year);
+    map.days.forEach((day, i) => day && assert.equal((new Date(day).getUTCDay() + 6) % 7, i % 7));
+    assert.equal(map.months.length, 12);
+    for (const { day, column } of map.months) assert.equal(Math.floor(map.days.indexOf(day) / 7) + 1, column);
+  }
+});
+
+test('the current year stops today but keeps the width of a whole year', () => {
+  const early = mapDays(calendarYear('2027', '2027-01-02')); // starts on a Friday
+  assert.deepEqual(early.days, [null, null, null, null, '2027-01-01', '2027-01-02', null]);
+  assert.equal(early.weeks, 53);
+  assert.deepEqual(early.months, [{ day: '2027-01-01', column: 1 }]);
+  assert.equal(mapDays(calendarYear('2026', '2026-12-24')).days.at(-1), '2026-12-24');
+  assert.deepEqual(calendarYear('2026', '2026-12-31'), { from: '2026-01-01', to: '2027-01-01', end: '2027-01-01' });
+});
+
+test('years to choose from are those with sessions, once one is older than the past year', () => {
+  const years = (...days) => yearsToChoose(days.map((d) => session(d, 10)), '2026-12-24');
+  assert.deepEqual(years(), []);
+  assert.deepEqual(years('2026-12-24', '2025-12-22'), []); // the first day of the past year
+  assert.deepEqual(years('2026-12-24', '2025-12-21'), ['2026', '2025']);
+  assert.deepEqual(years('2022-05-01', '2026-01-01', '2022-06-01', '2024-12-31'), ['2026', '2024', '2022']);
+  assert.deepEqual(years('2022-05-01'), ['2022']);
+  assert.deepEqual(yearsToChoose([session('2020-01-01', 0, { endedAt: null })], '2026-12-24'), []);
+});
+
+test('a session belongs to the year it started in', () => {
+  const startedAt = Date.parse('2025-12-31T23:30:00Z');
+  const sessions = [
+    { ...session('2025-12-31', 0), startedAt, endedAt: startedAt + 60 * MIN },
+    session('2026-01-01', 20), session('2024-12-31', 5),
+  ];
+  assert.deepEqual(periodSummary(sessions, calendarYear('2025', '2026-12-24')), { ms: 60 * MIN, count: 1, days: 1 });
+  assert.deepEqual(periodSummary(sessions, calendarYear('2026', '2026-12-24')), { ms: 20 * MIN, count: 1, days: 1 });
+  assert.deepEqual(periodSummary(sessions, calendarYear('2023', '2026-12-24')), { ms: 0, count: 0, days: 0 });
+});
+
+test('a year’s map, summary, months and types add up to the same total', () => {
+  // One a day across three new years, the last of them in the current year.
+  const today = '2026-03-04';
+  const sessions = Array.from({ length: 900 }, (_, i) => session(addDays(today, -i), 1 + (i % 50), { type: TYPES[i % 4] }));
+  sessions.push(session('2025-06-01', 30, { type: 'lesson', breakMs: 30 * MIN })); // a session with no time left
+  const totals = totalsByDay(sessions);
+  const sum = (list) => list.reduce((all, { ms }) => all + ms, 0);
+  let all = 0;
+  for (const [year, months, count] of [['2026', 3, 63], ['2025', 12, 366], ['2024', 12, 366], ['2023', 12, 106]]) {
+    const period = calendarYear(year, today);
+    const summary = periodSummary(sessions, period);
+    assert.equal(summary.count, count, year);
+    assert.equal(monthsIn(totals, period).length, months);
+    assert.equal(sum(monthsIn(totals, period)), summary.ms);
+    assert.equal(sum(typesIn(sessions, TYPES, period)), summary.ms);
+    assert.equal(sum(mapDays(period).days.map((day) => ({ ms: totals.get(day) ?? 0 }))), summary.ms);
+    all += summary.ms;
+  }
+  assert.equal(all, [...totals.values()].reduce((a, b) => a + b, 0));
 });
