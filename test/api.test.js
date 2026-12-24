@@ -181,8 +181,9 @@ test('a past session of any type can be added, edited and deleted', async () => 
     const { status, session } = await call('POST', '/sessions/past',
       { type, day, startedAt, endedAt: startedAt + HOUR, notes: 'Dvo\0řák' });
     assert.equal(status, 201);
-    const { id, ...rest } = session;
+    const { id, bookId, ...rest } = session;
     assert.deepEqual(rest, {
+      instrument: null,
       type: type ?? 'practice', day, startedAt, endedAt: startedAt + HOUR, breakMs: 0, notes: 'Dvořák', pauses: [],
     });
   }
@@ -274,8 +275,8 @@ test('many past sessions can be added at once, and sending them again adds nothi
   const { sessions } = await call('GET', '/sessions');
   assert.equal(sessions.length, 500);
   assert.equal(sessions[3].notes, 'Mine');
-  const { id, ...rest } = sessions[0];
-  assert.deepEqual(rest, { ...list[0], breakMs: 0, pauses: [] });
+  const { id, bookId, ...rest } = sessions[0];
+  assert.deepEqual(rest, { ...list[0], instrument: null, breakMs: 0, pauses: [] });
   assert.equal((await call('PATCH', `/sessions/${id}`, { type: 'lesson' })).session.type, 'lesson');
   assert.equal((await call('DELETE', `/sessions/${id}`)).status, 204);
 });

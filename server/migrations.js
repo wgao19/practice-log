@@ -50,6 +50,36 @@ export const MIGRATIONS = [
   `,
   // The default covers existing sessions, and the version that doesn't send a type.
   "ALTER TABLE sessions ADD COLUMN type TEXT NOT NULL DEFAULT 'practice'",
+  // Journal books. A session with no book_id is in the person's first book, so
+  // nothing already logged changes, and the version that doesn't send a book still works.
+  //
+  // The trigger gives everyone their first book as they join, whichever version adds
+  // them. Creating it holds up new accounts until this commits, so the INSERT after it
+  // misses nobody. OR REPLACE because resetting a test database drops only its tables.
+  `
+  CREATE TABLE books (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id     BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name        TEXT NOT NULL,
+    instruments TEXT[] NOT NULL DEFAULT '{}',
+    UNIQUE (user_id, id)
+  );
+
+  CREATE OR REPLACE FUNCTION add_first_book() RETURNS trigger LANGUAGE plpgsql AS $$
+  BEGIN
+    INSERT INTO books (user_id, name) VALUES (NEW.id, 'My journal');
+    RETURN NULL;
+  END $$;
+  CREATE TRIGGER first_book AFTER INSERT ON users FOR EACH ROW EXECUTE FUNCTION add_first_book();
+  INSERT INTO books (user_id, name) SELECT id, 'My journal' FROM users ORDER BY id;
+
+  -- The key covers both columns, so a session can only be in its own person's book.
+  -- A book that sessions point to can't be deleted.
+  ALTER TABLE sessions
+    ADD COLUMN book_id BIGINT,
+    ADD COLUMN instrument TEXT,
+    ADD FOREIGN KEY (user_id, book_id) REFERENCES books (user_id, id);
+  `,
 ];
 
 // Held for the whole transaction, so two deploys can't migrate at once.

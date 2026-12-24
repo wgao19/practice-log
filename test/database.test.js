@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import pg from 'pg';
 import { createApp } from '../server/app.js';
+import { listBooks } from '../server/books.js';
 import { openPostgres } from '../server/db.js';
 import { prepareDatabase } from '../server/deploy.js';
 import { MIGRATIONS, migrate } from '../server/migrations.js';
 import { SAMPLE_LOGIN } from '../server/sample-data.js';
+import { listSessions } from '../server/sessions.js';
 import { localSite } from '../server/site.js';
 import { resetTestDatabase } from '../server/test-database.js';
 import { client, database, listen, serve } from './helpers.js';
@@ -37,6 +39,43 @@ test('sessions from before types become practice, and lose nothing', async () =>
   assert.deepEqual(await db.query('SELECT * FROM sessions'), before.map((s) => ({ ...s, type: 'practice' })));
   await insert(2);
   assert.deepEqual(await db.query('SELECT type FROM sessions'), [{ type: 'practice' }, { type: 'practice' }]);
+});
+
+test('sessions from before books are in their person’s first one, unchanged', async () => {
+  const db = await database({ migrated: false });
+  await migrate(db, MIGRATIONS.slice(0, 2));
+  await addUser(db, 'clara');
+  await addUser(db, 'robert');
+  // How the version before books adds a session. It is still live during the deploy.
+  const insert = (user, at) => db.query(`
+    INSERT INTO sessions (user_id, day, started_at, ended_at, notes, type)
+    VALUES ($1, '2026-12-01', $2, $3, 'x', 'lesson')`, [user, at, at + 1]);
+  await insert(1, 1);
+  await insert(2, 1);
+  const before = await db.query('SELECT * FROM sessions ORDER BY id');
+  assert.equal(await migrate(db, MIGRATIONS.slice(0, 3)), 1);
+  assert.deepEqual(await db.query('SELECT * FROM sessions ORDER BY id'),
+    before.map((s) => ({ ...s, book_id: null, instrument: null })));
+
+  await addUser(db, 'joined_during_deploy');
+  await insert(1, 5);
+  await insert(3, 1);
+  const books = await db.query('SELECT user_id, name, instruments FROM books ORDER BY user_id');
+  assert.deepEqual(books, [1, 2, 3].map((user_id) => ({ user_id, name: 'My journal', instruments: [] })));
+  for (const [user, count] of [[1, 2], [2, 1], [3, 1]]) {
+    const [book] = await listBooks(db, user);
+    const sessions = await listSessions(db, user);
+    assert.deepEqual(sessions.map((s) => [s.bookId, s.instrument]), Array(count).fill([book.id, null]));
+  }
+
+  // The database itself keeps sessions in their own person's books, and books that have sessions.
+  const [{ id: roberts }] = await listBooks(db, 2);
+  await assert.rejects(db.query('UPDATE sessions SET book_id = $1 WHERE user_id = 1', [roberts]), /foreign key/);
+  await db.query('UPDATE sessions SET book_id = $1 WHERE user_id = 2', [roberts]);
+  await assert.rejects(db.query('DELETE FROM books WHERE id = $1', [roberts]), /foreign key/);
+  // Removing a person still removes everything of theirs.
+  await db.query('DELETE FROM users WHERE id = 2');
+  assert.deepEqual([await listBooks(db, 2), await listSessions(db, 2)], [[], []]);
 });
 
 test('a production deploy keeps the data and adds none', async () => {
@@ -82,7 +121,10 @@ test('the sample account has finished sessions, notes, breaks and pauses', async
   await resetTestDatabase(db);
   const call = client(await serve(db));
   assert.equal((await call('POST', '/login', SAMPLE_LOGIN)).status, 200);
-  const { sessions } = await call('GET', '/sessions');
+  const { sessions, books } = await call('GET', '/sessions');
+  assert.deepEqual(books.map((b) => b.name), ['My journal', 'Orchestra']);
+  for (const book of books) assert.ok(sessions.some((s) => s.bookId === book.id), book.name);
+  assert.deepEqual([...new Set(sessions.map((s) => s.instrument))].sort(), ['Viola', 'Violin', null]);
   assert.ok(sessions.length > 80);
   assert.ok(sessions.some((s) => s.notes) && sessions.some((s) => s.breakMs));
   assert.deepEqual([...new Set(sessions.map((s) => s.type))].sort(), ['lesson', 'performance', 'practice', 'rehearsal']);

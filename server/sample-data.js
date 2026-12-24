@@ -25,6 +25,10 @@ function typeOf(n) {
   return n % (NOTES.length * 4) === 8 ? 'performance' : 'practice';
 }
 
+// Rehearsals and performances go in a second book. The rest have no book or
+// instrument, like everything logged before books existed.
+const ORCHESTRA = { name: 'Orchestra', instruments: ['Violin', 'Viola'] };
+
 /** One account with about five months of practice, ending yesterday. The same every time. */
 export async function addSampleData(tx, now = Date.now()) {
   const [{ id: userId }] = await tx.query(
@@ -32,11 +36,20 @@ export async function addSampleData(tx, now = Date.now()) {
     [SAMPLE_LOGIN.handle, await hashPassword(SAMPLE_LOGIN.password), now],
   );
 
+  const [{ id: orchestraId }] = await tx.query(
+    'INSERT INTO books (user_id, name, instruments) VALUES ($1, $2, $3) RETURNING id',
+    [userId, ORCHESTRA.name, ORCHESTRA.instruments],
+  );
+
   const sessions = [];
   const pauses = [];
   const add = (startedAt, minutes, breakMin, pause) => {
+    const type = typeOf(sessions.length);
+    const orchestra = type === 'rehearsal' || type === 'performance';
     sessions.push({
-      type: typeOf(sessions.length),
+      type,
+      book_id: orchestra ? orchestraId : null,
+      instrument: orchestra ? ORCHESTRA.instruments[sessions.length % 2] : null,
       day: new Date(startedAt).toISOString().slice(0, 10),
       started_at: startedAt,
       ended_at: startedAt + minutes * MIN,
@@ -59,10 +72,10 @@ export async function addSampleData(tx, now = Date.now()) {
   // Sent as one list each: a deploy is far from the database, so many small
   // inserts would be slow.
   await tx.query(`
-    INSERT INTO sessions (user_id, type, day, started_at, ended_at, break_ms, notes)
-    SELECT $1, type, day, started_at, ended_at, break_ms, notes
+    INSERT INTO sessions (user_id, book_id, instrument, type, day, started_at, ended_at, break_ms, notes)
+    SELECT $1, book_id, instrument, type, day, started_at, ended_at, break_ms, notes
     FROM jsonb_to_recordset($2::jsonb)
-      AS s(type TEXT, day TEXT, started_at BIGINT, ended_at BIGINT, break_ms BIGINT, notes TEXT)
+      AS s(book_id BIGINT, instrument TEXT, type TEXT, day TEXT, started_at BIGINT, ended_at BIGINT, break_ms BIGINT, notes TEXT)
   `, [userId, JSON.stringify(sessions)]);
   await tx.query(`
     INSERT INTO pauses (session_id, started_at, ended_at)

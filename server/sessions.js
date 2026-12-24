@@ -1,3 +1,4 @@
+import { BOOK_OF_SESSION, chooseBook, lockPerson } from './books.js';
 import { HttpError } from './errors.js';
 
 // What each is called on screen is in public/js/types.js.
@@ -7,9 +8,11 @@ export const IMPORT_MAX = 500; // PART_MAX in public/js/store.js is the same
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
+const COLUMNS = `sessions.*, ${BOOK_OF_SESSION} AS in_book`;
+
 export async function listSessions(db, userId) {
   const [rows, pauses] = await Promise.all([
-    db.query('SELECT * FROM sessions WHERE user_id = $1 ORDER BY started_at DESC', [userId]),
+    db.query(`SELECT ${COLUMNS} FROM sessions WHERE user_id = $1 ORDER BY started_at DESC`, [userId]),
     db.query(`
       SELECT pauses.* FROM pauses JOIN sessions ON sessions.id = pauses.session_id
       WHERE sessions.user_id = $1 ORDER BY pauses.started_at
@@ -19,42 +22,49 @@ export async function listSessions(db, userId) {
   return rows.map((row) => toJson(row, bySession.get(row.id) ?? []));
 }
 
-export async function startSession(db, userId, { day, type = 'practice' }) {
+export async function startSession(db, userId, { day, type = 'practice', bookId, instrument }) {
   checkDay(day);
   checkType(type);
-  const [row] = await db.query(`
-    INSERT INTO sessions (user_id, day, started_at, type) VALUES ($1, $2, $3, $4)
-    ON CONFLICT (user_id) WHERE ended_at IS NULL DO NOTHING RETURNING *
-  `, [userId, day, Date.now(), type]);
-  if (!row) throw new HttpError(409, 'A session is already running.');
-  return toJson(row, []);
+  return db.transaction(async (tx) => {
+    await lockPerson(tx, userId);
+    const book = await chooseBook(tx, userId, { bookId, instrument });
+    const [row] = await tx.query(`
+      INSERT INTO sessions (user_id, day, started_at, type, book_id, instrument) VALUES ($1, $2, $3, $4, $5, $6)
+      ON CONFLICT (user_id) WHERE ended_at IS NULL DO NOTHING RETURNING ${COLUMNS}
+    `, [userId, day, Date.now(), type, book.bookId, book.instrument]);
+    if (!row) throw new HttpError(409, 'A session is already running.');
+    return toJson(row, []);
+  });
 }
 
 /** Adds a session that wasn't timed. The browser works out `day` and the times from what was typed. */
-export async function addPastSession(db, userId, { day, startedAt, endedAt, notes = '', type = 'practice' }) {
+export async function addPastSession(db, userId, {
+  day, startedAt, endedAt, notes = '', type = 'practice', bookId, instrument,
+}) {
   checkType(type);
   checkNotes(notes);
   checkPastTimes(day, startedAt, endedAt);
   return db.transaction(async (tx) => {
     // One at a time for each person, so a request sent twice adds one session.
-    await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId]);
+    await lockPerson(tx, userId);
+    const book = await chooseBook(tx, userId, { bookId, instrument });
     const [same] = await tx.query(
       'SELECT id FROM sessions WHERE user_id = $1 AND started_at = $2 AND ended_at = $3', [userId, startedAt, endedAt]);
     if (same) throw new HttpError(409, 'Your journal already has a session with that start time and length.');
     const [row] = await tx.query(`
-      INSERT INTO sessions (user_id, day, started_at, ended_at, notes, type)
-      VALUES ($1, $2, $3, $4, $5, $6) RETURNING *
-    `, [userId, day, startedAt, endedAt, storable(notes), type]);
+      INSERT INTO sessions (user_id, day, started_at, ended_at, notes, type, book_id, instrument)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ${COLUMNS}
+    `, [userId, day, startedAt, endedAt, storable(notes), type, book.bookId, book.instrument]);
     return toJson(row, []);
   });
 }
 
 /**
- * Adds many sessions at once, or none. Any with the same start and length as one
- * already in the journal is skipped, so sending the same list twice is safe.
- * Returns the ones that were added.
+ * Adds many sessions at once, or none, all to one book and for one instrument.
+ * Any with the same start and length as one already in the journal is skipped,
+ * so sending the same list twice is safe. Returns the ones that were added.
  */
-export async function importSessions(db, userId, { sessions }) {
+export async function importSessions(db, userId, { sessions, bookId, instrument }) {
   if (!Array.isArray(sessions) || !sessions.length) throw new HttpError(400, 'Choose at least one session to add.');
   if (sessions.length > IMPORT_MAX) throw new HttpError(400, `You can add up to ${IMPORT_MAX} sessions at once.`);
   const rows = new Map();
@@ -68,17 +78,18 @@ export async function importSessions(db, userId, { sessions }) {
   }
   return db.transaction(async (tx) => {
     // As in addPastSession: one at a time for each person.
-    await tx.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [userId]);
+    await lockPerson(tx, userId);
+    const book = await chooseBook(tx, userId, { bookId, instrument });
     const added = await tx.query(`
-      INSERT INTO sessions (user_id, day, started_at, ended_at, notes, type)
-      SELECT $1, day, started_at, ended_at, notes, type
+      INSERT INTO sessions (user_id, day, started_at, ended_at, notes, type, book_id, instrument)
+      SELECT $1, day, started_at, ended_at, notes, type, $3::bigint, $4::text
       FROM jsonb_to_recordset($2::jsonb)
         AS new(day TEXT, started_at BIGINT, ended_at BIGINT, notes TEXT, type TEXT)
       WHERE NOT EXISTS (
         SELECT 1 FROM sessions old
         WHERE old.user_id = $1 AND old.started_at = new.started_at AND old.ended_at = new.ended_at)
-      RETURNING *
-    `, [userId, JSON.stringify([...rows.values()])]);
+      RETURNING ${COLUMNS}
+    `, [userId, JSON.stringify([...rows.values()]), book.bookId, book.instrument]);
     return added.map((row) => toJson(row, []));
   });
 }
@@ -95,7 +106,18 @@ export const finishSession = (db, userId, id) => changeRunning(db, userId, id, a
   await tx.query('UPDATE sessions SET ended_at = $1 WHERE id = $2', [now, id]);
 });
 
-export async function updateSession(db, userId, id, { notes, breakMs, type }) {
+export async function updateSession(db, userId, id, { bookId, instrument, ...fields }) {
+  if (bookId === undefined && instrument === undefined) return updateFields(db, userId, id, fields);
+  return db.transaction(async (tx) => {
+    await lockPerson(tx, userId);
+    const book = await chooseBook(tx, userId, { bookId, instrument }, await getSession(tx, userId, id));
+    await tx.query('UPDATE sessions SET book_id = $1, instrument = $2 WHERE id = $3 AND user_id = $4',
+      [book.bookId, book.instrument, id, userId]);
+    return updateFields(tx, userId, id, fields);
+  });
+}
+
+async function updateFields(db, userId, id, { notes, breakMs, type }) {
   if (type !== undefined) checkType(type);
   if (notes !== undefined) checkNotes(notes);
   if (breakMs !== undefined && (!Number.isSafeInteger(breakMs) || breakMs < 0)) {
@@ -127,7 +149,7 @@ export async function deleteSession(db, userId, id) {
 const notFound = () => new HttpError(404, 'That session no longer exists.');
 
 async function getSession(db, userId, id) {
-  const [row] = await db.query('SELECT * FROM sessions WHERE id = $1 AND user_id = $2', [id, userId]);
+  const [row] = await db.query(`SELECT ${COLUMNS} FROM sessions WHERE id = $1 AND user_id = $2`, [id, userId]);
   if (!row) throw notFound();
   return toJson(row, await db.query('SELECT * FROM pauses WHERE session_id = $1 ORDER BY started_at', [id]));
 }
@@ -190,6 +212,8 @@ function checkType(type) {
 
 const toJson = (row, pauses) => ({
   id: row.id,
+  bookId: row.in_book,
+  instrument: row.instrument,
   type: row.type,
   day: row.day,
   startedAt: row.started_at,
