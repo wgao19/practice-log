@@ -11,7 +11,7 @@ export const store = {
   calendar: null,     // the calendar file being imported, and what's chosen from it: see views/import.js
 };
 
-// Sessions deleted here. A pause or notes still on their way back mustn't return one.
+// Sessions deleted here. A reply that was already on its way mustn't return one.
 const removed = new Set();
 
 export const now = () => Date.now() + store.clockOffset;
@@ -64,7 +64,7 @@ export async function loadMe() {
 }
 
 export async function loadSessions() {
-  store.sessions = (await request('GET', '/sessions')).sessions;
+  store.sessions = (await request('GET', '/sessions')).sessions.filter((s) => !removed.has(s.id));
 }
 
 /** Logs in or joins. Resolves to false if a new Google user still has to pick a handle. */

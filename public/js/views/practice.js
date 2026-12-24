@@ -2,7 +2,7 @@ import { h, svg } from '../dom.js';
 import { clock, day as formatDay, duration, timeRange } from '../format.js';
 import { staff } from '../staff.js';
 import { localDay, pausedMs, playedMs, practiceMs, sumBetween, totalsByDay, weekStart, addDays } from '../stats.js';
-import { finish, finished, now, pause, remove, resume, running, save, start, store } from '../store.js';
+import { finish, finished, loadSessions, now, pause, remove, resume, running, save, start, store } from '../store.js';
 import { TYPES, typePicker } from '../types.js';
 import { entryForm, NOTES_MAX } from './entry-form.js';
 
@@ -75,13 +75,20 @@ function runningView(app, { id, type, notes: savedNotes }) {
     }),
   }, 'Finish');
 
+  // A false start goes at once. Anything worth keeping asks first.
+  const falseStart = () => practiceMs(session(), now()) < 60_000 && !notes.value.trim() && !session().notes.trim();
+  const sure = () => confirm('Delete this session? Its time and notes can’t be recovered.');
   const cancelButton = h('button', {
     class: 'cancel', type: 'button', 'aria-label': 'Cancel session', title: 'Cancel session',
     onclick: () => {
-      // A false start goes at once. Anything worth keeping asks first.
-      const falseStart = practiceMs(session(), now()) < 60_000 && !notes.value.trim();
-      if (!falseStart && !confirm('Delete this session? Its time and notes can’t be recovered.')) return;
+      const quick = falseStart();
+      if (!quick && !sure()) return;
       app.run(cancelButton, async () => {
+        if (quick) {
+          // Another device may have added time or notes since this one last looked.
+          await loadSessions();
+          if (session() && !falseStart() && !sure()) return app.render();
+        }
         await remove(id);
         clearTimeout(timer);
         dirty = false;
@@ -111,11 +118,14 @@ function runningView(app, { id, type, notes: savedNotes }) {
   async function saveNotes() {
     clearTimeout(timer);
     if (!dirty) return;
+    // Being canceled: these are only needed if that fails.
+    if (cancelButton.disabled && !closed) return saveSoon(800);
     dirty = false;
     try {
       await save(id, { notes: notes.value });
       if (!dirty) saveState.textContent = 'Saved';
     } catch (err) {
+      if (!session()) return; // canceled while these were on their way
       // Once this screen is gone a late retry could overwrite newer notes.
       if (err.status || closed) return app.handle(err);
       dirty = true;
