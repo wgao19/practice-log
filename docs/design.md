@@ -142,7 +142,8 @@ own instrument. Someone who wants them apart makes a journal for each. Someone
 whose playing belongs together, such as a wind doubler, keeps one journal and can
 still see each instrument in Stats.
 
-- **On screen it's always "journal"**, never "book". The page that lists them is
+- **On screen it's always "journal"**, never "book" or "journal book", also in the
+  server's messages. The page that lists them is
   "Journals".
 - **It stays out of the way.** With one journal and at most one instrument,
   Practice, the timer, the forms, Journal, the import and Stats look as they do
@@ -180,10 +181,28 @@ still see each instrument in Stats.
 - After creating a journal, its owner is back on Journals, and Practice will start
   on the new one. After editing, only the page changes back.
 - Unticking an instrument leaves it on the sessions that have it.
-- **Marking older sessions** (needs the owner's agreement): with exactly one
+- **Marking older sessions**: with exactly one
   instrument ticked, a journal that has sessions with none offers to mark them with
   it. The box starts unticked, because this can't be undone in one go. Sessions
   that have an instrument are never touched.
+- **Adding existing sessions** is a page of its own, for what was logged before the
+  journal existed. It's reached from the end of this form and from an empty journal.
+  Changes to the form that aren't saved are still there on the way back.
+  - A session is in one journal, so adding it moves it. The button says so, and how
+    many: "Move 3 sessions".
+  - It lists one other journal, or all others, newest first, as rows with a tick box
+    like the import. It starts on the first journal with none ticked. "Tick all"
+    covers what the search and type now show, and becomes "Untick all" once they're
+    all ticked. Ticks last while those change, and the button counts every tick. With
+    all others shown, each row says its journal.
+  - "Instrument" says what they become. It starts on the journal's instrument if it
+    has one, and on "Leave as they are" if it has several. Left as they are, sessions
+    keep whatever they have, also an instrument this journal doesn't have. With no
+    instrument in the journal, the field isn't there and they're left as they are.
+  - Notes, times and types don't change. A running session isn't listed.
+  - Either all of them move or none do. If it fails, the ticks stay. Afterward this
+    journal opens in Journal, with "Moved 3 sessions here" above the month.
+  - With only one journal there's nothing to move, so neither link shows.
 - **Deleting** is at the end, below a line. An empty journal has a "Delete journal"
   link, which turns into the question in place. One with sessions, or the only one,
   has a sentence saying why it can't be deleted, instead of a disabled button. For
@@ -236,14 +255,15 @@ still see each instrument in Stats.
 - **Moving an entry** out of the journal on show takes it off the page, and a line
   above the month says where it went, with a link. It goes at the next press in
   the journal.
-- In an empty journal, "Go to Practice" and "Add a past session" both start on that
-  journal.
+- In an empty journal, "Go to Practice", "Add a past session" and "Add existing
+  sessions" all start on that journal.
 
 ### Importing
 
 - One choice, under the file and above the list, applies to everything ticked. The
   button names the journal, and so does the page when it's done.
-- Events already in any journal show as "Already added".
+- It's the same for calendar and CSV files. Events already in any journal show as
+  "Already added".
 
 ### Stats
 

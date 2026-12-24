@@ -26,11 +26,12 @@
 </header>
 <main id="main">
 <div class="page import">
-<h1>Import from a calendar</h1>
-<p>Choose a calendar file (.ics) exported from Google Calendar, Proton Calendar or another calendar. It’s read on this device and never uploaded. Only the sessions you choose are saved.</p>
+<h1>Import past sessions</h1>
+<p>Choose a calendar file (.ics) exported from Google Calendar, Proton Calendar or another calendar, or a spreadsheet saved as CSV. It’s read on this device and never uploaded. Only the sessions you choose are saved.</p>
+<p class="hint">A CSV file needs the headings Date, Start, and End or Minutes. Type and Notes can be left out. <button class="link" type="button">Download a template</button></p>
 <div class="import-from">
-<label>Calendar file<span class="file-box has-file"><span class="file-action">Choose another</span><span class="file-name">autumn.ics</span>
-<input type="file" accept=".ics,text/calendar" aria-describedby="import-error" aria-invalid="false"></span></label>
+<label>Calendar or CSV file<span class="file-box has-file"><span class="file-action">Choose another</span><span class="file-name">autumn.ics</span>
+<input type="file" accept=".ics,.csv,.tsv,text/calendar,text/csv,text/tab-separated-values" aria-describedby="import-error" aria-invalid="false"></span></label>
 <div class="date-field"><span class="field-label" id="date-2-label">Start date</span>
 <input type="hidden" value="2025-12-24">
 <button class="date-button" type="button" popovertarget="date-2" aria-haspopup="dialog" aria-labelledby="date-2-label date-2-value"><span id="date-2-value">Dec 24, 2025</span></button>

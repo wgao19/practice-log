@@ -105,5 +105,13 @@ h1 .journal-pick b { white-space: normal; overflow-wrap: anywhere; line-height: 
 
 .intro { max-width: var(--measure); margin-bottom: var(--space-5); }
 .actions a.link, .danger-zone .link { display: grid; align-items: center; min-height: var(--tap); }
+.ways-on { flex-wrap: wrap; }
+.ways-on > * { flex: none; }
 .moved { margin-bottom: var(--space-4); }
 .import-to { max-width: 24rem; margin: var(--space-5) 0 0; }
+
+/* Adding existing sessions: where from, as which instrument, then the list. */
+.existing-from { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4); }
+.existing-from > * { min-width: 0; }
+.existing-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); margin-top: var(--space-4); }
+.existing-head .link { min-height: var(--tap); }
