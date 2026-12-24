@@ -216,6 +216,14 @@ test('what the start date leaves out: every date of a lesson, and nothing else',
   assert.ok(pastEvents(calendar, FROM, NOW).events.every((e) => all.has(e.key)));
 });
 
+test('a date of an unrecognized event that was renamed to a lesson is left out by the start date too', () => {
+  const calendar = readCalendar(file(
+    event('UID:r', 'SUMMARY:Busy', 'DTSTART:20250106T110000Z', 'DTEND:20250106T120000Z', 'RRULE:FREQ=WEEKLY;COUNT=3'),
+    event('UID:r', 'SUMMARY:Lesson', 'RECURRENCE-ID:20250113T110000Z', 'DTSTART:20250113T110000Z', 'DTEND:20250113T120000Z'),
+  ));
+  assert.deepEqual(earlier(calendar, FROM, NOW).map((e) => [e.day, e.type]), [['2025-01-13', 'lesson']]);
+});
+
 test('a year before', () => {
   assert.equal(yearBefore('2026-12-23'), '2025-12-23');
   assert.equal(yearBefore('2028-02-29'), '2027-02-28');
