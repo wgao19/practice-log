@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { day as formatDay, duration, plural } from './format.js';
-import { addDays, weekStart } from './stats.js';
+import { mapDays } from './stats.js';
 
 const MIN = 60_000;
 
@@ -88,30 +88,33 @@ export function typeTable(data) {
 const LEVELS = [30, 60, 120, 180];
 const level = (ms) => (ms ? 1 + LEVELS.filter((min) => ms >= min * MIN).length : 0);
 
-/** A year of days, one column per week, darker for more time. */
-export function yearMap(totals, today) {
-  const first = addDays(weekStart(today), -52 * 7);
-  const cells = [];
-  const months = [];
-  for (let day = first, i = 0; day <= today; day = addDays(day, 1), i++) {
+/**
+ * A year of days, one column per week, darker for more time. `period` is from
+ * `pastYear` or `calendarYear`, and `name` is what to call it: 'the past year'. Where
+ * it's too wide for the screen, `fromEnd` starts it at the last day.
+ */
+export function yearMap(totals, period, name, fromEnd) {
+  const { weeks, days, months } = mapDays(period);
+  const cells = days.map((day) => {
+    if (!day) return h('div');
     const ms = totals.get(day) ?? 0;
-    const column = Math.floor(i / 7) + 1;
-    cells.push(h('div', {
+    return h('div', {
       class: 'cell', 'data-level': level(ms),
       'data-tip': formatDay(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
       'data-tip-value': ms ? duration(ms) : 'No time logged',
-    }));
-    if (day.endsWith('-01') && column < 52) {
-      months.push(h('span', { style: { 'grid-column': String(column) } }, formatDay(day, { month: 'short' })));
-    }
-  }
-  const active = [...totals].filter(([d, ms]) => ms && d >= first).length;
+    });
+  });
+  // One in the last columns wouldn't fit.
+  const labels = months.filter(({ column }) => column < 52).map(({ day, column }) =>
+    h('span', { style: { 'grid-column': String(column) } }, formatDay(day, { month: 'short' })));
+  const active = days.filter((day) => totals.get(day)).length;
   const scroller = h('div', { class: 'year-scroll' },
-    h('div', { class: 'year', role: 'img', 'aria-label': `Time on each day of the past year: ${plural(active, 'day')} played. The journal lists every session.` },
-      h('div', { class: 'year-months' }, months),
+    h('div', { class: 'year', style: { '--weeks': String(weeks) }, role: 'img', 'aria-label': `Time on each day of ${name}: ${plural(active, 'day')} played. The journal lists every session.` },
+      h('div', { class: 'year-months' }, labels),
       h('div', { class: 'year-cells' }, cells)));
-  // On narrow screens start at the recent end.
-  requestAnimationFrame(() => { scroller.scrollLeft = scroller.scrollWidth; });
+  if (fromEnd) requestAnimationFrame(() => {
+    scroller.scrollLeft += cells.at(-1).getBoundingClientRect().right - scroller.getBoundingClientRect().right;
+  });
 
   const key = ['None', 'Under 30 min', '30 min+', '1 h+', '2 h+', '3 h+'];
   return h('div', {}, scroller, h('div', { class: 'year-key' }, key.map((text, i) =>

@@ -129,11 +129,10 @@ function edges(unit, count, today) {
   return Array.from({ length: count + 1 }, (_, i) => step(start, i - count + 1));
 }
 
+const between = (totals, days) => days.slice(0, -1).map((from, i) => ({ from, ms: sumBetween(totals, from, days[i + 1]) }));
+
 /** The last `count` days, weeks or months ending with the one containing today. */
-export function buckets(totals, unit, count, today) {
-  const days = edges(unit, count, today);
-  return days.slice(0, -1).map((from, i) => ({ from, ms: sumBetween(totals, from, days[i + 1]) }));
-}
+export const buckets = (totals, unit, count, today) => between(totals, edges(unit, count, today));
 
 /**
  * Time and number of sessions for each of `types`, over the same period as
@@ -141,9 +140,75 @@ export function buckets(totals, unit, count, today) {
  */
 export function typeTotals(sessions, types, unit, count, today) {
   const days = edges(unit, count, today);
-  const inPeriod = sessions.filter((s) => s.endedAt && s.day >= days[0] && s.day < days.at(-1));
+  return typesIn(sessions, types, { from: days[0], to: days.at(-1) });
+}
+
+// A period to look back at is { from, to, end }: its days run from `from` up to
+// but not including `to`. `end` is later than `to` if some of it is still to come.
+
+/** The 53 weeks up to today, the last of them unfinished unless it's Sunday. */
+export function pastYear(today) {
+  const to = addDays(today, 1);
+  return { from: addDays(weekStart(today), -52 * 7), to, end: to };
+}
+
+/** A calendar year, such as '2025', up to `last` if that comes before its end. */
+export function calendarYear(year, last) {
+  const from = `${year}-01-01`;
+  const end = addMonths(from, 12);
+  const to = addDays(last, 1);
+  return { from, to: to < end ? to : end, end };
+}
+
+/** The calendar years with a session, newest first, or none if they are all within the past year. */
+export function yearsToChoose(sessions, today) {
+  const days = sessions.filter((s) => s.endedAt).map((s) => s.day);
+  const { from } = pastYear(today);
+  if (!days.some((day) => day < from)) return [];
+  return [...new Set(days.map((day) => day.slice(0, 4)))].sort().reverse();
+}
+
+const sessionsIn = (sessions, { from, to }) => sessions.filter((s) => s.endedAt && s.day >= from && s.day < to);
+
+/** Time, number of sessions and days played in a period. */
+export function periodSummary(sessions, period) {
+  const inPeriod = sessionsIn(sessions, period);
+  const totals = [...totalsByDay(inPeriod).values()];
+  return { ms: totals.reduce((a, b) => a + b, 0), count: inPeriod.length, days: totals.filter(Boolean).length };
+}
+
+/** `typeTotals` for a period. */
+export function typesIn(sessions, types, period) {
+  const inPeriod = sessionsIn(sessions, period);
   return types.map((type) => {
     const ofType = inPeriod.filter((s) => s.type === type);
     return { type, ms: ofType.reduce((sum, s) => sum + practiceMs(s), 0), count: ofType.length };
   }).filter(({ ms }) => ms > 0);
+}
+
+/** The time in each month of a period that starts on the first of one. Months still to come are left out. */
+export function monthsIn(totals, { from, to }) {
+  const days = [];
+  for (let day = from; day < to; day = addMonths(day, 1)) days.push(day);
+  return between(totals, [...days, to]);
+}
+
+/**
+ * Where a period's days go on a map with a column for each week. `days` runs down
+ * the columns from a Monday, with null outside the period. `months` has the first
+ * day of each month and its column, counted from 1. `weeks` is the number of
+ * columns the whole period needs, with what's still to come.
+ */
+export function mapDays({ from, to, end }) {
+  const start = weekStart(from);
+  const weeks = Math.round((Date.parse(weekStart(addDays(end, -1))) - Date.parse(start)) / (7 * DAY)) + 1;
+  const days = [];
+  const months = [];
+  // The first column is always whole, so that every row has its height.
+  for (let day = start; day < to || days.length < 7; day = addDays(day, 1)) {
+    const inside = day >= from && day < to;
+    days.push(inside ? day : null);
+    if (inside && day.endsWith('-01')) months.push({ day, column: Math.ceil(days.length / 7) });
+  }
+  return { weeks, days, months };
 }
