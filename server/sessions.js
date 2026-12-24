@@ -3,7 +3,7 @@ import { HttpError } from './errors.js';
 // What each is called on screen is in public/js/types.js.
 export const TYPES = ['practice', 'lesson', 'rehearsal', 'performance'];
 const NOTES_MAX = 20_000;
-export const IMPORT_MAX = 500; // the same as in public/js/views/import.js
+export const IMPORT_MAX = 500; // PART_MAX in public/js/store.js is the same
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 

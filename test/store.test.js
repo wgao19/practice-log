@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadSessions, pause, remove, running, store } from '../public/js/store.js';
+import { importPast, loadSessions, parts, pause, remove, running, store } from '../public/js/store.js';
 
 const session = { id: 7, startedAt: 1, endedAt: null, notes: '', pauses: [] };
 const reply = (status, data) => ({ status, ok: status < 400, json: async () => data });
@@ -28,4 +28,25 @@ test('a session stays when deleting it fails', async (t) => {
   store.sessions = [{ ...session, id: 8 }];
   await assert.rejects(remove(8), { status: 0 });
   assert.equal(running().id, 8);
+});
+
+test('a large import goes in parts the server takes', () => {
+  const sizes = (list) => parts(list).map((part) => part.length);
+  assert.deepEqual(sizes(Array(1001).fill({ notes: '' })), [500, 500, 1]);
+  assert.deepEqual(sizes([]), []);
+  const long = Array(100).fill({ notes: '音'.repeat(20_000) }); // 60 kB each
+  assert.equal(sizes(long).reduce((a, b) => a + b), 100);
+  for (const part of parts(long)) assert.ok(Buffer.byteLength(JSON.stringify({ sessions: part })) < 2 * 1024 * 1024);
+});
+
+test('an import that fails partway says how much went in, and keeps it', async (t) => {
+  const list = Array.from({ length: 700 }, (_, i) => ({ startedAt: i, endedAt: i + 1 }));
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    if (++calls === 2) throw new TypeError('offline');
+    return reply(201, { sessions: JSON.parse(body).sessions.map((s) => ({ ...s, id: 1000 + s.startedAt })) });
+  });
+  store.sessions = [];
+  await assert.rejects(importPast(list), { status: 0, added: 500, message: /^Added 500 of 700 sessions\. Can’t reach/ });
+  assert.equal(store.sessions.length, 500);
 });

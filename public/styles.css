@@ -312,8 +312,14 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .length-row input:not([type=checkbox]) { flex: 1 1 0; width: 0; margin: 0; }
 .past-range { display: inline-block; color: var(--ink-soft); }
 
-/* Importing from a calendar */
-.import > p { margin-bottom: var(--space-5); }
+/* Importing from a calendar or CSV file */
+.import > p { margin-bottom: var(--space-4); }
+.import > .hint { margin-bottom: var(--space-5); }
+.import > .hint .link { min-height: var(--tap); }
+.date-order { margin: var(--space-5) 0 0; }
+.date-order .hint { margin-top: var(--space-2); }
+.import-problems { margin: 0; padding: 0; list-style: none; }
+.import-problems li { padding: var(--space-2) 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
 .import-from { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-4); }
 .import-from > * { min-width: 0; }
 .import-from input { min-width: 0; }

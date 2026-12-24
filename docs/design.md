@@ -69,8 +69,8 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 - **Sessions are recorded on Practice and read in the journal.** Adding a past
   session is a page of its own under Practice, reached by a quiet link so the
-  start button stays the main thing. It links to the calendar import, which is
-  under Practice too. The journal has no button for either; only an empty journal
+  start button stays the main thing. It links to the import page, for
+  calendar and CSV files, which is under Practice too. The journal has no button for either; only an empty journal
   links to the form.
 - **Practice is for starting.** The start button is the main thing, so the
   headline above it has no figures. Today and this week sit together below it.
@@ -115,7 +115,7 @@ Clock digits have a fixed width, so the time doesn't jitter.
   The picked day is graphite, today is outlined, and days that can't be picked are
   faint. Weeks start on Monday, as in Stats. The calendar lies over the page, so it
   has a graphite outline instead of a shadow.
-- **Long lists of choices** (importing from a calendar) are rows with a tick box,
+- **Long lists of choices** (importing from a file) are rows with a tick box,
   divided by lines. The button that saves them stays at the bottom of the screen
   and says how many it will add. Notes about a row are words under it.
 - **Clashes in an import** have a section of their own, first in the list, so nobody has
@@ -124,6 +124,11 @@ Clock digits have a fixed width, so the time doesn't jitter.
   ticking, and what was just ticked stays where it is on the screen. A clash made later
   gets a note on both events, and a link beside the save button goes to it.
 - **What a start date leaves out** is said, with a button to include it.
+- **A CSV file is something its owner wrote to import**, so it differs from a calendar.
+  The start date is its first session's, and everything is ticked except clashes, which
+  wait for a decision, and the template's examples. Rows that can't be read are listed
+  by number with the reason. A date that can be read two ways is settled by the file's
+  other dates, and the page says how, or it's asked about before anything is listed.
 
 ## Light and dark
 

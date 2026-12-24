@@ -11,7 +11,7 @@ const VIEWS = {
   practice: { title: 'Practice', view: practiceView },
   journal: { title: 'Journal', view: journalView },
   stats: { title: 'Stats', view: statsView },
-  import: { title: 'Import from a calendar', view: importView, under: 'practice' },
+  import: { title: 'Import past sessions', view: importView, under: 'practice' },
   add: { title: 'Add a past session', view: addView, under: 'practice' },
 };
 

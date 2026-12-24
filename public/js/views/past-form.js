@@ -84,7 +84,7 @@ export function pastForm(app, { onSaved, onCancel }) {
   summary,
   h('label', {}, 'Notes', h('textarea', { name: 'notes', rows: 4, maxlength: NOTES_MAX, value: draft.notes, placeholder: NOTES_HINT })),
   h('div', { class: 'actions' }, button, h('button', { class: 'link', type: 'button', onclick: onCancel }, 'Cancel')),
-  h('p', { class: 'hint' }, 'Many to add? ', h('a', { href: '#/import' }, 'Import them from a calendar file')));
+  h('p', { class: 'hint' }, 'Many to add? ', h('a', { href: '#/import' }, 'Import them from a calendar or CSV file')));
 
   // What to focus and mark as wrong: the date's own field is hidden.
   const control = (name) => (name === 'day' ? date.button : form.elements[name]);
