@@ -39,8 +39,8 @@ It means practice time, and appears in these places:
   own for whole days.
 - **Stats**: this week, above a plain bar for the same point last week.
 - **Login and the app icon**: as the app's mark. On the first screen it's large
-  and comes in from the edge of the screen; above a form it's small. Phones' home screens need PNGs,
-  so `public/icons/` has copies of `icon.svg`. Change them together. The Apple
+  and comes in from the edge of the screen; above a form it's small. Phones' home
+  screens need PNGs, so `public/icons/` has copies of `icon.svg`. Change them together. The Apple
   one fills its square, and the maskable one has a smaller pencil, because
   phones crop the corners.
 
@@ -129,6 +129,156 @@ Clock digits have a fixed width, so the time doesn't jitter.
   wait for a decision, and the template's examples. Rows that can't be read are listed
   by number with the reason. A date that can be read two ways is settled by the file's
   other dates, and the page says how, or it's asked about before anything is listed.
+
+## Journals and instruments
+
+Not built yet. The mockups are in `docs/design/books/`: open `index.html`. If they
+and this section disagree, this section wins. The plan is in issue #34, which
+says "book" for what the screens call a journal.
+
+**A journal is where sessions are kept. An instrument is what was played.** So a
+journal can have one instrument, several or none, and each session records its
+own instrument. Someone who wants them apart makes a journal for each. Someone
+whose playing belongs together, such as a wind doubler, keeps one journal and can
+still see each instrument in Stats.
+
+- **On screen it's always "journal"**, never "book" or "journal book", also in the
+  server's messages. The page that lists them is
+  "Journals".
+- **It stays out of the way.** With one journal and at most one instrument,
+  Practice, the timer, the forms, Journal, the import and Stats look as they do
+  without this. The one instrument is recorded without a word. Everything below
+  appears with a second journal, or a second instrument in the only one.
+- **Words tell journals and instruments apart**, never colors, icons or pictures.
+
+### The Journals page
+
+- It's reached from the menu under the person's handle, above "Log out", and from
+  "Edit journals" at the end of the lists on Practice, Journal and Stats. It isn't
+  in the main navigation, because it's for setting up. None of the three
+  navigation links is marked as current on it.
+- **A journal looks like a notebook**: a paper cover (`--paper-shade`), a graphite
+  spine (`--ink`) and its name on the front. It isn't a card: only this page draws
+  it, and it has no shadow or outline. All notebooks look alike.
+- Its pencil is this month's time. All of them share one scale, the longest. With
+  no time this month there's no pencil, only "Nothing this month".
+- Pressing a notebook opens that journal in Journal. "Edit" is a separate link
+  under it.
+- They're in the order they were made, oldest first, here and in every list, so
+  nothing moves around. Names and instruments are never cut short here.
+- The introduction shows only while there's one journal.
+
+### The form
+
+- Instruments are tick boxes drawn like the session types, all in sight, grouped by
+  family. There's no search and no list to open, because 24 choices can be scanned
+  and a phone's keyboard would cover them.
+- "Other" adds what's typed as a ticked box above the field. Enter does the same,
+  and doesn't save the form. Something typed but not yet added is added when
+  saving. An instrument already in the list, in any capitals, is ticked instead.
+  Unticking a typed one leaves it there until the form is saved, in case it was a
+  slip.
+- After creating a journal, its owner is back on Journals, and Practice will start
+  on the new one. After editing, only the page changes back.
+- Unticking an instrument leaves it on the sessions that have it.
+- **Marking older sessions**: with exactly one
+  instrument ticked, a journal that has sessions with none offers to mark them with
+  it. The box starts unticked, because this can't be undone in one go. Sessions
+  that have an instrument are never touched.
+- **Adding existing sessions** is a page of its own, for what was logged before the
+  journal existed. It's reached from the end of this form and from an empty journal.
+  Changes to the form that aren't saved are still there on the way back.
+  - A session is in one journal, so adding it moves it. The button says so, and how
+    many: "Move 3 sessions".
+  - It lists one other journal, or all others, newest first, as rows with a tick box
+    like the import. It starts on the first journal with none ticked. "Tick all"
+    covers what the search and type now show, and becomes "Untick all" once they're
+    all ticked. Ticks last while those change, and the button counts every tick. With
+    all others shown, each row says its journal.
+  - "Instrument" says what they become. It starts on the journal's instrument if it
+    has one, and on "Leave as they are" if it has several. Left as they are, sessions
+    keep whatever they have, also an instrument this journal doesn't have. With no
+    instrument in the journal, the field isn't there and they're left as they are.
+  - Notes, times and types don't change. A running session isn't listed.
+  - Either all of them move or none do. If it fails, the ticks stay. Afterward this
+    journal opens in Journal, with "Moved 3 sessions here" above the month.
+  - With only one journal there's nothing to move, so neither link shows.
+- **Deleting** is at the end, below a line. An empty journal has a "Delete journal"
+  link, which turns into the question in place. One with sessions, or the only one,
+  has a sentence saying why it can't be deleted, instead of a disabled button. For
+  the only one: "This is your only journal, so it can't be deleted."
+- The focus goes to the name when it's missing, and to "Keep it" when asking about
+  deleting.
+
+### Choosing where to record
+
+- **One button for both.** It reads "Early music · Baroque violin". Its list has
+  each journal, with its instruments under it if there are several, so one press
+  picks both. Two separate choices would cost more presses, and could disagree.
+- In a journal with one instrument the button has only the journal's name. With one
+  journal and several instruments, the button has only the instrument, and the list
+  is just the instruments.
+- On Practice it's a line of text above the headline, so the start button stays the
+  main thing. It starts on the journal and instrument of the newest session, unless
+  a journal has been created since.
+- The timer says what's being recorded, above the clock. It isn't a button there: a
+  slip while playing would be easy. It's changed when finishing.
+- **In a form** it's a field called "Journal" ("Instrument" with only one journal),
+  first after the one-line description. Its list also has "No instrument", and has
+  no "Edit journals", which would lose the form.
+- A session whose instrument has left its journal keeps it. Its own list still
+  offers it, marked "No longer in this journal".
+- If the chosen journal was deleted on another device, the form goes back to the
+  newest session's journal, and keeps everything else.
+- **On phones** the list comes up from the bottom edge, within reach of a thumb, with
+  the page dimmed behind it. On wider screens it opens at its button. Pressing
+  outside it, Escape or Back closes it without changing anything. It opens scrolled
+  to the current choice, with the focus on it, and closing it returns the focus to
+  the button.
+- When there isn't room, the journal's name is cut short with an ellipsis and the
+  instrument stays. The list has the whole name.
+
+### Reading
+
+- With more than one journal, the title of the page is the choice: "All journals" or
+  one of them. The times in the list are for the month on show.
+- It opens on all of them, and the choice lasts until the app is reloaded. It's
+  separate from what Practice records into.
+- The calendar, the total, the year view, the arrows and search all follow it.
+- **The pencils keep one scale across all journals**, so the same length is the same
+  time whichever is on show. The calendar's pencils do too.
+- With all shown, an entry says its journal, and its instrument if that journal has
+  several. With one shown, it says only the instrument, and nothing if there's only
+  one. An entry whose instrument isn't its journal's only one always says it.
+- **Saving a session always lands on it.** If its journal isn't the one on show, the
+  page changes to that journal.
+- **Moving an entry** out of the journal on show takes it off the page, and a line
+  above the month says where it went, with a link. It goes at the next press in
+  the journal.
+- In an empty journal, "Go to Practice", "Add a past session" and "Add existing
+  sessions" all start on that journal.
+
+### Importing
+
+- One choice, under the file and above the list, applies to everything ticked. The
+  button names the journal, and so does the page when it's done.
+- It's the same for calendar and CSV files. Events already in any journal show as
+  "Already added".
+
+### Stats
+
+- The choice is beside the title, because it's for the whole page. The years stay in
+  their own section, and narrow what's already chosen.
+- Its list has all journals, each journal, then each instrument, with all-time
+  totals. An instrument is counted across journals. With one journal, the list
+  has only the instruments, and the first choice is "Everything".
+- "No instrument" is in the list when there are such sessions, so the instruments
+  add up to the total.
+- **Everything follows the choice except the streak**, which counts every journal and
+  says "All journals together" when one is chosen. Today and this week on Practice
+  always count every journal too.
+- An instrument that's in a journal but has no sessions yet isn't listed.
+- A journal with no sessions has zeros and empty charts, as for someone new.
 
 ## Light and dark
 

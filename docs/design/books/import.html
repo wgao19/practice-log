@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Importing</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html" aria-current="page">Practice</a>
+<a href="journal-all.html">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div class="page import">
+<h1>Import past sessions</h1>
+<p>Choose a calendar file (.ics) exported from Google Calendar, Proton Calendar or another calendar, or a spreadsheet saved as CSV. It’s read on this device and never uploaded. Only the sessions you choose are saved.</p>
+<p class="hint">A CSV file needs the headings Date, Start, and End or Minutes. Type and Notes can be left out. <button class="link" type="button">Download a template</button></p>
+<div class="import-from">
+<label>Calendar or CSV file<span class="file-box has-file"><span class="file-action">Choose another</span><span class="file-name">autumn.ics</span>
+<input type="file" accept=".ics,.csv,.tsv,text/calendar,text/csv,text/tab-separated-values" aria-describedby="import-error" aria-invalid="false"></span></label>
+<div class="date-field"><span class="field-label" id="date-2-label">Start date</span>
+<input type="hidden" value="2025-12-24">
+<button class="date-button" type="button" popovertarget="date-2" aria-haspopup="dialog" aria-labelledby="date-2-label date-2-value"><span id="date-2-value">Dec 24, 2025</span></button>
+<div class="calendar" id="date-2" popover="auto" role="dialog" aria-labelledby="date-2-label">
+<div class="calendar-head">
+<button class="calendar-turn is-back" type="button"></button>
+<button class="calendar-title" type="button"></button>
+<button class="calendar-turn is-on" type="button"></button></div>
+<div></div></div></div></div>
+<p class="field-error" id="import-error" role="alert" hidden=""></p>
+<div>
+<div class="import-summary">
+<p role="status" tabindex="-1">autumn.ics: 4 events since December 24, 2025.</p></div>
+<p class="hint">Times are in this device’s time zone, UTC. Titles become notes.</p>
+<div class="import-to">
+<div class="field"><span class="field-label" id="journal-label">Add them to</span>
+<button class="journal-field" type="button" popovertarget="choose-journal" aria-haspopup="dialog" aria-labelledby="journal-label journal-value"><span class="which" id="journal-value"><b>Early music</b> <i>Viola d’amore</i></span></button></div></div>
+<fieldset class="import-list">
+<section>
+<h2>Lessons, rehearsals and performances</h2>
+<p class="hint">Recognized from their titles. Untick any you don’t want.</p>
+<ul class="events">
+<li class="event">
+<label class="check">
+<input type="checkbox" checked aria-describedby="event-0-note"><span class="event-text"><span class="event-title">Viola d’amore lesson</span><span class="event-when" id="event-0-when">Sat, Nov 21, 2026, 5:00 PM – 6:00 PM (1 h)</span></span></label>
+<select aria-label="Type of “Viola d’amore lesson”, Sat, Nov 21, 2026">
+<option value="practice">Practice</option><<option value="lesson" selected>Lesson</option>
+<option value="rehearsal">Rehearsal</option>
+<option value="performance">Performance</option></select>
+<p class="event-note" id="event-0-note" hidden=""></p>
+<button class="link" type="button" hidden=""></button></li>
+<li class="event">
+<label class="check">
+<input type="checkbox" checked aria-describedby="event-1-note"><span class="event-text"><span class="event-title">Consort rehearsal</span><span class="event-when" id="event-1-when">Thu, Nov 19, 2026, 7:00 PM – 9:00 PM (2 h)</span></span></label>
+<select aria-label="Type of “Consort rehearsal”, Thu, Nov 19, 2026">
+<option value="practice">Practice</option>
+<option value="lesson">Lesson</option><<option value="rehearsal" selected>Rehearsal</option>
+<option value="performance">Performance</option></select>
+<p class="event-note" id="event-1-note" hidden=""></p>
+<button class="link" type="button" hidden=""></button></li>
+<li class="event">
+<label class="check">
+<input type="checkbox" checked aria-describedby="event-2-note"><span class="event-text"><span class="event-title">Consort rehearsal</span><span class="event-when" id="event-2-when">Thu, Nov 12, 2026, 7:00 PM – 9:00 PM (2 h)</span></span></label>
+<select aria-label="Type of “Consort rehearsal”, Thu, Nov 12, 2026">
+<option value="practice">Practice</option>
+<option value="lesson">Lesson</option><<option value="rehearsal" selected>Rehearsal</option>
+<option value="performance">Performance</option></select>
+<p class="event-note" id="event-2-note" hidden=""></p>
+<button class="link" type="button" hidden=""></button></li></ul></section>
+<section>
+<h2>Other events</h2>
+<p class="hint">Tick any you want to add, and choose what they were.</p>
+<ul class="events">
+<li class="event">
+<label class="check">
+<input type="checkbox" aria-describedby="event-3-note"><span class="event-text"><span class="event-title">Dentist</span><span class="event-when" id="event-3-when">Mon, Nov 23, 2026, 8:00 AM – 8:30 AM (30 min)</span></span></label>
+<select aria-label="Type of “Dentist”, Mon, Nov 23, 2026">
+<option value="practice">Practice</option>
+<option value="lesson">Lesson</option>
+<option value="rehearsal">Rehearsal</option>
+<option value="performance">Performance</option></select>
+<p class="event-note" id="event-3-note" hidden=""></p>
+<button class="link" type="button" hidden=""></button></li></ul></section></fieldset>
+<div class="import-save">
+<p aria-live="polite" hidden=""></p>
+<div class="import-actions">
+<button class="button" type="button">Add 3 sessions to Early music</button>
+<button class="link" type="button" hidden="">Show the next one</button></div></div></div></div>
+<div class="choices" id="choose-journal" popover="auto" role="dialog" aria-labelledby="choose-journal-title">
+<h2 id="choose-journal-title">Add them to</h2>
+<a class="whole" href="import.html">My journal <span>Viola</span></a>
+<h3>Early music</h3>
+<a class="part" href="import.html">Baroque violin</a>
+<a class="part" href="import.html" aria-current=true>Viola d’amore</a>
+<a class="part" href="import.html">Harpsichord</a>
+<a class="part" href="import.html">No instrument</a>
+<a class="whole" href="import.html">Piano lessons <span>Piano</span></a></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>

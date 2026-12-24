@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Adding existing sessions</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html">Practice</a>
+<a href="journal-all.html">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div class="page">
+<h1>Add existing sessions</h1>
+<p class="intro">Choose sessions from another journal to move to Piano lessons.</p>
+<div class="existing-from">
+<div class="field"><span class="field-label" id="from-label">From</span>
+<button class="journal-field" type="button" popovertarget="from-list" aria-haspopup="dialog" aria-labelledby="from-label from-value"><span class="which" id="from-value"><b>My journal</b></span></button></div>
+<div class="field"><span class="field-label" id="as-label">Instrument</span>
+<button class="journal-field" type="button" popovertarget="as-list" aria-haspopup="dialog" aria-labelledby="as-label as-value"><span class="which" id="as-value"><b>Piano</b></span></button></div></div>
+<div class="filters">
+<input type="search" placeholder="Search notes" aria-label="Search notes" value="">
+<select aria-label="Show">
+<option>All sessions</option>
+<option>With notes</option>
+<option>Practice</option>
+<option>Lesson</option>
+<option>Rehearsal</option>
+<option>Performance</option></select></div>
+<div class="existing-head">
+<p role="status">79 sessions, newest first</p>
+<button class="link" type="button">Tick all 79</button></div>
+<ul class="events">
+<li class="event">
+<label class="check">
+<input type="checkbox" checked><span class="event-text"><span class="event-title">Clementi, first page with the metronome at 72.</span><span class="event-when">Sun, Dec 20, 2026, 5:00 PM – 5:40 PM (40 min)</span></span></label><span>Practice</span></li>
+<li class="event">
+<label class="check">
+<input type="checkbox" checked><span class="event-text"><span class="event-title">Piano lesson: pedal in the slow movement</span><span class="event-when">Thu, Dec 17, 2026, 4:00 PM – 4:45 PM (45 min)</span></span></label><span>Lesson</span></li>
+<li class="event">
+<label class="check">
+<input type="checkbox"><span class="event-text"><span class="event-title">No notes</span><span class="event-when">Sat, Dec 12, 2026, 10:00 AM – 10:30 AM (30 min)</span></span></label><span>Practice</span></li>
+<li class="event">
+<label class="check">
+<input type="checkbox" checked><span class="event-text"><span class="event-title">Piano: scales hands together, two octaves</span><span class="event-when">Thu, Dec 10, 2026, 5:15 PM – 5:50 PM (35 min)</span></span></label><span>Practice</span></li>
+<li class="event">
+<label class="check">
+<input type="checkbox"><span class="event-text"><span class="event-title">Three-octave scales in G and C minor, slow bows</span><span class="event-when">Wed, Dec 9, 2026, 11:00 AM – 12:10 PM (1 h 10 min)</span></span></label><span>Practice</span></li></ul>
+<div class="import-save">
+<button class="button" type="button">Move 3 sessions</button></div></div>
+<div class="choices" id="from-list" popover="auto" role="dialog" aria-labelledby="from-list-title">
+<h2 id="from-list-title">From</h2>
+<a class="whole" href="existing.html">All other journals <span>123 sessions</span></a>
+<a class="whole" href="existing.html" aria-current=true>My journal <span>79 sessions</span></a>
+<a class="whole" href="existing.html">Early music <span>44 sessions</span></a></div>
+<div class="choices" id="as-list" popover="auto" role="dialog" aria-labelledby="as-list-title">
+<h2 id="as-list-title">Instrument</h2>
+<a class="whole" href="existing.html" aria-current=true>Piano</a>
+<a class="whole" href="existing.html">Leave as they are</a></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>

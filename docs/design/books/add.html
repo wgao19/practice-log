@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Adding a past session</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html" aria-current="page">Practice</a>
+<a href="journal-all.html">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div class="page">
+<h1 id="past-title">Add a past session</h1>
+<form class="entry-form past-form" novalidate="" aria-labelledby="past-title">
+<div>
+<label>Describe it in one line<input name="line" maxlength="20000" autocomplete="off" enterkeyhint="next" aria-describedby="past-line-hint"></label>
+<p class="hint" id="past-line-hint" aria-live="polite">For example: lesson Monday 8-9pm</p></div>
+<div class="field"><span class="field-label" id="journal-label">Journal</span>
+<button class="journal-field" type="button" popovertarget="choose-journal" aria-haspopup="dialog" aria-labelledby="journal-label journal-value"><span class="which" id="journal-value"><b>My journal</b></span></button></div>
+<fieldset class="types">
+<legend>Session type</legend>
+<div class="segments">
+<label>
+<input type="radio" name="type" value="practice" checked="">Practice</label>
+<label>
+<input type="radio" name="type" value="lesson">Lesson</label>
+<label>
+<input type="radio" name="type" value="rehearsal">Rehearsal</label>
+<label>
+<input type="radio" name="type" value="performance">Performance</label></div></fieldset>
+<div class="when">
+<div class="date-field"><span class="field-label" id="date-1-label">Date</span>
+<input type="hidden" name="day" value="2026-12-24">
+<button class="date-button" type="button" popovertarget="date-1" aria-haspopup="dialog" aria-labelledby="date-1-label date-1-value" aria-invalid="false"><span id="date-1-value">Dec 24, 2026</span></button>
+<div class="calendar" id="date-1" popover="auto" role="dialog" aria-labelledby="date-1-label">
+<div class="calendar-head">
+<button class="calendar-turn is-back" type="button"></button>
+<button class="calendar-title" type="button"></button>
+<button class="calendar-turn is-on" type="button"></button></div>
+<div></div></div></div>
+<label>Start time<input type="time" name="time" aria-invalid="false"></label>
+<fieldset class="length">
+<legend>Length</legend>
+<div class="length-row">
+<label>
+<input type="number" inputmode="decimal" min="0" step="any" name="hours" aria-label="Hours" aria-invalid="false">h</label>
+<label>
+<input type="number" inputmode="decimal" min="0" step="any" name="minutes" aria-label="Minutes" aria-invalid="false">min</label></div></fieldset></div>
+<p class="field-error" id="past-error" aria-live="polite" hidden=""></p>
+<p class="practice-total" aria-live="polite" hidden=""><span></span><strong></strong> <span class="past-range"></span></p>
+<label>Notes<textarea name="notes" rows="4" maxlength="20000" placeholder="What you worked on, what improved, what to pick up next time"></textarea></label>
+<div class="actions">
+<button class="button">Save to journal</button>
+<button class="link" type="button">Cancel</button></div>
+<p class="hint">Many to add? <a href="import.html">Import them from a calendar or CSV file</a></p></form></div>
+<div class="choices" id="choose-journal" popover="auto" role="dialog" aria-labelledby="choose-journal-title">
+<h2 id="choose-journal-title">Journal</h2>
+<a class="whole" href="add.html" aria-current=true>My journal <span>Viola</span></a>
+<h3>Early music</h3>
+<a class="part" href="add.html">Baroque violin</a>
+<a class="part" href="add.html">Viola d’amore</a>
+<a class="part" href="add.html">Harpsichord</a>
+<a class="part" href="add.html">No instrument</a>
+<a class="whole" href="add.html">Piano lessons <span>Piano</span></a></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>

@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Choosing what to count</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html">Practice</a>
+<a href="journal-all.html">Journal</a>
+<a href="stats-all.html" aria-current="page">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div class="page wide">
+<div class="section-head">
+<h1>Stats</h1>
+<button class="journal-pick" type="button" popovertarget="choose-journal" aria-haspopup="dialog" aria-label="Show: All journals"><span class="which"><b>All journals</b></span></button></div>
+<div class="week">
+<h2>This week</h2>
+<p class="week-value">3 h 55 min</p>
+<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 91.7969%;"></span></div></div>
+<p class="tile-note">4 h 16 min by this point last week</p>
+<div class="week-scale" aria-hidden="true">
+<div class="week-last" style="width: 100%;"></div></div></div>
+<dl class="tiles">
+<div class="tile">
+<dt>Current streak</dt>
+<dd><span class="tile-value">9 days</span><span class="tile-note">Longest: 9 days</span></dd></div>
+<div class="tile">
+<dt>Average day</dt>
+<dd><span class="tile-value">1 h 20 min</span><span class="tile-note">On days you played</span></dd></div>
+<div class="tile">
+<dt>All time</dt>
+<dd><span class="tile-value">156 h 40 min</span><span class="tile-note">139 sessions on 117 days</span></dd></div></dl>
+<section>
+<div class="section-head">
+<h2>Time each day</h2>
+<div class="segments" role="group" aria-label="Time range">
+<button type="button" aria-pressed="true" data-key="day">30 days</button>
+<button type="button" aria-pressed="false" data-key="week">12 weeks</button>
+<button type="button" aria-pressed="false" data-key="month">12 months</button></div></div>
+<div>
+<div class="bar-chart" role="img" aria-label="Time each day. The same figures are in the table below.">
+<div class="plot">
+<div class="tick" style="bottom: 0%;"><span>0</span></div>
+<div class="tick" style="bottom: 25%;"><span>30 min</span></div>
+<div class="tick" style="bottom: 50%;"><span>1 h</span></div>
+<div class="tick" style="bottom: 75%;"><span>1 h 30 min</span></div>
+<div class="tick" style="bottom: 100%;"><span>2 h</span></div>
+<div class="bars">
+<div class="slot" data-tip="Wed, Nov 25" data-tip-value="46 min">
+<div class="bar" style="height: 38.3333%;"></div></div>
+<div class="slot" data-tip="Thu, Nov 26" data-tip-value="1 h 27 min">
+<div class="bar" style="height: 72.5%;"></div></div>
+<div class="slot" data-tip="Fri, Nov 27" data-tip-value="1 h 48 min">
+<div class="bar" style="height: 90%;"></div></div>
+<div class="slot" data-tip="Sat, Nov 28" data-tip-value="1 h 37 min">
+<div class="bar" style="height: 80.8333%;"></div></div>
+<div class="slot" data-tip="Sun, Nov 29" data-tip-value="0 min">
+<div class="bar" style="height: 0%;"></div></div>
+<div class="slot" data-tip="Mon, Nov 30" data-tip-value="44 min">
+<div class="bar" style="height: 36.6667%;"></div></div>
+<div class="slot" data-tip="Tue, Dec 1" data-tip-value="1 h 25 min">
+<div class="bar" style="height: 70.8333%;"></div></div>
+<div class="slot" data-tip="Wed, Dec 2" data-tip-value="1 h 45 min">
+<div class="bar" style="height: 87.5%;"></div></div>
+<div class="slot" data-tip="Thu, Dec 3" data-tip-value="1 h 45 min">
+<div class="bar" style="height: 87.5%;"></div></div>
+<div class="slot" data-tip="Fri, Dec 4" data-tip-value="0 min">
+<div class="bar" style="height: 0%;"></div></div>
+<div class="slot" data-tip="Sat, Dec 5" data-tip-value="1 h 47 min">
+<div class="bar" style="height: 89.1667%;"></div></div>
+<div class="slot" data-tip="Sun, Dec 6" data-tip-value="1 h 23 min">
+<div class="bar" style="height: 69.1667%;"></div></div>
+<div class="slot" data-tip="Mon, Dec 7" data-tip-value="1 h 43 min">
+<div class="bar" style="height: 85.8333%;"></div></div>
+<div class="slot" data-tip="Tue, Dec 8" data-tip-value="1 h 42 min">
+<div class="bar" style="height: 85%;"></div></div>
+<div class="slot" data-tip="Wed, Dec 9" data-tip-value="0 min">
+<div class="bar" style="height: 0%;"></div></div>
+<div class="slot" data-tip="Thu, Dec 10" data-tip-value="1 h 55 min">
+<div class="bar" style="height: 95.8333%;"></div></div>
+<div class="slot" data-tip="Fri, Dec 11" data-tip-value="1 h 11 min">
+<div class="bar" style="height: 59.1667%;"></div></div>
+<div class="slot" data-tip="Sat, Dec 12" data-tip-value="1 h 31 min">
+<div class="bar" style="height: 75.8333%;"></div></div>
+<div class="slot" data-tip="Sun, Dec 13" data-tip-value="1 h 40 min">
+<div class="bar" style="height: 83.3333%;"></div></div>
+<div class="slot" data-tip="Mon, Dec 14" data-tip-value="0 min">
+<div class="bar" style="height: 0%;"></div></div>
+<div class="slot" data-tip="Tue, Dec 15" data-tip-value="1 h 53 min">
+<div class="bar" style="height: 94.1667%;"></div></div>
+<div class="slot" data-tip="Wed, Dec 16" data-tip-value="1 h 19 min">
+<div class="bar" style="height: 65.8333%;"></div></div>
+<div class="slot" data-tip="Thu, Dec 17" data-tip-value="1 h 4 min">
+<div class="bar" style="height: 53.3333%;"></div></div>
+<div class="slot" data-tip="Fri, Dec 18" data-tip-value="1 h 28 min">
+<div class="bar" style="height: 73.3333%;"></div></div>
+<div class="slot" data-tip="Sat, Dec 19" data-tip-value="50 min">
+<div class="bar" style="height: 41.6667%;"></div></div>
+<div class="slot" data-tip="Sun, Dec 20" data-tip-value="1 h 50 min">
+<div class="bar" style="height: 91.6667%;"></div></div>
+<div class="slot" data-tip="Mon, Dec 21" data-tip-value="1 h 17 min">
+<div class="bar" style="height: 64.1667%;"></div></div>
+<div class="slot" data-tip="Tue, Dec 22" data-tip-value="1 h 2 min">
+<div class="bar" style="height: 51.6667%;"></div></div>
+<div class="slot" data-tip="Wed, Dec 23" data-tip-value="1 h 36 min">
+<div class="bar" style="height: 80%;"></div></div>
+<div class="slot" data-tip="Thu, Dec 24" data-tip-value="0 min">
+<div class="bar" style="height: 0%;"></div></div></div></div>
+<div class="x-axis">
+<div><span></span></div>
+<div><span>Nov 26</span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span>Dec 3</span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span>Dec 10</span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span>Dec 17</span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span></span></div>
+<div><span>Dec 24</span></div></div></div><details class="table-view"><summary>Show as a table</summary>
+<table>
+<thead>
+<tr><th scope="col">Day</th><th scope="col">Time</th></tr></thead>
+<tbody>
+<tr><th scope="row">Thu, Dec 24</th><td>0 min</td></tr>
+<tr><th scope="row">Wed, Dec 23</th><td>1 h 36 min</td></tr>
+<tr><th scope="row">Tue, Dec 22</th><td>1 h 2 min</td></tr>
+<tr><th scope="row">Mon, Dec 21</th><td>1 h 17 min</td></tr>
+<tr><th scope="row">Sun, Dec 20</th><td>1 h 50 min</td></tr>
+<tr><th scope="row">Sat, Dec 19</th><td>50 min</td></tr>
+<tr><th scope="row">Fri, Dec 18</th><td>1 h 28 min</td></tr>
+<tr><th scope="row">Thu, Dec 17</th><td>1 h 4 min</td></tr>
+<tr><th scope="row">Wed, Dec 16</th><td>1 h 19 min</td></tr>
+<tr><th scope="row">Tue, Dec 15</th><td>1 h 53 min</td></tr>
+<tr><th scope="row">Mon, Dec 14</th><td>0 min</td></tr>
+<tr><th scope="row">Sun, Dec 13</th><td>1 h 40 min</td></tr>
+<tr><th scope="row">Sat, Dec 12</th><td>1 h 31 min</td></tr>
+<tr><th scope="row">Fri, Dec 11</th><td>1 h 11 min</td></tr>
+<tr><th scope="row">Thu, Dec 10</th><td>1 h 55 min</td></tr>
+<tr><th scope="row">Wed, Dec 9</th><td>0 min</td></tr>
+<tr><th scope="row">Tue, Dec 8</th><td>1 h 42 min</td></tr>
+<tr><th scope="row">Mon, Dec 7</th><td>1 h 43 min</td></tr>
+<tr><th scope="row">Sun, Dec 6</th><td>1 h 23 min</td></tr>
+<tr><th scope="row">Sat, Dec 5</th><td>1 h 47 min</td></tr>
+<tr><th scope="row">Fri, Dec 4</th><td>0 min</td></tr>
+<tr><th scope="row">Thu, Dec 3</th><td>1 h 45 min</td></tr>
+<tr><th scope="row">Wed, Dec 2</th><td>1 h 45 min</td></tr>
+<tr><th scope="row">Tue, Dec 1</th><td>1 h 25 min</td></tr>
+<tr><th scope="row">Mon, Nov 30</th><td>44 min</td></tr>
+<tr><th scope="row">Sun, Nov 29</th><td>0 min</td></tr>
+<tr><th scope="row">Sat, Nov 28</th><td>1 h 37 min</td></tr>
+<tr><th scope="row">Fri, Nov 27</th><td>1 h 48 min</td></tr>
+<tr><th scope="row">Thu, Nov 26</th><td>1 h 27 min</td></tr>
+<tr><th scope="row">Wed, Nov 25</th><td>46 min</td></tr></tbody></table></details></div>
+<div>
+<table class="by-type"><caption>By type</caption>
+<thead>
+<tr><th scope="col">Type</th><th scope="col">Sessions</th><th scope="col">Time</th></tr></thead>
+<tbody>
+<tr><th scope="row">Practice<div class="share" aria-hidden="true">
+<div style="width: 69.3327%;"></div></div></th><td>21</td><td>25 h 17 min</td></tr>
+<tr><th scope="row">Lesson<div class="share" aria-hidden="true">
+<div style="width: 8.95795%;"></div></div></th><td>3</td><td>3 h 16 min</td></tr>
+<tr><th scope="row">Rehearsal<div class="share" aria-hidden="true">
+<div style="width: 17.8245%;"></div></div></th><td>4</td><td>6 h 30 min</td></tr>
+<tr><th scope="row">Performance<div class="share" aria-hidden="true">
+<div style="width: 3.88483%;"></div></div></th><td>1</td><td>1 h 25 min</td></tr></tbody></table></div></section>
+<section>
+<h2>The past year</h2>
+<div>
+<div class="year-scroll">
+<div class="year" role="img" aria-label="Time on each day of the past year: 117 days played. The journal lists every session." style="--weeks: 53;">
+<div class="year-months"><span style="grid-column: 2;">Jan</span><span style="grid-column: 6;">Feb</span><span style="grid-column: 10;">Mar</span><span style="grid-column: 15;">Apr</span><span style="grid-column: 19;">May</span><span style="grid-column: 24;">Jun</span><span style="grid-column: 28;">Jul</span><span style="grid-column: 32;">Aug</span><span style="grid-column: 37;">Sep</span><span style="grid-column: 41;">Oct</span><span style="grid-column: 45;">Nov</span><span style="grid-column: 50;">Dec</span></div>
+<div class="year-cells">
+<div class="cell" data-level="0" data-tip="Mon, Dec 22, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Dec 23, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Dec 24, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Dec 25, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Dec 26, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Dec 27, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Dec 28, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Dec 29, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Dec 30, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Dec 31, 2025" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jan 1, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jan 2, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jan 3, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jan 4, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jan 5, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jan 6, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jan 7, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jan 8, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jan 9, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jan 10, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jan 11, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jan 12, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jan 13, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jan 14, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jan 15, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jan 16, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jan 17, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jan 18, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jan 19, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jan 20, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jan 21, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jan 22, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jan 23, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jan 24, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jan 25, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jan 26, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jan 27, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jan 28, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jan 29, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jan 30, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jan 31, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Feb 1, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Feb 2, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Feb 3, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Feb 4, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Feb 5, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Feb 6, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Feb 7, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Feb 8, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Feb 9, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Feb 10, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Feb 11, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Feb 12, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Feb 13, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Feb 14, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Feb 15, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Feb 16, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Feb 17, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Feb 18, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Feb 19, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Feb 20, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Feb 21, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Feb 22, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Feb 23, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Feb 24, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Feb 25, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Feb 26, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Feb 27, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Feb 28, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Mar 1, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Mar 2, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Mar 3, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Mar 4, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Mar 5, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Mar 6, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Mar 7, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Mar 8, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Mar 9, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Mar 10, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Mar 11, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Mar 12, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Mar 13, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Mar 14, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Mar 15, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Mar 16, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Mar 17, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Mar 18, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Mar 19, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Mar 20, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Mar 21, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Mar 22, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Mar 23, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Mar 24, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Mar 25, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Mar 26, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Mar 27, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Mar 28, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Mar 29, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Mar 30, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Mar 31, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Apr 1, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Apr 2, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Apr 3, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Apr 4, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Apr 5, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Apr 6, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Apr 7, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Apr 8, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Apr 9, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Apr 10, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Apr 11, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Apr 12, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Apr 13, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Apr 14, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Apr 15, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Apr 16, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Apr 17, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Apr 18, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Apr 19, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Apr 20, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Apr 21, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Apr 22, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Apr 23, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Apr 24, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Apr 25, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Apr 26, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Apr 27, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Apr 28, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Apr 29, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Apr 30, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, May 1, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, May 2, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, May 3, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, May 4, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, May 5, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, May 6, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, May 7, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, May 8, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, May 9, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, May 10, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, May 11, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, May 12, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, May 13, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, May 14, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, May 15, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, May 16, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, May 17, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, May 18, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, May 19, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, May 20, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, May 21, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, May 22, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, May 23, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, May 24, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, May 25, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, May 26, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, May 27, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, May 28, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, May 29, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, May 30, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, May 31, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jun 1, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jun 2, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jun 3, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jun 4, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jun 5, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jun 6, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jun 7, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jun 8, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jun 9, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jun 10, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jun 11, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jun 12, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jun 13, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jun 14, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jun 15, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jun 16, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jun 17, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jun 18, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jun 19, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jun 20, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jun 21, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jun 22, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jun 23, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jun 24, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jun 25, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jun 26, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jun 27, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jun 28, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jun 29, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jun 30, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jul 1, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jul 2, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jul 3, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jul 4, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jul 5, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jul 6, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jul 7, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jul 8, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jul 9, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jul 10, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jul 11, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jul 12, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jul 13, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jul 14, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jul 15, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jul 16, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jul 17, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jul 18, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jul 19, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Mon, Jul 20, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Tue, Jul 21, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jul 22, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Thu, Jul 23, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Fri, Jul 24, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sat, Jul 25, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="0" data-tip="Sun, Jul 26, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Mon, Jul 27, 2026" data-tip-value="1 h 13 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Jul 28, 2026" data-tip-value="1 h 19 min"></div>
+<div class="cell" data-level="0" data-tip="Wed, Jul 29, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Thu, Jul 30, 2026" data-tip-value="1 h 29 min"></div>
+<div class="cell" data-level="2" data-tip="Fri, Jul 31, 2026" data-tip-value="51 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Aug 1, 2026" data-tip-value="1 h 11 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Aug 2, 2026" data-tip-value="1 h 17 min"></div>
+<div class="cell" data-level="0" data-tip="Mon, Aug 3, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Tue, Aug 4, 2026" data-tip-value="1 h 36 min"></div>
+<div class="cell" data-level="2" data-tip="Wed, Aug 5, 2026" data-tip-value="39 min"></div>
+<div class="cell" data-level="1" data-tip="Thu, Aug 6, 2026" data-tip-value="24 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Aug 7, 2026" data-tip-value="1 h 15 min"></div>
+<div class="cell" data-level="0" data-tip="Sat, Aug 8, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Sun, Aug 9, 2026" data-tip-value="1 h 34 min"></div>
+<div class="cell" data-level="0" data-tip="Mon, Aug 10, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Tue, Aug 11, 2026" data-tip-value="32 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Aug 12, 2026" data-tip-value="1 h 3 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Aug 13, 2026" data-tip-value="1 h 23 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Aug 14, 2026" data-tip-value="1 h 32 min"></div>
+<div class="cell" data-level="0" data-tip="Sat, Aug 15, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="1" data-tip="Sun, Aug 16, 2026" data-tip-value="29 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Aug 17, 2026" data-tip-value="1 h 11 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Aug 18, 2026" data-tip-value="1 h 31 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Aug 19, 2026" data-tip-value="1 h 20 min"></div>
+<div class="cell" data-level="0" data-tip="Thu, Aug 20, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="1" data-tip="Fri, Aug 21, 2026" data-tip-value="27 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Aug 22, 2026" data-tip-value="1 h 8 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Aug 23, 2026" data-tip-value="1 h 29 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Aug 24, 2026" data-tip-value="1 h 28 min"></div>
+<div class="cell" data-level="0" data-tip="Tue, Aug 25, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Wed, Aug 26, 2026" data-tip-value="1 h 30 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Aug 27, 2026" data-tip-value="1 h 6 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Aug 28, 2026" data-tip-value="1 h 26 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Aug 29, 2026" data-tip-value="1 h 26 min"></div>
+<div class="cell" data-level="0" data-tip="Sun, Aug 30, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Mon, Aug 31, 2026" data-tip-value="1 h 38 min"></div>
+<div class="cell" data-level="2" data-tip="Tue, Sep 1, 2026" data-tip-value="54 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Sep 2, 2026" data-tip-value="1 h 14 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Sep 3, 2026" data-tip-value="1 h 23 min"></div>
+<div class="cell" data-level="0" data-tip="Fri, Sep 4, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Sat, Sep 5, 2026" data-tip-value="1 h 36 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Sep 6, 2026" data-tip-value="1 h 2 min"></div>
+<div class="cell" data-level="2" data-tip="Mon, Sep 7, 2026" data-tip-value="47 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Sep 8, 2026" data-tip-value="1 h 11 min"></div>
+<div class="cell" data-level="0" data-tip="Wed, Sep 9, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Thu, Sep 10, 2026" data-tip-value="1 h 34 min"></div>
+<div class="cell" data-level="0" data-tip="Fri, Sep 11, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Sat, Sep 12, 2026" data-tip-value="45 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Sep 13, 2026" data-tip-value="1 h 19 min"></div>
+<div class="cell" data-level="0" data-tip="Mon, Sep 14, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Tue, Sep 15, 2026" data-tip-value="1 h 21 min"></div>
+<div class="cell" data-level="0" data-tip="Wed, Sep 16, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Thu, Sep 17, 2026" data-tip-value="43 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Sep 18, 2026" data-tip-value="1 h 17 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Sep 19, 2026" data-tip-value="1 h 37 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Sep 20, 2026" data-tip-value="1 h 29 min"></div>
+<div class="cell" data-level="0" data-tip="Mon, Sep 21, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Tue, Sep 22, 2026" data-tip-value="31 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Sep 23, 2026" data-tip-value="1 h 15 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Sep 24, 2026" data-tip-value="1 h 35 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Sep 25, 2026" data-tip-value="1 h 27 min"></div>
+<div class="cell" data-level="0" data-tip="Sat, Sep 26, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Sun, Sep 27, 2026" data-tip-value="1 h 53 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Sep 28, 2026" data-tip-value="1 h 3 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Sep 29, 2026" data-tip-value="1 h 23 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Sep 30, 2026" data-tip-value="1 h 25 min"></div>
+<div class="cell" data-level="0" data-tip="Thu, Oct 1, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Fri, Oct 2, 2026" data-tip-value="1 h 51 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Oct 3, 2026" data-tip-value="1 h 10 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Oct 4, 2026" data-tip-value="1 h 31 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Oct 5, 2026" data-tip-value="1 h 13 min"></div>
+<div class="cell" data-level="0" data-tip="Tue, Oct 6, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Wed, Oct 7, 2026" data-tip-value="1 h 49 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Oct 8, 2026" data-tip-value="1 h 8 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Oct 9, 2026" data-tip-value="1 h 28 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Oct 10, 2026" data-tip-value="1 h 21 min"></div>
+<div class="cell" data-level="0" data-tip="Sun, Oct 11, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Mon, Oct 12, 2026" data-tip-value="1 h 37 min"></div>
+<div class="cell" data-level="0" data-tip="Tue, Oct 13, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Wed, Oct 14, 2026" data-tip-value="51 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Oct 15, 2026" data-tip-value="1 h 18 min"></div>
+<div class="cell" data-level="0" data-tip="Fri, Oct 16, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Sat, Oct 17, 2026" data-tip-value="1 h 45 min"></div>
+<div class="cell" data-level="0" data-tip="Sun, Oct 18, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Mon, Oct 19, 2026" data-tip-value="39 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Oct 20, 2026" data-tip-value="1 h 16 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Oct 21, 2026" data-tip-value="1 h 36 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Oct 22, 2026" data-tip-value="1 h 43 min"></div>
+<div class="cell" data-level="0" data-tip="Fri, Oct 23, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Sat, Oct 24, 2026" data-tip-value="47 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Oct 25, 2026" data-tip-value="1 h 4 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Oct 26, 2026" data-tip-value="1 h 24 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Oct 27, 2026" data-tip-value="1 h 40 min"></div>
+<div class="cell" data-level="0" data-tip="Wed, Oct 28, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="4" data-tip="Thu, Oct 29, 2026" data-tip-value="2 h"></div>
+<div class="cell" data-level="3" data-tip="Fri, Oct 30, 2026" data-tip-value="1 h 12 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Oct 31, 2026" data-tip-value="1 h 32 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Nov 1, 2026" data-tip-value="1 h 28 min"></div>
+<div class="cell" data-level="0" data-tip="Mon, Nov 2, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Tue, Nov 3, 2026" data-tip-value="1 h 58 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Nov 4, 2026" data-tip-value="1 h 10 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Nov 5, 2026" data-tip-value="1 h 30 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Nov 6, 2026" data-tip-value="1 h 36 min"></div>
+<div class="cell" data-level="0" data-tip="Sat, Nov 7, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Sun, Nov 8, 2026" data-tip-value="1 h 45 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Nov 9, 2026" data-tip-value="1 h 8 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Nov 10, 2026" data-tip-value="1 h 28 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Nov 11, 2026" data-tip-value="1 h 34 min"></div>
+<div class="cell" data-level="0" data-tip="Thu, Nov 12, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Fri, Nov 13, 2026" data-tip-value="1 h 53 min"></div>
+<div class="cell" data-level="2" data-tip="Sat, Nov 14, 2026" data-tip-value="55 min"></div>
+<div class="cell" data-level="2" data-tip="Sun, Nov 15, 2026" data-tip-value="41 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Nov 16, 2026" data-tip-value="1 h 32 min"></div>
+<div class="cell" data-level="0" data-tip="Tue, Nov 17, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Wed, Nov 18, 2026" data-tip-value="1 h 51 min"></div>
+<div class="cell" data-level="0" data-tip="Thu, Nov 19, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Fri, Nov 20, 2026" data-tip-value="48 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Nov 21, 2026" data-tip-value="1 h 20 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Nov 22, 2026" data-tip-value="1 h 40 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Nov 23, 2026" data-tip-value="1 h 49 min"></div>
+<div class="cell" data-level="0" data-tip="Tue, Nov 24, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Wed, Nov 25, 2026" data-tip-value="46 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Nov 26, 2026" data-tip-value="1 h 27 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Nov 27, 2026" data-tip-value="1 h 48 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Nov 28, 2026" data-tip-value="1 h 37 min"></div>
+<div class="cell" data-level="0" data-tip="Sun, Nov 29, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="2" data-tip="Mon, Nov 30, 2026" data-tip-value="44 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Dec 1, 2026" data-tip-value="1 h 25 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Dec 2, 2026" data-tip-value="1 h 45 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Dec 3, 2026" data-tip-value="1 h 45 min"></div>
+<div class="cell" data-level="0" data-tip="Fri, Dec 4, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Sat, Dec 5, 2026" data-tip-value="1 h 47 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Dec 6, 2026" data-tip-value="1 h 23 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Dec 7, 2026" data-tip-value="1 h 43 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Dec 8, 2026" data-tip-value="1 h 42 min"></div>
+<div class="cell" data-level="0" data-tip="Wed, Dec 9, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Thu, Dec 10, 2026" data-tip-value="1 h 55 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Dec 11, 2026" data-tip-value="1 h 11 min"></div>
+<div class="cell" data-level="3" data-tip="Sat, Dec 12, 2026" data-tip-value="1 h 31 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Dec 13, 2026" data-tip-value="1 h 40 min"></div>
+<div class="cell" data-level="0" data-tip="Mon, Dec 14, 2026" data-tip-value="No time logged"></div>
+<div class="cell" data-level="3" data-tip="Tue, Dec 15, 2026" data-tip-value="1 h 53 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Dec 16, 2026" data-tip-value="1 h 19 min"></div>
+<div class="cell" data-level="3" data-tip="Thu, Dec 17, 2026" data-tip-value="1 h 4 min"></div>
+<div class="cell" data-level="3" data-tip="Fri, Dec 18, 2026" data-tip-value="1 h 28 min"></div>
+<div class="cell" data-level="2" data-tip="Sat, Dec 19, 2026" data-tip-value="50 min"></div>
+<div class="cell" data-level="3" data-tip="Sun, Dec 20, 2026" data-tip-value="1 h 50 min"></div>
+<div class="cell" data-level="3" data-tip="Mon, Dec 21, 2026" data-tip-value="1 h 17 min"></div>
+<div class="cell" data-level="3" data-tip="Tue, Dec 22, 2026" data-tip-value="1 h 2 min"></div>
+<div class="cell" data-level="3" data-tip="Wed, Dec 23, 2026" data-tip-value="1 h 36 min"></div>
+<div class="cell" data-level="0" data-tip="Thu, Dec 24, 2026" data-tip-value="No time logged"></div></div></div></div>
+<div class="year-key"><span><i class="cell" data-level="0"></i>None</span><span><i class="cell" data-level="1"></i>Under 30 min</span><span><i class="cell" data-level="2"></i>30 min+</span><span><i class="cell" data-level="3"></i>1 h+</span><span><i class="cell" data-level="4"></i>2 h+</span><span><i class="cell" data-level="5"></i>3 h+</span></div></div></section></div>
+<div class="choices to-left" id="choose-journal" popover="auto" role="dialog" aria-labelledby="choose-journal-title">
+<h2 id="choose-journal-title">Show</h2>
+<a class="whole" href="stats-all.html" aria-current=true>All journals <span>156 h 40 min</span></a>
+<h3>Journals</h3>
+<a class="part" href="stats-one.html">My journal <span>89 h 5 min</span></a>
+<a class="part" href="stats-one.html">Early music <span>49 h 7 min</span></a>
+<a class="part" href="stats-one.html">Piano lessons <span>18 h 28 min</span></a>
+<h3>Instruments</h3>
+<a class="part" href="stats-instrument.html">Viola <span>56 h 25 min</span></a>
+<a class="part" href="stats-instrument.html">Baroque violin <span>31 h 2 min</span></a>
+<a class="part" href="stats-instrument.html">Viola d’amore <span>18 h 5 min</span></a>
+<a class="part" href="stats-instrument.html">Piano <span>18 h 28 min</span></a>
+<a class="part" href="stats-instrument.html">No instrument <span>32 h 40 min</span></a></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+<script>document.querySelector('#choose-journal').showPopover({source:document.querySelector('[popovertarget=choose-journal]')})</script>
+</body>
+</html>

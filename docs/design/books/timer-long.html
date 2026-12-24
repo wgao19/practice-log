@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>The timer, long name</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html" aria-current="page">Practice</a>
+<a href="journal-all.html">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div>
+<div class="cover">
+<div class="cover-top">
+<p class="cover-date" aria-live="polite">Practicing</p>
+<button class="cancel" type="button" aria-label="Cancel session" title="Cancel session">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M4 4L20 20M20 4L4 20"></path></svg></button></div>
+<p class="recording"><span class="which"><b>Thursday evening amateur string quartet and chamber music</b> <i>Viola</i></span></p>
+<div class="clock" role="timer" aria-label="Practice time"><span class="digit">0</span><span class="colon">:</span><span class="digit">4</span><span class="digit">7</span><span class="colon">:</span><span class="digit">0</span><span class="digit">0</span></div>
+<div class="staff" aria-hidden="true">
+<svg width="350" height="72">
+<path class="staff-ahead" d="M1 10H349M1 19H349M1 28H349M1 37H349M1 46H349"></path>
+<path class="staff-played" d="M1 10H303.60869565217394M1 19H303.60869565217394M1 28H303.60869565217394M1 37H303.60869565217394M1 46H303.60869565217394"></path>
+<path class="staff-bar" d="M97.56601150183828 10V46"></path>
+<text x="97.56601150183828" y="66" text-anchor="middle">15 min</text>
+<path class="staff-bar" d="M194.13202300367655 10V46"></path>
+<text x="194.13202300367655" y="66" text-anchor="middle">30 min</text>
+<path class="staff-bar" d="M290.69803450551484 10V46"></path>
+<text x="290.69803450551484" y="66" text-anchor="middle">45 min</text>
+<path class="staff-bar" d="M1 10V46"></path>
+<path class="staff-now" d="M303.60869565217394 3V53"></path></svg></div>
+<div class="cover-buttons">
+<button class="button big quiet" type="button">Pause</button>
+<button class="button big" type="button" onclick="location='finish.html'">Finish</button></div></div>
+<div class="page">
+<label><span class="label-row">Notes<span class="hint" aria-live="polite"></span></span>
+<textarea rows="5" maxlength="20000" placeholder="Jot things down as you go. You can finish them at the end."></textarea></label>
+<p class="page-foot">
+<a class="link" href="add.html">Add a past session</a></p></div></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>

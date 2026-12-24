@@ -1,0 +1,117 @@
+/* What journals add to public/styles.css. Colors, spacing and fonts are all variables from there: no new ones. */
+
+/* The app's fonts, by a path that also works when these files are opened from disk. */
+@font-face { font-family: 'Sofia Sans Extra Condensed'; src: url(../../../public/fonts/sofia-sans-extra-condensed-latin-wght-normal.woff2) format('woff2'); font-weight: 1 1000; }
+@font-face { font-family: 'Sofia Sans'; src: url(../../../public/fonts/sofia-sans-latin-wght-normal.woff2) format('woff2'); font-weight: 1 1000; }
+
+/* The journal in use, and the instrument if there's a choice of them. One button for both. */
+.journal-pick {
+  display: inline-flex; align-items: center; gap: .625rem; max-width: 100%; min-height: var(--tap); padding: 0;
+  background: none; border: 0; color: inherit; font-size: 1.25rem; font-weight: 650; text-align: left; cursor: pointer;
+}
+.journal-pick .which, .journal-field .which { min-width: 0; }
+.journal-pick::after, .journal-field::after {
+  content: ''; flex: none; width: .5rem; height: .5rem; margin: -.25rem 2px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.which { display: flex; gap: .3em; }
+.which b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
+.which i { flex: none; font-style: normal; font-weight: 400; }
+.which i::before { content: '· '; }
+.cover .journal-pick { margin-bottom: calc(-1 * var(--space-4)); }
+h1 .journal-pick { font: inherit; }
+h1 .journal-pick b { white-space: normal; overflow-wrap: anywhere; line-height: 1; }
+
+/* The same choice in a form, as a field. */
+.journal-field {
+  display: flex; align-items: center; justify-content: space-between; gap: .625rem; width: 100%; min-height: var(--tap); margin-top: var(--space-2); padding: .625rem 1rem .625rem .875rem;
+  background: var(--paper); color: var(--ink); border: 1.5px solid var(--edge); border-radius: var(--radius-control); text-align: left; cursor: pointer;
+}
+
+/* The list that opens. A sheet from the bottom on phones, below its button on wider screens. */
+.choices {
+  width: 22rem; max-height: min(32rem, 70vh); margin: var(--space-2) 0; padding: var(--space-2); overflow-y: auto;
+  position-area: bottom span-right; position-try-fallbacks: flip-block;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-control); font-size: 1.0625rem; font-weight: 400;
+}
+.choices.to-left { position-area: bottom span-left; }
+.choices h2 { padding: var(--space-3) var(--space-3) var(--space-2); font-size: 1.625rem; }
+.choices h3 { padding: var(--space-3) var(--space-3) 0; font: 650 1.0625rem/1.5 var(--font-text); }
+.choices h3:not(:first-of-type), .choices .apart { margin-top: var(--space-2); border-top: 1px solid var(--rule); }
+.choices a {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap); padding: .5rem var(--space-3);
+  color: inherit; text-decoration: none; border-radius: var(--radius-tag); overflow-wrap: anywhere;
+}
+.choices a.whole { font-weight: 650; }
+.choices a.part { padding-left: var(--space-5); }
+.choices a span { color: var(--ink-soft); font-weight: 400; white-space: nowrap; }
+.choices a:hover { background: var(--paper-shade); }
+.choices a[aria-current] { background: var(--action); color: var(--on-action); }
+.choices a[aria-current] span { color: inherit; }
+.choices a.link { color: var(--link); text-decoration: underline; justify-content: flex-start; }
+@media (max-width: 40rem) {
+  .choices, .choices.to-left { position-area: none; position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 80svh; margin: 0; padding: var(--space-3) var(--space-2) calc(var(--space-4) + env(safe-area-inset-bottom)); border-width: 2px 0 0; border-radius: 0; }
+  .choices::backdrop { background: var(--ink); opacity: .35; }
+}
+@media (max-width: 40rem) and (prefers-color-scheme: dark) { .choices::backdrop { background: #000; opacity: .6; } }
+
+/* A journal, as an object: a notebook. Paper cover, graphite spine, its name on the front, and this month's pencil. */
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--space-5) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.shelf li { display: flex; flex-direction: column; }
+.notebook {
+  flex: 1; display: flex; flex-direction: column; min-height: 17rem; padding: var(--space-4) var(--space-4) var(--space-4) calc(var(--space-4) + 14px);
+  background: linear-gradient(90deg, var(--ink) 14px, var(--paper-shade) 0); color: var(--ink); text-decoration: none; border-radius: var(--radius-tag) var(--radius-control) var(--radius-control) var(--radius-tag);
+}
+.notebook:hover h2 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.notebook h2 { font-size: 2rem; line-height: 1; overflow-wrap: anywhere; }
+.notebook p { margin-top: var(--space-2); color: var(--ink-soft); }
+.notebook .month-time { margin-top: auto; padding-top: var(--space-4); }
+.notebook .month-time p { color: var(--ink); margin-top: var(--space-2); }
+.shelf .under { display: flex; justify-content: space-between; align-items: center; min-height: var(--tap); color: var(--ink-soft); }
+.shelf .under a { display: grid; align-items: center; min-height: var(--tap); }
+.new-journal { margin-top: var(--space-5); text-decoration: none; display: inline-grid; place-items: center; }
+@media (max-width: 40rem) {
+  .shelf { grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-3); }
+  .notebook { min-height: 14rem; padding: var(--space-3) var(--space-3) var(--space-3) calc(var(--space-3) + 10px); background: linear-gradient(90deg, var(--ink) 10px, var(--paper-shade) 0); }
+  .notebook h2 { font-size: 1.625rem; }
+  .shelf .under { font-size: .9375rem; }
+}
+
+/* Choosing instruments: tick boxes that look like the session types. */
+.instruments { margin: 0; padding: 0; border: 0; min-width: 0; }
+.instruments legend { padding: 0; font-weight: 650; }
+.instruments h3 { margin: var(--space-4) 0 var(--space-2); font: 400 .9375rem/1.4 var(--font-text); color: var(--ink-soft); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chips label { position: relative; display: grid; place-items: center; min-height: var(--tap); padding: 0 1rem; border: 1.5px solid var(--edge); border-radius: var(--radius-control); font-weight: 400; cursor: pointer; overflow-wrap: anywhere; }
+.chips label:hover { background: var(--paper-shade); }
+.chips label:has(:checked) { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 650; }
+.chips label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; }
+.chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.other-row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.other-row input:not([type=checkbox]) { flex: 1; min-width: 0; margin: 0; }
+.older { align-items: flex-start; padding: var(--space-3) 0; }
+.older input { flex: none; margin: .125rem 0 0; }
+.danger-zone { margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--rule); display: grid; gap: var(--space-3); justify-items: start; }
+.danger-zone .field { width: 100%; }
+
+/* On an entry: where it belongs, when that isn't already plain. */
+.entry-journal { font-weight: 650; margin-bottom: var(--space-1); }
+.entry-journal i { font-style: normal; font-weight: 400; color: var(--ink-soft); }
+.entry-journal i::before { content: '· '; }
+.account-menu a { display: grid; align-items: center; min-height: var(--tap); padding: 0 var(--space-3); color: inherit; text-decoration: none; border-radius: var(--radius-tag); }
+.account-menu a:hover { background: var(--paper-shade); }
+
+/* The timer: what's being recorded, above the clock. The instrument stays when the name is cut short. */
+.recording { max-width: 100%; margin-bottom: calc(-1 * var(--space-3)); font-size: 1.25rem; font-weight: 650; }
+
+.intro { max-width: var(--measure); margin-bottom: var(--space-5); }
+.actions a.link, .danger-zone .link { display: grid; align-items: center; min-height: var(--tap); }
+.ways-on { flex-wrap: wrap; }
+.ways-on > * { flex: none; }
+.moved { margin-bottom: var(--space-4); }
+.import-to { max-width: 24rem; margin: var(--space-5) 0 0; }
+
+/* Adding existing sessions: where from, as which instrument, then the list. */
+.existing-from { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4); }
+.existing-from > * { min-width: 0; }
+.existing-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); margin-top: var(--space-4); }
+.existing-head .link { min-height: var(--tap); }

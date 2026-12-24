@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Finishing</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html" aria-current="page">Practice</a>
+<a href="journal-all.html">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div>
+<div class="cover">
+<p class="cover-date">9:24 AM – 10:11 AM</p>
+<h1>47 min on the clock</h1>
+<div class="staff" aria-hidden="true">
+<svg width="350" height="72">
+<path class="staff-ahead" d="M1 10H349M1 19H349M1 28H349M1 37H349M1 46H349"></path>
+<path class="staff-played" d="M1 10H349M1 19H349M1 28H349M1 37H349M1 46H349"></path>
+<path class="staff-bar" d="M112.04796016739452 10V46"></path>
+<text x="112.04796016739452" y="66" text-anchor="middle">15 min</text>
+<path class="staff-bar" d="M223.09592033478904 10V46"></path>
+<text x="223.09592033478904" y="66" text-anchor="middle">30 min</text>
+<path class="staff-bar" d="M334.14388050218355 10V46"></path>
+<path class="staff-bar" d="M1 10V46"></path>
+<path class="staff-end" d="M347 10V46"></path></svg></div></div>
+<div class="page">
+<form class="entry-form">
+<div class="field"><span class="field-label" id="journal-label">Journal</span>
+<button class="journal-field" type="button" popovertarget="choose-journal" aria-haspopup="dialog" aria-labelledby="journal-label journal-value"><span class="which" id="journal-value"><b>Early music</b> <i>Baroque violin</i></span></button></div>
+<fieldset class="types">
+<legend>Session type</legend>
+<div class="segments">
+<label>
+<input type="radio" name="type-140" value="practice" checked="">Practice</label>
+<label>
+<input type="radio" name="type-140" value="lesson">Lesson</label>
+<label>
+<input type="radio" name="type-140" value="rehearsal">Rehearsal</label>
+<label>
+<input type="radio" name="type-140" value="performance">Performance</label></div></fieldset>
+<div class="field">
+<label for="break-140">Break time to deduct, in minutes</label>
+<div class="break-row">
+<input type="number" inputmode="numeric" min="0" max="47" step="1" value="0" aria-describedby="break-error-140" id="break-140">
+<button class="button small" type="button">+5</button>
+<button class="button small" type="button">+10</button>
+<button class="button small" type="button">+15</button></div>
+<p class="field-error" id="break-error-140" aria-live="polite"></p></div>
+<p class="practice-total" aria-live="polite" hidden=""><span>Practice time: </span><strong>47 min</strong></p>
+<label>Notes<textarea rows="7" maxlength="20000" placeholder="What you worked on, what improved, what to pick up next time"></textarea></label>
+<div class="actions">
+<button class="button">Save to journal</button>
+<button class="link" type="button">Delete session</button></div></form></div></div>
+<div class="choices" id="choose-journal" popover="auto" role="dialog" aria-labelledby="choose-journal-title">
+<h2 id="choose-journal-title">Journal</h2>
+<a class="whole" href="finish.html">My journal <span>Viola</span></a>
+<h3>Early music</h3>
+<a class="part" href="finish.html" aria-current=true>Baroque violin</a>
+<a class="part" href="finish.html">Viola d’amore</a>
+<a class="part" href="finish.html">Harpsichord</a>
+<a class="part" href="finish.html">No instrument</a>
+<a class="whole" href="finish.html">Piano lessons <span>Piano</span></a></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>One journal</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html">Practice</a>
+<a href="journal-all.html" aria-current="page">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div class="page wide journal">
+<div class="section-head">
+<h1>
+<button class="journal-pick" type="button" popovertarget="choose-journal" aria-haspopup="dialog" aria-label="Read: Early music"><span class="which"><b>Early music</b></span></button></h1>
+<button class="button quiet" type="button" aria-expanded="false">Search</button></div>
+<div class="filters" hidden="">
+<input type="search" placeholder="Search notes" aria-label="Search notes">
+<select aria-label="Show">
+<option value="any">All sessions</option>
+<option value="notes">With notes</option>
+<option value="practice">Practice</option>
+<option value="lesson">Lesson</option>
+<option value="rehearsal">Rehearsal</option>
+<option value="performance">Performance</option></select></div>
+<div>
+<div>
+<div class="month-head">
+<h2>
+<button class="month-title" type="button" aria-label="December 2026, choose a month" aria-expanded="false">December 2026</button></h2>
+<div class="month-turns">
+<button class="calendar-turn is-back" type="button" aria-label="Previous month"></button>
+<button class="calendar-turn is-on" type="button" aria-label="Next month" disabled=""></button></div>
+<p class="month-total" role="status">9 h 23 min in 7 sessions</p></div>
+<div class="month-body">
+<div class="month-calendar">
+<table>
+<thead>
+<tr><th scope="col" abbr="Monday">Mon</th><th scope="col" abbr="Tuesday">Tue</th><th scope="col" abbr="Wednesday">Wed</th><th scope="col" abbr="Thursday">Thu</th><th scope="col" abbr="Friday">Fri</th><th scope="col" abbr="Saturday">Sat</th><th scope="col" abbr="Sunday">Sun</th></tr></thead>
+<tbody>
+<tr><td></td><td>
+<button class="month-day" type="button" aria-label="Tuesday, December 1, 1 h 25 min">1<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 70.8333%;"></span></div></div></button></td><td><span class="month-day">2</span></td><td><span class="month-day">3</span></td><td><span class="month-day">4</span></td><td><span class="month-day">5</span></td><td>
+<button class="month-day" type="button" aria-label="Sunday, December 6, 1 h 23 min">6<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 69.1667%;"></span></div></div></button></td></tr>
+<tr><td>
+<button class="month-day" type="button" aria-label="Monday, December 7, 1 h 8 min">7<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 56.6667%;"></span></div></div></button></td><td><span class="month-day">8</span></td><td><span class="month-day">9</span></td><td><span class="month-day">10</span></td><td>
+<button class="month-day" type="button" aria-label="Friday, December 11, 1 h 11 min">11<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 59.1667%;"></span></div></div></button></td><td><span class="month-day">12</span></td><td>
+<button class="month-day" type="button" aria-label="Sunday, December 13, 1 h 40 min">13<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 83.3333%;"></span></div></div></button></td></tr>
+<tr><td><span class="month-day">14</span></td><td><span class="month-day">15</span></td><td>
+<button class="month-day" type="button" aria-label="Wednesday, December 16, 1 h 19 min">16<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 65.8333%;"></span></div></div></button></td><td><span class="month-day">17</span></td><td><span class="month-day">18</span></td><td><span class="month-day">19</span></td><td><span class="month-day">20</span></td></tr>
+<tr><td>
+<button class="month-day" type="button" aria-label="Monday, December 21, 1 h 17 min">21<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 64.1667%;"></span></div></div></button></td><td><span class="month-day">22</span></td><td><span class="month-day">23</span></td><td><span class="month-day" aria-current="date">24</span></td><td><span class="month-day">25</span></td><td><span class="month-day">26</span></td><td><span class="month-day">27</span></td></tr>
+<tr><td><span class="month-day">28</span></td><td><span class="month-day">29</span></td><td><span class="month-day">30</span></td><td><span class="month-day">31</span></td><td></td><td></td><td></td></tr></tbody></table></div>
+<div class="month-days">
+<div class="day" id="day-2026-12-21" tabindex="-1">
+<h3 class="day-date"><span class="day-number">21</span><span>Monday</span></h3>
+<div class="day-entries">
+<article class="entry" id="entry-137" tabindex="-1">
+<p class="entry-journal">Baroque violin</p>
+<p class="entry-meta"><strong>1 h 17 min</strong><span>11:00 AM – 12:17 PM</span></p>
+<div class="entry-line">
+<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 64.1667%;"></span></div></div>
+<button class="link" type="button" aria-label="Edit 11:00 AM – 12:17 PM">Edit</button></div></article></div></div>
+<div class="day" id="day-2026-12-16" tabindex="-1">
+<h3 class="day-date"><span class="day-number">16</span><span>Wednesday</span></h3>
+<div class="day-entries">
+<article class="entry" id="entry-132" tabindex="-1">
+<p class="entry-journal">Baroque violin</p>
+<p class="entry-meta"><strong>1 h 19 min</strong><span>11:00 AM – 12:19 PM</span></p>
+<div class="entry-line">
+<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 65.8333%;"></span></div></div>
+<button class="link" type="button" aria-label="Edit 11:00 AM – 12:19 PM">Edit</button></div>
+<p class="entry-notes">Tired today, so long tones and sight-reading only.</p></article></div></div>
+<div class="day" id="day-2026-12-13" tabindex="-1">
+<h3 class="day-date"><span class="day-number">13</span><span>Sunday</span></h3>
+<div class="day-entries">
+<article class="entry" id="entry-130" tabindex="-1">
+<p class="entry-journal">Viola d’amore</p>
+<p class="entry-meta"><span class="entry-type">Rehearsal</span><strong>1 h 40 min</strong><span>11:00 AM – 12:40 PM</span></p>
+<div class="entry-line">
+<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 83.3333%;"></span></div></div>
+<button class="link" type="button" aria-label="Edit 11:00 AM – 12:40 PM">Edit</button></div>
+<p class="entry-notes">Orchestra parts. Dvořák 8, first movement at 92.
+
+Next time: bow distribution in the long phrase, and count the rests out loud.</p></article></div></div>
+<div class="day" id="day-2026-12-11" tabindex="-1">
+<h3 class="day-date"><span class="day-number">11</span><span>Friday</span></h3>
+<div class="day-entries">
+<article class="entry" id="entry-127" tabindex="-1">
+<p class="entry-journal">Baroque violin</p>
+<p class="entry-meta"><strong>1 h 11 min</strong><span>11:00 AM – 12:21 PM</span><span class="entry-off">10 min of breaks</span></p>
+<div class="entry-line">
+<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-off" style="flex-basis: 8.33333%;"></span><span class="pencil-on" style="flex-basis: 59.1667%;"></span></div></div>
+<button class="link" type="button" aria-label="Edit 11:00 AM – 12:21 PM">Edit</button></div>
+<p class="entry-notes">Three-octave scales in G and C minor, slow bows. Shifts are cleaner when the thumb moves first.</p></article></div></div>
+<div class="day" id="day-2026-12-07" tabindex="-1">
+<h3 class="day-date"><span class="day-number">7</span><span>Monday</span></h3>
+<div class="day-entries">
+<article class="entry" id="entry-123" tabindex="-1">
+<p class="entry-journal">Viola d’amore</p>
+<p class="entry-meta"><strong>1 h 8 min</strong><span>11:01 AM – 12:09 PM</span></p>
+<div class="entry-line">
+<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 56.6667%;"></span></div></div>
+<button class="link" type="button" aria-label="Edit 11:01 AM – 12:09 PM">Edit</button></div>
+<p class="entry-notes">Tired today, so long tones and sight-reading only.</p></article></div></div>
+<div class="day" id="day-2026-12-06" tabindex="-1">
+<h3 class="day-date"><span class="day-number">6</span><span>Sunday</span></h3>
+<div class="day-entries">
+<article class="entry" id="entry-122" tabindex="-1">
+<p class="entry-journal">Baroque violin</p>
+<p class="entry-meta"><strong>1 h 23 min</strong><span>11:00 AM – 12:23 PM</span></p>
+<div class="entry-line">
+<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 69.1667%;"></span></div></div>
+<button class="link" type="button" aria-label="Edit 11:00 AM – 12:23 PM">Edit</button></div></article></div></div>
+<div class="day" id="day-2026-12-01" tabindex="-1">
+<h3 class="day-date"><span class="day-number">1</span><span>Tuesday</span></h3>
+<div class="day-entries">
+<article class="entry" id="entry-117" tabindex="-1">
+<p class="entry-journal">Baroque violin</p>
+<p class="entry-meta"><span class="entry-type">Performance</span><strong>1 h 25 min</strong><span>11:00 AM – 12:25 PM</span></p>
+<div class="entry-line">
+<div class="pencil" aria-hidden="true">
+<div class="pencil-body"><span class="pencil-on" style="flex-basis: 70.8333%;"></span></div></div>
+<button class="link" type="button" aria-label="Edit 11:00 AM – 12:25 PM">Edit</button></div>
+<p class="entry-notes">Ran the whole programme without stopping. Intonation held up; the last page rushes.</p></article></div></div>
+<button class="button quiet month-earlier" type="button">Go to November 2026</button></div></div></div></div></div>
+<div class="choices" id="choose-journal" popover="auto" role="dialog" aria-labelledby="choose-journal-title">
+<h2 id="choose-journal-title">Read</h2>
+<a class="whole" href="journal-all.html">All journals <span>30 h 6 min</span></a>
+<a class="whole" href="journal-one.html">My journal <span>19 h 18 min</span></a>
+<a class="whole" href="journal-one.html" aria-current=true>Early music <span>9 h 23 min</span></a>
+<a class="whole" href="journal-one.html">Piano lessons <span>1 h 25 min</span></a>
+<a class="link apart" href="journals.html">Edit journals</a></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>
