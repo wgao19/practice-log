@@ -73,6 +73,9 @@ Clock digits have a fixed width, so the time doesn't jitter.
 - Lines and space separate things, not cards or shadows. The bar chart's yellow
   panel is the exception.
 - Use the `--space-*` and `--radius-*` steps instead of new values.
+- **Canceling a session** is a cross at the top right of the timer, away from Pause
+  and Finish so it isn't hit by accident. Under a minute with no notes, it goes at
+  once. After that the app asks first.
 - **On phones** (up to 40rem wide) the navigation is a bar at the bottom, and
   the timer's buttons sit low, within reach of a thumb.
 - The session types are one row in a shared frame. Where four words don't fit in
