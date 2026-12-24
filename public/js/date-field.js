@@ -46,6 +46,10 @@ export function dateField(label, { max, ...props }) {
       calendar.scrollIntoView({ block: 'nearest' });
       focusCursor();
     },
+    // Tabbing on to the next field closes it, so it doesn't cover what has the focus.
+    onfocusout: ({ relatedTarget: to }) => {
+      if (to && to !== button && !calendar.contains(to)) calendar.hidePopover();
+    },
   }, h('div', { class: 'calendar-head' }, back, title, on), body);
 
   const clamp = (day) => (day > max ? max : day < FIRST ? FIRST : day);
