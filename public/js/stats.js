@@ -13,6 +13,23 @@ export function addMonths(day, n) {
   return toDay(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + n, 1));
 }
 
+/** The same day of the month `n` months on, or that month's last day if it's shorter. */
+export function sameDayIn(day, n) {
+  const last = addDays(addMonths(day, n + 1), -1);
+  const same = last.slice(0, 8) + day.slice(8);
+  return same < last ? same : last;
+}
+
+/** The days of a month in rows from Monday to Sunday, with null outside it. Always six rows, so every month is as tall. */
+export function monthWeeks(day) {
+  const first = addMonths(day, 0);
+  const start = weekStart(first);
+  return Array.from({ length: 6 }, (_, week) => Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(start, week * 7 + i);
+    return d.slice(0, 7) === first.slice(0, 7) ? d : null;
+  }));
+}
+
 export function localDay(ms) {
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, '0');

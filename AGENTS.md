@@ -43,6 +43,8 @@ and desktop, in light and dark.
   suggests their types. Pure; tested in Node. The file must never leave the
   browser: only the sessions someone chooses are sent.
 - `public/js/types.js`: the session types, their wording and the picker.
+- `public/js/date-field.js`, `file-field.js`: the calendar for picking a date, and
+  the field for choosing a file.
 - `public/js/charts.js`, `staff.js`: the charts and pencils, and the timer's
   music staff.
 - `public/icon.svg`: the app icon. `public/icons/` has PNG copies of it for phones'

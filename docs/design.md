@@ -82,6 +82,11 @@ Clock digits have a fixed width, so the time doesn't jitter.
 - The browser's own bar takes the header's color, so it's yellow or pink with the
   timer. Not every phone browser shows it.
 
+- **Dates** are picked from the app's own calendar (`date-field.js`), and files with
+  its own field (`file-field.js`), because the browser's can't be given our colors.
+  The picked day is graphite, today is outlined, and days that can't be picked are
+  faint. Weeks start on Monday, as in Stats. The calendar lies over the page, so it
+  has a graphite outline instead of a shadow.
 - **Long lists of choices** (importing from a calendar) are rows with a tick box,
   divided by lines. The button that saves them stays at the bottom of the screen
   and says how many it will add. Notes about a row are words under it.
