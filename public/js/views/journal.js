@@ -22,6 +22,7 @@ export function journalView(app, at) {
 
   let month = (finished().find((s) => `entry-${s.id}` === at) ?? finished()[0]).day.slice(0, 7);
   let byYear = false; // choosing a month instead of a day
+  let drawn = {};     // what the list shows: the month, and every session when it was drawn
   const body = h('div');
 
   const search = h('input', { type: 'search', placeholder: 'Search notes', 'aria-label': 'Search notes', oninput: draw });
@@ -50,6 +51,15 @@ export function journalView(app, at) {
   const total = h('p', { class: 'month-total', role: 'status' });
   const calendar = h('div', { class: 'month-calendar' });
   const list = h('div', { class: 'month-days' });
+  const earlier = h('button', {
+    class: 'button quiet month-earlier', type: 'button',
+    onclick: () => {
+      month = next(-1);
+      draw();
+      title.focus({ preventScroll: true });
+      browse.scrollIntoView();
+    },
+  });
   const browse = h('div', {},
     h('div', { class: 'month-head' }, h('h2', {}, title), h('div', { class: 'month-turns' }, back, on), total),
     h('div', { class: 'month-body' }, calendar, list));
@@ -67,10 +77,18 @@ export function journalView(app, at) {
       body.replaceChildren(empty());
     } else if (filters.hidden) {
       drawMonth();
-      body.replaceChildren(browse);
+      // Putting it back when it's already there would lose the focus.
+      if (browse.parentNode !== body) body.replaceChildren(browse);
     } else {
       body.replaceChildren(...found());
     }
+  }
+
+  /** After an entry is saved or deleted: its form is gone, so the focus needs somewhere to go. */
+  function changed(id) {
+    draw();
+    const el = document.getElementById(`entry-${id}`) ?? (filters.hidden ? title : toggle);
+    el.focus({ preventScroll: true });
   }
 
   function drawMonth() {
@@ -88,16 +106,17 @@ export function journalView(app, at) {
       if (had && button.disabled) title.focus();
     }
     calendar.replaceChildren(byYear ? yearOf(inMonth) : daysOf(month));
-    const earlier = !byYear && next(-1);
-    list.replaceChildren(...days(inMonth(month)), ...(earlier ? [h('button', {
-      class: 'button quiet month-earlier', type: 'button',
-      onclick: () => {
-        month = earlier;
-        draw();
-        title.focus({ preventScroll: true });
-        browse.scrollIntoView();
-      },
-    }, `Go to ${monthName(earlier)}`)] : []));
+    drawList(inMonth(month));
+    earlier.hidden = byYear || !next(-1);
+    if (!earlier.hidden) earlier.textContent = `Go to ${monthName(next(-1))}`;
+  }
+
+  /** The month's entries. Left alone when nothing in them changed, so one being edited stays open. */
+  function drawList(sessions) {
+    const all = finished();
+    if (drawn.month === month && drawn.all.length === all.length && all.every((s, i) => s === drawn.all[i])) return;
+    drawn = { month, all };
+    list.replaceChildren(...days(sessions), earlier);
   }
 
   /** The month as a calendar, with a pencil as long as each day's time. */
@@ -160,7 +179,7 @@ export function journalView(app, at) {
         h('h3', { class: 'day-date' },
           h('span', { class: 'day-number' }, String(Number(date.slice(8)))),
           h('span', {}, formatDay(date, { weekday: 'long' }))),
-        h('div', { class: 'day-entries' }, entries.map((s) => entry(app, s, full, draw)))));
+        h('div', { class: 'day-entries' }, entries.map((s) => entry(app, s, full, changed)))));
   }
 
   draw();
@@ -196,13 +215,13 @@ function entry(app, session, full, redraw) {
       class: 'link', type: 'button',
       onclick: () => {
         if (!confirm('Delete this entry? Its time and notes can’t be recovered.')) return;
-        app.run(removeButton, async () => { await remove(session.id); redraw(); });
+        app.run(removeButton, async () => { await remove(session.id); redraw(session.id); });
       },
     }, 'Delete entry');
     const form = entryForm(app, session, {
       saveLabel: 'Save changes',
       actions: [h('button', { class: 'link', type: 'button', onclick: () => { read(); el.querySelector('.link').focus(); } }, 'Cancel'), removeButton],
-      onSaved: redraw,
+      onSaved: () => redraw(session.id),
     });
     el.replaceChildren(form);
     form.querySelector('textarea').focus();

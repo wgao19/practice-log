@@ -35,7 +35,8 @@ It means practice time, and appears in these places:
   at least two hours and at most four, so that one very long session doesn't
   shrink the rest. A session over four hours fills the width, and a slanted cut
   near the point shows that it's longer than it's drawn. In the month's calendar,
-  each day played has a small pencil as long as that day's time.
+  each day played has a small pencil as long as that day's time, on a scale of its
+  own for whole days.
 - **Stats**: this week, above a plain bar for the same point last week.
 - **Login and the app icon**: as the app's mark. Phones' home screens need PNGs,
   so `public/icons/` has copies of `icon.svg`. Change them together. The Apple
