@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { importPast, loadSessions, parts, pause, remove, running, store } from '../public/js/store.js';
+import { addBook, importPast, loadSessions, parts, pause, remove, removeBook, running, store, updateBook } from '../public/js/store.js';
 
 const session = { id: 7, startedAt: 1, endedAt: null, notes: '', pauses: [] };
 const reply = (status, data) => ({ status, ok: status < 400, json: async () => data });
@@ -49,4 +49,24 @@ test('an import that fails partway says how much went in, and keeps it', async (
   store.sessions = [];
   await assert.rejects(importPast(list), { status: 0, added: 500, message: /^Added 500 of 700 sessions\. Can’t reach/ });
   assert.equal(store.sessions.length, 500);
+});
+
+test('journals change here only once the server has changed them', async (t) => {
+  const first = { id: 1, name: 'My journal', instruments: [] };
+  const added = { id: 2, name: 'Early music', instruments: ['Harpsichord'] };
+  let answer = reply(200, { sessions: [], books: [first] });
+  t.mock.method(globalThis, 'fetch', async () => answer);
+  await loadSessions();
+  answer = reply(201, { book: added });
+  await addBook(added);
+  assert.deepEqual(store.books, [first, added]);
+  answer = reply(200, { book: { ...first, name: 'Viola' } });
+  await updateBook(1, { name: 'Viola' });
+  assert.deepEqual(store.books.map((b) => b.name), ['Viola', 'Early music']);
+  answer = reply(409, { error: 'No.' });
+  for (const failing of [addBook(added), updateBook(2, { name: 'x' }), removeBook(2)]) await assert.rejects(failing, { status: 409 });
+  assert.deepEqual(store.books.map((b) => b.name), ['Viola', 'Early music']);
+  answer = reply(204);
+  await removeBook(1);
+  assert.deepEqual(store.books, [added]);
 });

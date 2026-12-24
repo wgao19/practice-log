@@ -1,0 +1,175 @@
+import { h } from '../dom.js';
+import { plural } from '../format.js';
+import { FAMILIES, OFFERED, findInstrument, tidyName } from '../instruments.js';
+import { addBook, removeBook, store, updateBook } from '../store.js';
+
+/**
+ * What the form starts with. `id` is null for a new journal. `ticked` is in the order
+ * chosen, and `typed` has every instrument that isn't offered, ticked or not.
+ */
+function newDraft({ id, name, instruments }) {
+  const ticked = instruments.map((i) => findInstrument(OFFERED, i) ?? i);
+  return {
+    handle: store.handle, id, name, other: '', ticked, typed: ticked.filter((i) => !OFFERED.includes(i)),
+    saved: { name, instruments: ticked },
+  };
+}
+
+/** What differs from the saved journal, as the fields to send. */
+function changes({ name, ticked, saved }) {
+  const same = ticked.length === saved.instruments.length && ticked.every((i) => saved.instruments.includes(i));
+  return { ...(tidyName(name) !== saved.name && { name: tidyName(name) }), ...(!same && { instruments: ticked }) };
+}
+
+export const newBookView = (app) => formView(app, { id: null, name: '', instruments: [] });
+
+export function editBookView(app) {
+  const id = location.hash.split('/')[2];
+  const book = store.books.find((b) => String(b.id) === id);
+  if (book) return formView(app, book);
+  return {
+    el: h('div', { class: 'page' },
+      h('h1', {}, 'Edit journal'),
+      h('p', { class: 'empty' }, 'This journal no longer exists. ', h('a', { href: '#/journals' }, 'See your journals'), '.')),
+  };
+}
+
+function formView(app, book) {
+  if (store.book?.id !== book.id) store.book = newDraft(book);
+  const draft = store.book;
+  return {
+    el: h('div', { class: 'page' },
+      h('h1', { id: 'book-title' }, book.id === null ? 'New journal' : 'Edit journal'),
+      bookForm(app, draft),
+      book.id !== null && deleting(app, book)),
+    leave() {
+      // Keep what's typed, but not an untouched form: the journal may change elsewhere.
+      if (store.book === draft && !draft.other && !Object.keys(changes(draft)).length) store.book = null;
+    },
+  };
+}
+
+function bookForm(app, draft) {
+  const error = h('p', { class: 'field-error', id: 'name-error', 'aria-live': 'polite' });
+  const name = h('input', {
+    id: 'name', maxlength: 60, autocomplete: 'off', value: draft.name,
+    oninput: () => { draft.name = name.value; if (error.textContent) checkName(); },
+  });
+  const typed = h('div', { class: 'chips' });
+  const status = h('p', { class: 'hint', role: 'status' });
+  const other = h('input', {
+    'aria-label': 'Another instrument', placeholder: 'Type an instrument', maxlength: 40, autocomplete: 'off', enterkeyhint: 'done', value: draft.other,
+    oninput: () => { draft.other = other.value; },
+    onkeydown: (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault(); // it adds the instrument, and doesn't save the form
+      addOther();
+    },
+  });
+  const button = h('button', { class: 'button' }, draft.id === null ? 'Create journal' : 'Save changes');
+  const boxes = new Map();
+
+  function chip(instrument) {
+    const box = h('input', {
+      type: 'checkbox', name: 'instrument', value: instrument, checked: draft.ticked.includes(instrument),
+      onchange: () => {
+        draft.ticked = draft.ticked.filter((i) => i !== instrument);
+        if (box.checked) draft.ticked.push(instrument);
+      },
+    });
+    boxes.set(instrument, box);
+    return h('label', {}, box, instrument);
+  }
+
+  /** Ticks what's typed under "Other", adding it first if it isn't there yet. */
+  function addOther() {
+    const wanted = tidyName(other.value);
+    other.value = draft.other = '';
+    if (!wanted) return;
+    const known = findInstrument([...OFFERED, ...draft.typed], wanted);
+    if (!known) {
+      draft.typed.push(wanted);
+      typed.append(chip(wanted));
+    }
+    const instrument = known ?? wanted;
+    if (!draft.ticked.includes(instrument)) draft.ticked.push(instrument);
+    boxes.get(instrument).checked = true;
+    status.textContent = known ? `${known} was already in the list. It’s ticked now.` : `Added ${wanted}.`;
+  }
+
+  function checkName() {
+    const missing = !tidyName(name.value);
+    const message = missing ? 'Give the journal a name.' : '';
+    if (error.textContent !== message) error.textContent = message;
+    name.setAttribute('aria-invalid', String(missing));
+    if (missing) name.setAttribute('aria-describedby', error.id);
+    else name.removeAttribute('aria-describedby');
+    return !missing;
+  }
+
+  async function save() {
+    const fields = changes(draft);
+    let { id } = draft;
+    if (id === null) ({ id } = await addBook({ instruments: [], ...fields }));
+    else if (Object.keys(fields).length) await updateBook(id, fields);
+    if (store.book === draft) store.book = null;
+    // They may have moved on while it was saving.
+    if (/^#\/(journals|new-journal|edit-journal\/.*)$/.test(location.hash)) app.go('journals', `journal-${id}`);
+  }
+
+  typed.append(...draft.typed.map(chip));
+  return h('form', {
+    class: 'entry-form book-form', novalidate: true, 'aria-labelledby': 'book-title',
+    onsubmit: (e) => {
+      e.preventDefault();
+      addOther();
+      if (checkName()) app.run(button, save);
+      else name.focus();
+    },
+  },
+  h('div', { class: 'field' }, h('label', { for: name.id }, 'Name'), name, error),
+  h('fieldset', { class: 'instruments' },
+    h('legend', {}, 'Instruments'),
+    h('p', { class: 'hint' }, 'Choose one, several or none. With several, you say which one you’re playing each time.'),
+    Object.entries(FAMILIES).map(([family, names]) => [h('h3', {}, family), h('div', { class: 'chips' }, names.map(chip))]).flat(),
+    h('h3', {}, 'Other'),
+    typed,
+    h('div', { class: 'other-row' }, other,
+      h('button', { class: 'button quiet', type: 'button', onclick: () => { addOther(); other.focus(); } }, 'Add')),
+    status),
+  h('div', { class: 'actions' }, button,
+    h('a', { class: 'link', href: '#/journals', onclick: () => { store.book = null; } }, 'Cancel')));
+}
+
+/** The end of the form: a way to delete the journal, or why it can't be. */
+function deleting(app, { id, name }) {
+  const zone = h('div', { class: 'danger-zone' });
+  const count = store.sessions.filter((s) => s.bookId === id).length;
+  if (store.books.length === 1) zone.append(h('p', { class: 'hint' }, 'This is your only journal, so it can’t be deleted.'));
+  else if (count) zone.append(h('p', { class: 'hint' }, `This journal has ${plural(count, 'session')}, so it can’t be deleted.`));
+  else offer();
+
+  function offer() {
+    const ask = h('button', { class: 'link', type: 'button', onclick: question }, 'Delete journal');
+    zone.replaceChildren(ask);
+    return ask;
+  }
+
+  function question() {
+    const keep = h('button', { class: 'link', type: 'button', onclick: () => offer().focus() }, 'Keep it');
+    const button = h('button', {
+      class: 'button', type: 'button',
+      onclick: () => app.run(button, async () => {
+        await removeBook(id);
+        if (store.book?.id === id) store.book = null;
+        if (location.hash === `#/edit-journal/${id}`) app.go('journals');
+      }),
+    }, 'Delete journal');
+    zone.replaceChildren(h('div', { role: 'group', 'aria-labelledby': 'delete-question' },
+      h('p', { id: 'delete-question' }, `Delete “${name}”? It’s empty.`),
+      h('div', { class: 'actions' }, button, keep)));
+    keep.focus();
+  }
+
+  return zone;
+}

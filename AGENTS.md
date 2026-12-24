@@ -27,7 +27,7 @@ and desktop, in light and dark.
 - `server/google-token.js`: checks Google ID tokens.
 - `server/sessions.js`: practice sessions, types, pauses, break time
   and notes.
-- `server/books.js`: journal books and their instruments, and which book a
+- `server/books.js`: journals ("books" in code) and their instruments, and which book a
   session goes in.
 - `server/db.js`: the connection to Postgres (Neon). `server/local-db.js` is the
   same thing in-process (PGlite), for local use and tests only: the live app
@@ -47,6 +47,8 @@ and desktop, in light and dark.
 - `public/js/csv.js`: reads past sessions from a spreadsheet saved as CSV, and makes the
   template. Pure; tested in Node. This file must never leave the browser either.
 - `public/js/types.js`: the session types, their wording and the picker.
+- `public/js/instruments.js`: the instruments the journal form offers, and matching what's
+  typed to them. Pure; tested in Node.
 - `public/js/date-field.js`, `file-field.js`: the calendar for picking a date, and
   the field for choosing a file.
 - `public/js/charts.js`, `staff.js`: the charts and pencils, and the timer's
