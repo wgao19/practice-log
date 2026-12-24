@@ -132,7 +132,8 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 ## Journals and instruments
 
-Not built yet. The mockups are in `docs/design/books/`: open `index.html`. If they
+Being built. The Journals page and the form are done, but nothing links to them until
+sessions can be recorded into a journal (#38). The mockups are in `docs/design/books/`: open `index.html`. If they
 and this section disagree, this section wins. The plan is in issue #34, which
 says "book" for what the screens call a journal.
 
@@ -166,6 +167,9 @@ still see each instrument in Stats.
   under it.
 - They're in the order they were made, oldest first, here and in every list, so
   nothing moves around. Names and instruments are never cut short here.
+- Instruments are in the order they were chosen. After the first, the offered ones are
+  in lower case, except French horn. Typed ones stay as typed: some have a proper name
+  in them.
 - The introduction shows only while there's one journal.
 
 ### The form
@@ -177,7 +181,9 @@ still see each instrument in Stats.
   and doesn't save the form. Something typed but not yet added is added when
   saving. An instrument already in the list, in any capitals, is ticked instead.
   Unticking a typed one leaves it there until the form is saved, in case it was a
-  slip.
+  slip. A line under the field says what was added or ticked, because the box may be off
+  the screen.
+- What's typed is still there after a failed save, or after going to another page and back.
 - After creating a journal, its owner is back on Journals, and Practice will start
   on the new one. After editing, only the page changes back.
 - Unticking an instrument leaves it on the sessions that have it.

@@ -437,6 +437,44 @@ button.month-day:hover { background: var(--paper-shade); }
   background: var(--paper); clip-path: polygon(55% 0, 100% 0, 45% 100%, 0 100%);
 }
 
+/* Journals. Each is a notebook: paper cover, graphite spine, its name on the front, and this month's pencil. */
+.intro { max-width: var(--measure); margin-bottom: var(--space-5); }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--space-5) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.shelf li { display: flex; flex-direction: column; min-width: 0; }
+.notebook {
+  --spine: 14px; --inside: var(--space-4);
+  flex: 1; display: flex; flex-direction: column; min-height: 17rem; padding: var(--inside) var(--inside) var(--inside) calc(var(--inside) + var(--spine));
+  background: linear-gradient(90deg, var(--ink) var(--spine), var(--paper-shade) 0); border-radius: var(--radius-tag) var(--radius-control) var(--radius-control) var(--radius-tag);
+}
+.notebook h2 { font-size: 2rem; line-height: 1; overflow-wrap: anywhere; }
+.notebook p { margin-top: var(--space-2); color: var(--ink-soft); overflow-wrap: anywhere; }
+.notebook .month-time { margin-top: auto; padding-top: var(--space-4); }
+.notebook .month-time p { color: var(--ink); }
+.shelf .under { display: flex; justify-content: space-between; align-items: center; min-height: var(--tap); color: var(--ink-soft); }
+.shelf .link, .actions a.link { display: grid; align-items: center; min-height: var(--tap); }
+.new-journal { display: inline-grid; place-items: center; margin-top: var(--space-5); text-decoration: none; }
+
+/* Choosing instruments: tick boxes that look like the session types. */
+.instruments { min-width: 0; margin: 0; padding: 0; border: 0; }
+.instruments legend { padding: 0; font-weight: 650; }
+.instruments h3 { margin: var(--space-4) 0 var(--space-2); font: 400 .9375rem/1.4 var(--font-text); color: var(--ink-soft); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.chips label {
+  position: relative; display: grid; place-items: center; min-width: 0; min-height: var(--tap); padding: .375rem 1rem;
+  border: 1.5px solid var(--edge); border-radius: var(--radius-control); font-weight: 400; overflow-wrap: anywhere; cursor: pointer;
+}
+.chips label:hover { background: var(--paper-shade); }
+.chips label:has(:checked) { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 650; }
+.chips label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; }
+.chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.other-row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.other-row input:not([type=checkbox]) { flex: 1; min-width: 0; margin: 0; }
+.instruments [role=status]:not(:empty) { margin-top: var(--space-2); overflow-wrap: anywhere; }
+.book-form .field-error:not(:empty) { margin-top: var(--space-2); } /* clear of the focus outline */
+.danger-zone, .danger-zone [role=group] { display: grid; gap: var(--space-3); justify-items: start; }
+.danger-zone { margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+.danger-zone .link { min-height: var(--tap); }
+
 /* Stats */
 .week { margin-bottom: 2.5rem; }
 .week-value { font: 700 clamp(5rem, 11vw, 7.5rem)/.9 var(--font-display); margin-top: .5rem; }
@@ -557,6 +595,10 @@ th:last-child, td:last-child { text-align: right; }
   .day { grid-template-columns: 1fr; gap: 1rem; }
   .day-date { flex-direction: row; align-items: baseline; gap: .625rem; }
   .day-number { font-size: 2.75rem; margin: 0; }
+  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-3); }
+  .notebook { --spine: 10px; --inside: var(--space-3); min-height: 14rem; }
+  .notebook h2 { font-size: 1.625rem; }
+  .shelf .under { font-size: .9375rem; }
   .tiles { grid-template-columns: 1fr; gap: 0; }
   .tile { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; padding: .875rem 0; border-top: 1px solid var(--rule); }
   .tile dd { display: contents; }

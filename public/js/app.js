@@ -1,6 +1,8 @@
 import { h } from './dom.js';
 import { ApiError, forget, loadMe, loadSessions, logout, running, store } from './store.js';
 import { addView } from './views/add.js';
+import { editBookView, newBookView } from './views/book-form.js';
+import { booksView } from './views/books.js';
 import { importView } from './views/import.js';
 import { journalView } from './views/journal.js';
 import { loginView } from './views/login.js';
@@ -13,6 +15,10 @@ const VIEWS = {
   stats: { title: 'Stats', view: statsView },
   import: { title: 'Import past sessions', view: importView, under: 'practice' },
   add: { title: 'Add a past session', view: addView, under: 'practice' },
+  // Nothing links to these until sessions can be recorded into a journal (#38).
+  journals: { title: 'Journals', view: booksView, under: 'account' },
+  'new-journal': { title: 'New journal', view: newBookView, under: 'account' },
+  'edit-journal': { title: 'Edit journal', view: editBookView, under: 'account' }, // #/edit-journal/<id>
 };
 
 const header = document.getElementById('header');
@@ -23,7 +29,10 @@ let leave;          // cleanup for the view on screen
 let noticeTimer;
 let target;         // the id of an element to show on the next page
 
-const route = () => (Object.hasOwn(VIEWS, location.hash.slice(2)) ? location.hash.slice(2) : 'practice');
+const route = () => {
+  const [name] = location.hash.slice(2).split('/');
+  return Object.hasOwn(VIEWS, name) ? name : 'practice';
+};
 
 export const app = {
   render() {

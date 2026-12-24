@@ -5,9 +5,11 @@ export const store = {
   inviteRequired: false,
   googleClientId: null,
   sessions: [],       // newest first
+  books: [],          // the journals, oldest first: { id, name, instruments }. There's always one
   clockOffset: 0,     // server clock minus this device's clock
   draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes }
   past: null,         // what's typed in the form for a past session: see views/past-form.js
+  book: null,         // what's typed in the form for a journal: see views/book-form.js
   importing: null,    // the calendar or CSV file being imported, and what's chosen from it: see views/import.js
 };
 
@@ -64,7 +66,9 @@ export async function loadMe() {
 }
 
 export async function loadSessions() {
-  store.sessions = (await request('GET', '/sessions')).sessions.filter((s) => !removed.has(s.id));
+  const { sessions, books } = await request('GET', '/sessions');
+  store.sessions = sessions.filter((s) => !removed.has(s.id));
+  store.books = books;
 }
 
 /** Logs in or joins. Resolves to false if a new Google user still has to pick a handle. */
@@ -73,20 +77,22 @@ export async function enter(kind, fields) {
   if (needsHandle) return false;
   await loadSessions();
   if (store.past?.handle !== handle) store.past = null;
+  if (store.book?.handle !== handle) store.book = null;
   if (store.importing?.handle !== handle) store.importing = null;
   store.handle = handle;
   return true;
 }
 
-// Keeps `past` and `importing`, so nothing is lost when a login runs out. enter()
+// Keeps `past`, `book` and `importing`, so nothing is lost when a login runs out. enter()
 // drops them if someone else logs in.
 export function forget() {
-  Object.assign(store, { handle: null, sessions: [], draft: null });
+  Object.assign(store, { handle: null, sessions: [], books: [], draft: null });
 }
 
 export async function logout() {
   await request('POST', '/logout');
   store.past = null;
+  store.book = null;
   store.importing = null;
   forget();
 }
@@ -149,4 +155,22 @@ export async function remove(id) {
   await request('DELETE', `/sessions/${id}`);
   removed.add(id);
   store.sessions = store.sessions.filter((s) => s.id !== id);
+}
+
+export async function addBook(fields) {
+  const { book } = await request('POST', '/books', fields);
+  store.books.push(book);
+  return book;
+}
+
+/** Changes only what's in `fields`. */
+export async function updateBook(id, fields) {
+  const { book } = await request('PATCH', `/books/${id}`, fields);
+  store.books = store.books.map((b) => (b.id === id ? book : b));
+  return book;
+}
+
+export async function removeBook(id) {
+  await request('DELETE', `/books/${id}`);
+  store.books = store.books.filter((b) => b.id !== id);
 }

@@ -59,15 +59,17 @@ test('a book can be added, renamed and given instruments', async () => {
 test('a book that can’t be right is refused', async () => {
   const call = await member();
   const [first] = await books(call);
-  const names = Array.from({ length: 21 }, (_, i) => `Drum ${i}`);
+  const names = Array.from({ length: 51 }, (_, i) => `Drum ${i}`);
   for (const [why, fields] of Object.entries({
     'an empty name': { name: '' },
     'only spaces': { name: ' \0\n ' },
+    'a name nobody can see': { name: '\u200b\u2060\u3164\u2800' },
     'a name that isn’t text': { name: 7 },
     'null': { name: null },
     'a long name': { name: 'x'.repeat(61) },
     'the same instrument twice': { instruments: ['Viola', ' vIOLA '] },
     'an instrument with no name': { instruments: [' '] },
+    'an instrument nobody can see': { instruments: ['Viola', '\u200b'] },
     'an instrument that isn’t text': { instruments: [null] },
     'instruments that aren’t a list': { instruments: 'Viola' },
     'too many instruments': { instruments: names },
@@ -146,7 +148,7 @@ test('only an empty book can be deleted, and never the last one', async () => {
   const [first] = await books(call);
   const only = await call('DELETE', `/books/${first.id}`);
   assert.equal(only.status, 409);
-  assert.match(only.error, /only journal book/);
+  assert.match(only.error, /only journal,/);
 
   const strings = await addBook(call, 'Strings', []);
   const { session } = await call('POST', '/sessions/past', past(1, { bookId: strings.id }));
