@@ -229,7 +229,14 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .login .button { min-height: 3.5rem; }
 .login .hint { display: block; margin-top: var(--space-1); }
 .google { min-height: 44px; }
-.google-area { display: grid; gap: 1rem; }
+/* The first screen: a pencil from beyond the edge of the screen, and the ways in. */
+.login { --edge-gap: max(var(--space-5), (100vw - var(--screen)) / 2); }
+.login.is-start { overflow: clip; }
+.login.is-start::before { --h: clamp(5.5rem, 13vw, 9rem); width: calc(var(--edge-gap) + min(100%, 46rem)); max-width: none; margin-left: calc(-1 * var(--edge-gap)); margin-bottom: var(--space-4); border-radius: 0; }
+.login.is-start h1 { font-size: min(23vw, 9rem); line-height: .85; }
+.login-tagline { font-size: 1.25rem; text-wrap: balance; }
+.login-ways { display: grid; gap: var(--space-3); width: 100%; max-width: 24rem; margin-top: var(--space-4); }
+.login-ways .button { min-height: var(--tap); }
 
 .entry-form { display: grid; gap: 1.5rem; }
 .break-row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
@@ -521,7 +528,7 @@ th:last-child, td:last-child { text-align: right; }
   .notice { bottom: 5rem; }
   .cover { min-height: calc(100svh - 7.125rem); padding-block: 1.5rem var(--space-5); }
   .cover:has(.clock) { min-height: calc(100svh - 12rem); }
-  .login { min-height: 100svh; }
+  .login { --edge-gap: var(--space-4); min-height: 100svh; }
   /* State at the top, buttons within reach of a thumb. */
   .cover-top { margin-bottom: auto; }
   .cover-buttons { width: 100%; margin-top: auto; }

@@ -38,7 +38,8 @@ It means practice time, and appears in these places:
   each day played has a small pencil as long as that day's time, on a scale of its
   own for whole days.
 - **Stats**: this week, above a plain bar for the same point last week.
-- **Login and the app icon**: as the app's mark. Phones' home screens need PNGs,
+- **Login and the app icon**: as the app's mark. On the first screen it's large
+  and comes in from the edge of the screen; above a form it's small. Phones' home screens need PNGs,
   so `public/icons/` has copies of `icon.svg`. Change them together. The Apple
   one fills its square, and the maskable one has a smaller pencil, because
   phones crop the corners.
@@ -80,6 +81,9 @@ Clock digits have a fixed width, so the time doesn't jitter.
   skip months with nothing in them. Search covers every month and takes the
   calendar's place while it's open.
 - An entry has one link, Edit. Deleting is in the edit form.
+- **The first screen only asks how to log in**: with Google or a password. The
+  fields come after choosing a password. Where Google isn't set up, the first
+  screen has them.
 - Logging out is in a menu under the person's handle.
 - Content is aligned left, not centred.
 - Lines and space separate things, not cards or shadows. The bar chart's yellow
