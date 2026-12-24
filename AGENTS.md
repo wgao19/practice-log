@@ -42,6 +42,8 @@ and desktop, in light and dark.
 - `public/js/calendar.js`: reads past events from a calendar file (`.ics`) and
   suggests their types. Pure; tested in Node. The file must never leave the
   browser: only the sessions someone chooses are sent.
+- `public/js/csv.js`: reads past sessions from a spreadsheet saved as CSV, and makes the
+  template. Pure; tested in Node. This file must never leave the browser either.
 - `public/js/types.js`: the session types, their wording and the picker.
 - `public/js/date-field.js`, `file-field.js`: the calendar for picking a date, and
   the field for choosing a file.

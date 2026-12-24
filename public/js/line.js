@@ -12,14 +12,14 @@ const re = (source) => new RegExp(source, 'giu');
 const START = '(?<![\\p{L}\\p{N}]|\\p{N}[.,:/–—-])';
 const END = '(?![\\p{L}\\p{N}]|[.,:/]\\p{N}|[\'’]\\p{L})';
 
-const MONTHS = ['jan(?:uary)?', 'feb(?:ruary)?', 'mar(?:ch)?', 'apr(?:il)?', 'may', 'june?', 'july?', 'aug(?:ust)?',
+export const MONTHS = ['jan(?:uary)?', 'feb(?:ruary)?', 'mar(?:ch)?', 'apr(?:il)?', 'may', 'june?', 'july?', 'aug(?:ust)?',
   'sept?(?:ember)?', 'oct(?:ober)?', 'nov(?:ember)?', 'dec(?:ember)?'];
 const MONTH = `(?:${MONTHS.join('|')})`;
 const WEEKDAYS = ['sun(?:day)?', 'mon(?:day)?', 'tue(?:s(?:day)?)?', 'wed(?:nesday)?', 'thu(?:r(?:s(?:day)?)?)?', 'fri(?:day)?', 'sat(?:urday)?'];
 const WEEKDAY = `(?:${WEEKDAYS.join('|')})`;
 // Months that are also names or words, as in "lesson with May".
 const NAME_MONTH = /^(?:jan|march|april|may|june|august)$/i;
-const indexIn = (list, word) => list.findIndex((w) => new RegExp(`^${w}$`, 'iu').test(word));
+export const indexIn = (list, word) => list.findIndex((w) => new RegExp(`^${w}$`, 'iu').test(word));
 
 // Words for each type. Those in `also` say more than the type does, so they stay in the notes too.
 const TYPE_WORDS = {
@@ -113,7 +113,7 @@ const NUMBER = '\\d+(?:[.,]\\d+)?|an?|one|two|three|four';
 const amount = (text) => NUMBERS[text.toLowerCase()] ?? Number(text.replace(',', '.'));
 
 /** A real date as 'YYYY-MM-DD', or null for 31 February. */
-function realDay(year, month, day) {
+export function realDay(year, month, day) {
   const value = `${year}-${pad(month)}-${pad(day)}`;
   const ms = Date.parse(value);
   return ms && new Date(ms).toISOString().startsWith(value) ? value : null;
