@@ -45,6 +45,8 @@ and desktop, in light and dark.
 - `public/js/types.js`: the session types, their wording and the picker.
 - `public/js/charts.js`, `staff.js`: the charts and pencils, and the timer's
   music staff.
+- `public/icon.svg`: the app icon. `public/icons/` has PNG copies of it for phones'
+  home screens, listed in `public/manifest.webmanifest` and `index.html`.
 - `docs/design.md`: what the colours, pencil and type mean. Read it before
   changing anything visible.
 - `docs/hosting.md`: accounts, settings and first deploy.
