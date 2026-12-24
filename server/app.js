@@ -3,6 +3,7 @@ import {
   attemptLimiter, checkHandle, checkPassword, currentUser, endLogin, findByHandle, hashPassword,
   safeEqual, startLogin, verifyPassword,
 } from './auth.js';
+import { addBook, deleteBook, listBooks, noBook, updateBook } from './books.js';
 import { HttpError } from './errors.js';
 import { googleVerifier } from './google-token.js';
 import {
@@ -113,11 +114,17 @@ export function createApp(db, {
     next();
   });
 
+  api.param('bookId', (req, res, next, id) => {
+    if (!/^\d{1,15}$/.test(id)) throw noBook();
+    next();
+  });
+
   // `now` lets the browser correct for a device clock that is off.
   const send = (res, session, status = 200) => res.status(status).json({ session, now: Date.now() });
 
   api.get('/sessions', async (req, res) => {
-    res.json({ sessions: await listSessions(db, req.user.id), now: Date.now() });
+    const [sessions, books] = await Promise.all([listSessions(db, req.user.id), listBooks(db, req.user.id)]);
+    res.json({ sessions, books, now: Date.now() });
   });
   api.post('/sessions', async (req, res) => send(res, await startSession(db, req.user.id, req.body), 201));
   api.post('/sessions/past', async (req, res) => send(res, await addPastSession(db, req.user.id, req.body), 201));
@@ -130,6 +137,18 @@ export function createApp(db, {
   api.patch('/sessions/:id', async (req, res) => send(res, await updateSession(db, req.user.id, req.params.id, req.body)));
   api.delete('/sessions/:id', async (req, res) => {
     await deleteSession(db, req.user.id, req.params.id);
+    res.status(204).end();
+  });
+
+  // GET /sessions has the list of books.
+  api.post('/books', async (req, res) => {
+    res.status(201).json({ book: await addBook(db, req.user.id, req.body) });
+  });
+  api.patch('/books/:bookId', async (req, res) => {
+    res.json({ book: await updateBook(db, req.user.id, req.params.bookId, req.body) });
+  });
+  api.delete('/books/:bookId', async (req, res) => {
+    await deleteBook(db, req.user.id, req.params.bookId);
     res.status(204).end();
   });
 

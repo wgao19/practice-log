@@ -27,6 +27,8 @@ and desktop, in light and dark.
 - `server/google-token.js`: checks Google ID tokens.
 - `server/sessions.js`: practice sessions, types, pauses, break time
   and notes.
+- `server/books.js`: journal books and their instruments, and which book a
+  session goes in.
 - `server/db.js`: the connection to Postgres (Neon). `server/local-db.js` is the
   same thing in-process (PGlite), for local use and tests only: the live app
   must not import it.
