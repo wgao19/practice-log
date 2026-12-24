@@ -126,3 +126,16 @@ test('the app Vercel runs answers with the home page', async () => {
   assert.match(res.headers.get('content-type'), /^text\/html/);
   assert.equal(await res.text(), readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'));
 });
+
+test('the home screen icons exist and are the size they claim', async () => {
+  const url = await listen(localSite(createApp(null)));
+  const html = await (await fetch(url)).text();
+  const manifest = await (await fetch(url + html.match(/rel="manifest" href="([^"]+)"/)[1])).json();
+  const icons = [...manifest.icons, { src: html.match(/rel="apple-touch-icon" href="([^"]+)"/)[1], sizes: '180x180' }];
+  for (const { src, sizes } of icons) {
+    const res = await fetch(url + src);
+    assert.equal(res.headers.get('content-type'), 'image/png', src);
+    const png = Buffer.from(await res.arrayBuffer());
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, sizes, src);
+  }
+});
