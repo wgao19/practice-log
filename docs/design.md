@@ -118,6 +118,12 @@ Clock digits have a fixed width, so the time doesn't jitter.
 - **Long lists of choices** (importing from a calendar) are rows with a tick box,
   divided by lines. The button that saves them stays at the bottom of the screen
   and says how many it will add. Notes about a row are words under it.
+- **Clashes in an import** have a section of their own, first in the list, so nobody has
+  to search for them. Events that clash are grouped, with a line above each group that
+  says in words whether it's settled. An event never changes section while someone is
+  ticking, and what was just ticked stays where it is on the screen. A clash made later
+  gets a note on both events, and a link beside the save button goes to it.
+- **What a start date leaves out** is said, with a button to include it.
 
 ## Light and dark
 

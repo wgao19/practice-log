@@ -328,17 +328,61 @@ function lengthIn(raw, allDay) {
   return toEpoch(end.wall, end.zone) - toEpoch(start.wall, start.zone);
 }
 
-/** For each of `events`, the first of `events` or `others` that it overlaps, by key. */
+/**
+ * The lessons, rehearsals and performances between 1970, the earliest a session can be, and
+ * the day `from`: the ones a start date leaves out. As in pastEvents, newest first.
+ */
+export const earlier = (calendar, from, now) =>
+  pastEvents(calendar, '1970-01-01', now).events.filter((e) => e.day < from && isRecognized(e));
+
+/** Whether an event's title says it was a lesson, rehearsal or performance. */
+export const isRecognized = ({ type }) => Boolean(type) && type !== 'practice';
+
+export const sameTime = (e) => `${e.startedAt} ${e.endedAt}`;
+
+/** For each of `events` that overlaps any other of them or of `others`, all that it overlaps, by key. */
 export function overlaps(events, others = []) {
   const all = [...events, ...others].sort((a, b) => a.startedAt - b.startedAt);
-  const found = new Map();
+  const found = new Map(all.map((e) => [e, []]));
   all.forEach((a, i) => {
     for (let j = i + 1; j < all.length && all[j].startedAt < a.endedAt; j++) {
-      if (!found.has(a)) found.set(a, all[j]);
-      if (!found.has(all[j])) found.set(all[j], a);
+      found.get(a).push(all[j]);
+      found.get(all[j]).push(a);
     }
   });
-  return new Map(events.filter((e) => found.has(e)).map((e) => [e.key, found.get(e)]));
+  return new Map(events.filter((e) => found.get(e).length).map((e) => [e.key, found.get(e)]));
+}
+
+/**
+ * The clashes among `events`, given which are ticked and what's in the journal. One is a
+ * ticked event that overlaps another or the journal, or events at exactly the same time
+ * with one of them ticked. Returns:
+ *   groups: lists of events that clash with each other, directly or through another one,
+ *     in the order of `events`. One that clashes only with the journal is on its own.
+ *   overlapping: what each event in a group overlaps, as from `overlaps`
+ */
+export function clashes(events, journal, isTicked) {
+  const ticked = events.filter(isTicked);
+  const clashing = overlaps(ticked, journal);
+  const times = Map.groupBy(events, sameTime);
+  const taken = new Set(ticked.map(sameTime));
+  const members = events.filter((e) => clashing.has(e.key) || (taken.has(sameTime(e)) && times.get(sameTime(e)).length > 1));
+  const overlapping = overlaps(members, journal);
+  const inGroup = new Set(members);
+  const groupOf = new Map();
+  for (const first of members) {
+    if (groupOf.has(first)) continue;
+    const reached = [first];
+    groupOf.set(first, first);
+    for (const e of reached) { // grows as it goes
+      for (const other of overlapping.get(e.key)) {
+        if (!inGroup.has(other) || groupOf.has(other)) continue;
+        groupOf.set(other, first);
+        reached.push(other);
+      }
+    }
+  }
+  return { groups: [...Map.groupBy(members, (e) => groupOf.get(e)).values()], overlapping };
 }
 
 /** The same date a year earlier. */

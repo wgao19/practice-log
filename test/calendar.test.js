@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { eventType, overlaps, pastEvents, readCalendar, yearBefore } from '../public/js/calendar.js';
+import { clashes, earlier, eventType, overlaps, pastEvents, readCalendar, yearBefore } from '../public/js/calendar.js';
 
 process.env.TZ = 'Asia/Singapore'; // this device: UTC+8, no clock changes
 const NOW = Date.parse('2026-12-23T12:00:00Z');
@@ -162,7 +162,58 @@ test('overlaps are found, and events that only touch are not', () => {
   const e = (key, startedAt, endedAt) => ({ key, startedAt, endedAt });
   const [a, b, c, d] = [e('a', 0, 10), e('b', 5, 8), e('c', 10, 20), e('d', 30, 40)];
   const journal = { startedAt: 39, endedAt: 50 };
-  assert.deepEqual([...overlaps([d, c, b, a], [journal])], [['d', journal], ['b', a], ['a', b]]);
+  assert.deepEqual([...overlaps([d, c, b, a], [journal])], [['d', [journal]], ['b', [a]], ['a', [b]]]);
+});
+
+const at = (key, from, to) => ({ key, startedAt: from, endedAt: to });
+const keys = (groups) => groups.map((group) => group.map((e) => e.key).join(' '));
+
+test('everything an event overlaps is found, in the file and in the journal', () => {
+  const [long, early, late] = [at('long', 0, 100), at('early', 10, 20), at('late', 30, 40)];
+  const journal = { startedAt: 90, endedAt: 120 };
+  assert.deepEqual(overlaps([late, early, long], [journal]).get('long'), [early, late, journal]);
+});
+
+test('events that clash are grouped, also through another one', () => {
+  const [a, b, c] = [at('a', 0, 20), at('b', 10, 40), at('c', 30, 50)]; // a and c only through b
+  const [d, e, alone] = [at('d', 100, 120), at('e', 110, 130), at('alone', 200, 210)];
+  const { groups, overlapping } = clashes([alone, e, c, d, b, a], [], () => true);
+  assert.deepEqual(keys(groups), ['e d', 'c b a']);
+  assert.deepEqual(overlapping.get('b'), [a, c]);
+  assert.deepEqual(clashes([alone, a, c], [], () => true).groups, []);
+});
+
+test('an event that clashes only with the journal is a group of its own', () => {
+  const journal = [{ startedAt: 0, endedAt: 100 }];
+  const [a, b] = [at('a', 0, 20), at('b', 50, 60)];
+  const { groups, overlapping } = clashes([b, a], journal, () => true);
+  assert.deepEqual(keys(groups), ['b', 'a']);
+  assert.deepEqual(overlapping.get('a'), journal);
+});
+
+test('an event that isn’t ticked only clashes with one at exactly the same time', () => {
+  const [work, lesson, twin] = [at('work', 0, 100), at('lesson', 10, 20), at('twin', 10, 20)];
+  const only = (...on) => (e) => on.includes(e.key);
+  assert.deepEqual(keys(clashes([work, lesson], [], only('lesson')).groups), []);
+  assert.deepEqual(keys(clashes([work, lesson, twin], [], only('lesson')).groups), ['lesson twin']);
+  assert.deepEqual(keys(clashes([work, lesson, twin], [], only('lesson', 'work')).groups), ['work lesson twin']);
+  assert.deepEqual(keys(clashes([lesson, twin], [], only()).groups), []);
+});
+
+test('what the start date leaves out: every date of a lesson, and nothing else', () => {
+  const calendar = readCalendar(file(
+    event('SUMMARY:Lesson', 'DTSTART:20251201T110000Z', 'DTEND:20251201T120000Z', 'RRULE:FREQ=WEEKLY;COUNT=6'),
+    event('SUMMARY:Concert', 'DTSTART:19990101T110000Z', 'DTEND:19990101T120000Z'),
+    event('SUMMARY:Concert', 'DTSTART:19600101T110000Z', 'DTEND:19600101T120000Z'),
+    event('SUMMARY:Practice', 'DTSTART:20250101T110000Z', 'DTEND:20250101T120000Z'),
+    event('SUMMARY:Dentist', 'DTSTART:20250101T110000Z', 'DTEND:20250101T120000Z'),
+    event('SUMMARY:Rehearsal', 'STATUS:CANCELLED', 'DTSTART:20250101T110000Z', 'DTEND:20250101T120000Z'),
+  ));
+  assert.deepEqual(earlier(calendar, FROM, NOW).map((e) => e.day), ['2025-12-22', '2025-12-15', '2025-12-08', '2025-12-01', '1999-01-01']);
+  assert.equal(pastEvents(calendar, FROM, NOW).events.length, 2);
+  // The same event has the same key whatever the start date, so its tick is kept.
+  const all = new Set(pastEvents(calendar, '1999-01-01', NOW).events.map((e) => e.key));
+  assert.ok(pastEvents(calendar, FROM, NOW).events.every((e) => all.has(e.key)));
 });
 
 test('a year before', () => {

@@ -334,6 +334,15 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .event.is-added .event-text { padding-left: 1.875rem; }
 .event-note, .event .link { grid-column: 1 / -1; padding-left: 1.875rem; justify-self: start; text-align: left; font-size: .9375rem; }
 .event .link { min-height: var(--tap); overflow-wrap: anywhere; }
+/* What was just ticked is kept in place by import.js, because Safari can't. */
+.import-list { overflow-anchor: none; }
+.import-missed { display: grid; justify-items: start; gap: var(--space-3); margin: var(--space-2) 0; }
+.clashes { display: grid; gap: var(--space-5); margin: var(--space-4) 0 var(--space-5); padding: 0; list-style: none; }
+.clash .events { margin-top: var(--space-2); }
+.clash-state { font-weight: 650; }
+.clash-state.is-settled { color: var(--ink-soft); font-weight: 400; }
+.import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4); }
+.import-actions .link { min-height: var(--tap); }
 /* Within reach however long the list is. */
 .import-save {
   position: sticky; bottom: 0; z-index: 1; display: grid; justify-items: start; gap: var(--space-2);
