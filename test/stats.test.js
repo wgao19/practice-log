@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  addDays, buckets, currentStreak, longestStreak, pastTimes, pencilScale, playedMs, practiceMs, totalsByDay, typeTotals, weekStart,
+  addDays, buckets, currentStreak, longestStreak, monthWeeks, pastTimes, pencilScale, playedMs, practiceMs, sameDayIn, totalsByDay, typeTotals,
+  weekStart,
 } from '../public/js/stats.js';
 
 const MIN = 60_000;
@@ -156,4 +157,24 @@ test('a typed session that can’t be right says what to fix', () => {
     const { startedAt, endedAt } = pastTimes(typed('2026-12-22', '19:00', '1.5'), NOW);
     assert.equal(endedAt - startedAt, 90 * MIN);
   });
+});
+
+test('moving by months keeps the day, or takes the last one of a shorter month', () => {
+  assert.equal(sameDayIn('2026-12-24', -1), '2026-11-24');
+  assert.equal(sameDayIn('2026-12-24', 1), '2027-01-24');
+  assert.equal(sameDayIn('2026-03-31', -1), '2026-02-28');
+  assert.equal(sameDayIn('2024-02-29', -12), '2023-02-28');
+  assert.equal(sameDayIn('2024-02-29', 48), '2028-02-29');
+});
+
+test('a month is six rows from Monday to Sunday', () => {
+  for (const day of ['2026-12-24', '2026-02-28', '2021-02-01', '2026-03-31', '2024-02-29']) {
+    const weeks = monthWeeks(day);
+    assert.deepEqual(weeks.map((w) => w.length), [7, 7, 7, 7, 7, 7]);
+    weeks.forEach((w) => w.forEach((d, i) => d && assert.equal(addDays(weekStart(d), i), d)));
+    const days = weeks.flat().filter(Boolean);
+    const last = new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).getUTCDate();
+    assert.equal(days.length, last);
+    assert.equal(days[0], `${day.slice(0, 8)}01`);
+  }
 });

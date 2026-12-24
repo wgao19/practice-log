@@ -1,5 +1,7 @@
 import { CalendarError, overlaps, pastEvents, readCalendar, yearBefore } from '../calendar.js';
+import { dateField } from '../date-field.js';
 import { h } from '../dom.js';
+import { fileField } from '../file-field.js';
 import { day as formatDay, duration, plural, timeRange } from '../format.js';
 import { localDay } from '../stats.js';
 import { finished, importPast, now, store } from '../store.js';
@@ -19,12 +21,12 @@ const called = ({ title }) => (title ? `“${title}”` : 'an event without a ti
 export function importView(app) {
   const today = localDay(now());
   const error = h('p', { class: 'field-error', id: 'import-error', role: 'alert', hidden: true });
-  const file = h('input', { type: 'file', accept: '.ics,text/calendar', 'aria-describedby': error.id, onchange: open });
-  const from = h('input', {
-    type: 'date', max: today, value: store.calendar?.from ?? yearBefore(today), 'aria-describedby': error.id,
-    onchange: () => {
+  const file = fileField('Calendar file', { accept: '.ics,text/calendar', 'aria-describedby': error.id, onchange: open });
+  const from = dateField('Start date', {
+    max: today, value: store.calendar?.from ?? yearBefore(today),
+    oninput: () => {
       if (!store.calendar) return;
-      if (from.value) store.calendar.from = from.value;
+      store.calendar.from = from.input.value;
       show();
     },
   });
@@ -33,21 +35,20 @@ export function importView(app) {
     h('h1', {}, 'Import from a calendar'),
     h('p', {}, 'Choose a calendar file (.ics) exported from Google Calendar, Proton Calendar or another calendar. ',
       'It’s read on this device and never uploaded. Only the sessions you choose are saved.'),
-    h('div', { class: 'import-from' },
-      h('label', {}, 'Calendar file', file),
-      h('label', {}, 'Start date', from)),
+    h('div', { class: 'import-from' }, file.el, from.el),
     error, results);
 
-  function fail(message, field) {
+  function fail(message) {
     error.textContent = message;
     error.hidden = !message;
-    for (const input of [file, from]) input.setAttribute('aria-invalid', String(Boolean(message) && input === field));
+    file.input.setAttribute('aria-invalid', String(Boolean(message)));
   }
 
   let latest = 0; // a second file can be chosen while the first is being read
   async function open() {
-    const [chosen] = file.files;
+    const [chosen] = file.input.files;
     if (!chosen) return;
+    file.show(chosen.name);
     const turn = ++latest;
     store.calendar = null;
     results.replaceChildren();
@@ -56,22 +57,19 @@ export function importView(app) {
       if (chosen.size > FILE_MAX) throw new CalendarError('That file is too large to be a calendar.');
       const series = readCalendar(await chosen.text());
       if (turn !== latest || !el.isConnected) return;
-      store.calendar = { handle: store.handle, name: chosen.name, from: from.value || yearBefore(today), series, choices: new Map() };
+      store.calendar = { handle: store.handle, name: chosen.name, from: from.input.value, series, choices: new Map() };
       show();
     } catch (err) {
       if (turn !== latest) return;
       if (!(err instanceof CalendarError)) console.error(err);
-      fail(err instanceof CalendarError ? err.message : 'That file couldn’t be read. Export it again, or choose another.', file);
+      fail(err instanceof CalendarError ? err.message : 'That file couldn’t be read. Export it again, or choose another.');
     }
   }
 
   function show() {
-    if (!from.value) {
-      results.replaceChildren();
-      return fail('Enter a start date.', from);
-    }
     fail('');
-    results.replaceChildren(...found(app, results, now(), () => { file.value = ''; }));
+    file.show(store.calendar.name);
+    results.replaceChildren(...found(app, results, now(), () => { file.input.value = ''; file.show(); }));
   }
 
   if (store.calendar) show();

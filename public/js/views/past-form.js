@@ -1,3 +1,4 @@
+import { dateField } from '../date-field.js';
 import { h } from '../dom.js';
 import { day as formatDay, duration, timeRange } from '../format.js';
 import { readLine } from '../line.js';
@@ -35,6 +36,7 @@ export function pastForm(app, { onSaved, onCancel }) {
   const error = h('p', { class: 'field-error', id: 'past-error', 'aria-live': 'polite' });
   const length = (name, label, unit) => h('label', {},
     h('input', { type: 'number', inputmode: 'decimal', min: 0, step: 'any', name, value: draft[name], 'aria-label': label }), unit);
+  const date = dateField('Date', { name: 'day', max: localDay(now()), value: draft.day });
   const button = h('button', { class: 'button' }, 'Save to journal');
   const hint = h('p', { class: 'hint', id: 'past-line-hint', 'aria-live': 'polite' });
   const line = h('input', {
@@ -46,7 +48,7 @@ export function pastForm(app, { onSaved, onCancel }) {
       if (!draft.line.trim()) return;
       tried = true;
       const { field } = update();
-      (field ? form.elements[field] : button).focus();
+      (field ? control(field) : button).focus();
     },
   });
   let tried = false; // empty fields are only pointed out after trying to save
@@ -63,7 +65,7 @@ export function pastForm(app, { onSaved, onCancel }) {
       e.preventDefault();
       tried = true;
       const times = update();
-      if (times.error) return form.elements[times.field].focus();
+      if (times.error) return control(times.field).focus();
       app.run(button, async () => {
         const { day, startedAt, endedAt } = times;
         onSaved(await addPast({ type: draft.type, day, startedAt, endedAt, notes: draft.notes.trim() }));
@@ -73,7 +75,7 @@ export function pastForm(app, { onSaved, onCancel }) {
   h('div', {}, h('label', {}, 'Describe it in one line', line), hint),
   typePicker('type', draft.type),
   h('div', { class: 'when' },
-    h('label', {}, 'Date', h('input', { type: 'date', name: 'day', max: localDay(now()), value: draft.day })),
+    date.el,
     h('label', {}, 'Start time', h('input', { type: 'time', name: 'time', value: draft.time })),
     h('fieldset', { class: 'length' },
       h('legend', {}, 'Length'),
@@ -83,6 +85,9 @@ export function pastForm(app, { onSaved, onCancel }) {
   h('label', {}, 'Notes', h('textarea', { name: 'notes', rows: 4, maxlength: NOTES_MAX, value: draft.notes, placeholder: NOTES_HINT })),
   h('div', { class: 'actions' }, button, h('button', { class: 'link', type: 'button', onclick: onCancel }, 'Cancel')),
   h('p', { class: 'hint' }, 'Many to add? ', h('a', { href: '#/import' }, 'Import them from a calendar file')));
+
+  // What to focus and mark as wrong: the date's own field is hidden.
+  const control = (name) => (name === 'day' ? date.button : form.elements[name]);
 
   function fillIn() {
     const read = readLine(line.value, now());
@@ -96,13 +101,14 @@ export function pastForm(app, { onSaved, onCancel }) {
   }
 
   function update() {
+    date.show();
     const times = pastTimes(draft, now());
     const shown = times.error && (tried || !times.missing) ? times : {};
     const message = shown.error ?? '';
     if (error.textContent !== message) error.textContent = message;
     error.hidden = !message;
     for (const name of ['day', 'time', 'hours', 'minutes']) {
-      const field = form.elements[name];
+      const field = control(name);
       const wrong = shown.field === name;
       field.setAttribute('aria-invalid', String(wrong));
       if (wrong) field.setAttribute('aria-describedby', error.id);
@@ -110,9 +116,9 @@ export function pastForm(app, { onSaved, onCancel }) {
     }
     summary.hidden = Boolean(times.error);
     if (!times.error) {
-      const date = formatDay(times.day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      const on = formatDay(times.day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
       const texts = [`${TYPES[draft.type].name} time: `, duration(times.endedAt - times.startedAt),
-        `${date}, ${timeRange(times.startedAt, times.endedAt)}`];
+        `${on}, ${timeRange(times.startedAt, times.endedAt)}`];
       // Only what changed, so a screen reader isn't told the same thing at every key.
       [totalLabel, total, range].forEach((el, i) => { if (el.textContent !== texts[i]) el.textContent = texts[i]; });
     }
