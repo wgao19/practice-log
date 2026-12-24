@@ -133,7 +133,11 @@ function found(app, results, at, { since, onAdded }) {
     });
     const type = h('select', {
       'aria-label': `Type of ${called(e)}, ${date}`,
-      onchange: () => { choice(e).type = type.value; offered = e; update(type); },
+      onchange: () => {
+        choice(e).type = type.value;
+        offered = clashing.has(e) && !choice(e).on ? null : e;
+        update(type);
+      },
     }, Object.entries(TYPES).map(([value, { name }]) => h('option', { value }, name)));
     const note = h('p', { class: 'event-note', id: `${id}-note` });
     const all = h('button', {
@@ -173,7 +177,10 @@ function found(app, results, at, { since, onAdded }) {
   const next = h('button', {
     class: 'link', type: 'button',
     onclick: () => {
-      shown = unsettled[(unsettled.indexOf(shown) + 1) % unsettled.length];
+      // On from the last one shown, which may be settled by now, and round to the start.
+      const order = [...rows.keys()];
+      const last = order.indexOf(shown);
+      shown = unsettled.find((e) => order.indexOf(e) > last) ?? unsettled[0];
       const { box } = rows.get(shown);
       box.focus({ preventScroll: true });
       box.closest('.clash, .event').scrollIntoView({ block: 'center' });

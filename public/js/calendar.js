@@ -332,8 +332,12 @@ function lengthIn(raw, allDay) {
  * The lessons, rehearsals and performances between 1970, the earliest a session can be, and
  * the day `from`: the ones a start date leaves out. As in pastEvents, newest first.
  */
-export const earlier = (calendar, from, now) =>
-  pastEvents(calendar, '1970-01-01', now).events.filter((e) => e.day < from && isRecognized(e));
+export function earlier(calendar, from, now) {
+  // Going by the title first saves working out every date of a daily event since 1970.
+  const named = (raw) => Boolean(raw) && isRecognized({ type: eventType(unescape(raw.SUMMARY?.value ?? '')) });
+  const series = calendar.filter(({ master, changed }) => named(master) || [...changed.values()].some(named));
+  return pastEvents(series, '1970-01-01', now).events.filter((e) => e.day < from && isRecognized(e));
+}
 
 /** Whether an event's title says it was a lesson, rehearsal or performance. */
 export const isRecognized = ({ type }) => Boolean(type) && type !== 'practice';
