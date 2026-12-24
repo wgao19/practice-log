@@ -39,7 +39,7 @@ export const app = {
     const name = route();
     drawHeader(name);
     document.title = `${VIEWS[name].title} · Practice Log`;
-    const view = VIEWS[name].view(app);
+    const view = VIEWS[name].view(app, target);
     main.replaceChildren(view.el);
     leave = view.leave;
     app.matchBrowserBar();
@@ -98,11 +98,13 @@ function drawHeader(current) {
     h('nav', { 'aria-label': 'Main' }, Object.entries(VIEWS).filter(([, { under }]) => !under).map(([name, { title }]) =>
       h('a', { href: `#/${name}`, 'aria-current': name === current ? 'page' : name === VIEWS[current].under && 'true' }, title))),
     h('div', { class: 'account' },
-      h('span', { class: 'handle' }, `@${store.handle}`),
-      h('button', {
-        class: 'link', type: 'button',
-        onclick: (e) => app.run(e.currentTarget, async () => { await logout(); app.render(); }),
-      }, 'Log out')),
+      h('button', { class: 'account-button', type: 'button', popovertarget: 'account-menu', 'aria-label': `Account: ${store.handle}` },
+        h('span', {}, `@${store.handle}`)),
+      h('div', { class: 'account-menu', id: 'account-menu', popover: 'auto' },
+        h('button', {
+          type: 'button',
+          onclick: (e) => app.run(e.currentTarget, async () => { await logout(); app.render(); }),
+        }, 'Log out'))),
   );
 }
 

@@ -10,15 +10,17 @@ export const NOTES_HINT = 'What you worked on, what improved, what to pick up ne
 
 /**
  * Type, break time and notes for a finished session. `draft` holds unsaved input so
- * it survives moving to another tab of the app.
+ * it survives moving to another tab of the app. `shown` is a time already on the
+ * screen: the total isn't repeated while it's the same.
  */
-export function entryForm(app, session, { draft, onSaved, actions = [], saveLabel }) {
+export function entryForm(app, session, { draft, onSaved, actions = [], saveLabel, shown }) {
   const played = playedMs(session);
   const most = Math.floor(played / MIN);
   draft ??= { type: session.type, breakMin: String(session.breakMs / MIN), notes: session.notes };
 
   const total = h('strong');
   const totalLabel = h('span');
+  const totalLine = h('p', { class: 'practice-total', 'aria-live': 'polite' }, totalLabel, total);
   const picker = typePicker(`type-${session.id}`, draft.type, (picked) => { draft.type = picked; update(); });
   const error = h('p', { class: 'field-error', id: `break-error-${session.id}`, 'aria-live': 'polite' });
   const input = h('input', {
@@ -39,6 +41,7 @@ export function entryForm(app, session, { draft, onSaved, actions = [], saveLabe
     error.textContent = tooLong ? `This session has ${duration(played)} on the clock, so breaks can be up to ${most} min.` : '';
     totalLabel.textContent = `${TYPES[draft.type].name} time: `;
     total.textContent = tooLong ? '–' : duration(played - Math.max(0, minutes) * MIN);
+    totalLine.hidden = total.textContent === shown;
   }
 
   const add = (n) => h('button', {
@@ -62,7 +65,7 @@ export function entryForm(app, session, { draft, onSaved, actions = [], saveLabe
     h('label', { for: input.id = `break-${session.id}` }, 'Break time to deduct, in minutes'),
     h('div', { class: 'break-row' }, input, add(5), add(10), add(15)),
     error),
-  h('p', { class: 'practice-total', 'aria-live': 'polite' }, totalLabel, total),
+  totalLine,
   h('label', {}, 'Notes', notes),
-  h('div', { class: 'actions' }, button, actions));
+  h('div', { class: 'actions' }, button, ...[actions].flat()));
 }

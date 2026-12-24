@@ -104,9 +104,19 @@ nav { display: flex; gap: 1.75rem; }
 nav a { color: var(--on-soft); text-decoration: none; padding: .75rem 0; }
 nav a:hover { color: var(--on); }
 nav a[aria-current] { color: var(--on); font-weight: 650; box-shadow: inset 0 -4px var(--on); }
-.account { margin-left: auto; display: flex; gap: 1.25rem; align-items: center; }
-.handle { color: var(--on-soft); }
-.site-header .link { color: var(--on); }
+.account { margin-left: auto; min-width: 0; }
+.account-button {
+  display: flex; align-items: center; gap: .625rem; max-width: 100%; min-height: var(--tap); padding: 0; background: none; border: 0; color: var(--on); cursor: pointer;
+}
+.account-button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.account-button::after { flex: none; margin: -.25rem 2px 0 0; }
+/* Hangs from the header, in line with its right edge. */
+.account-menu {
+  position: absolute; inset: 3.75rem max(var(--space-5), (100% - var(--screen)) / 2) auto auto; margin: 0; min-width: 11rem; padding: var(--space-1);
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: var(--radius-control);
+}
+.account-menu button { width: 100%; min-height: var(--tap); padding: 0 var(--space-3); background: none; border: 0; border-radius: var(--radius-tag); text-align: left; cursor: pointer; }
+.account-menu button:hover { background: var(--paper-shade); }
 
 /* Timer */
 .cover {
@@ -125,6 +135,11 @@ nav a[aria-current] { color: var(--on); font-weight: 650; box-shadow: inset 0 -4
 .cancel { width: var(--tap); height: var(--tap); margin-right: -.75rem; padding: .75rem; background: none; border: 0; border-radius: var(--radius-control); cursor: pointer; }
 .cancel svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--on); stroke-width: 2.5; }
 .cancel:disabled { opacity: .5; cursor: default; }
+.so-far { display: flex; gap: var(--space-6); width: 100%; max-width: 27rem; padding-top: var(--space-4); border-top: 1px solid var(--rule); }
+.so-far dt { color: var(--ink-soft); }
+.so-far dd { font: 700 1.875rem/1.2 var(--font-display); }
+/* The four words and the button below say what this is. */
+.is-idle .types legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .cover-buttons { display: flex; gap: var(--space-3); }
 .clock { font: 700 clamp(7rem, 38vw, 18rem)/.78 var(--font-display); display: flex; margin-left: -.03em; }
 /* Ten hours or more: one digit wider. */
@@ -226,8 +241,8 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
   background: var(--paper); color: var(--ink); border: 1.5px solid var(--edge); border-radius: var(--radius-control); text-align: left; white-space: nowrap; cursor: pointer;
 }
 .date-button:hover { background: var(--paper-shade); }
-.date-button::after, .calendar-turn::before {
-  content: ''; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
+.date-button::after, .calendar-turn::before, .account-button::after {
+  content: ''; display: block; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 .date-button::after { position: absolute; right: 1rem; top: calc(50% - .375rem); }
 .calendar {
@@ -477,6 +492,7 @@ th:last-child, td:last-child { text-align: right; }
   .cover-buttons { width: 100%; margin-top: auto; }
   .cover-buttons .button { flex: 1; min-width: 0; }
   .page { padding: 1.75rem var(--space-4) var(--space-6); }
+  .account-menu { inset: 3.25rem var(--space-4) auto auto; }
   .day { grid-template-columns: 1fr; gap: 1rem; }
   .day-date { flex-direction: row; align-items: baseline; gap: .625rem; }
   .day-number { font-size: 2.75rem; margin: 0; }

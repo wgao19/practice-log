@@ -26,7 +26,7 @@ else is plain paper.
 
 ## The pencil
 
-It means practice time, and appears in four places:
+It means practice time, and appears in these places:
 
 - **Start button**: the only button drawn as a pencil. On hover it moves
   forward, unless the device asks for less motion.
@@ -69,6 +69,11 @@ Clock digits have a fixed width, so the time doesn't jitter.
   start button stays the main thing. It links to the calendar import, which is
   under Practice too. The journal has no button for either; only an empty journal
   links to the form.
+- **Practice is for starting.** The start button is the main thing, so the
+  headline above it has no figures. Today and this week sit together below it.
+- **Say a time once.** The finish screen shows the total again only when breaks
+  change it.
+- Logging out is in a menu under the person's handle.
 - Content is aligned left, not centred.
 - Lines and space separate things, not cards or shadows. The bar chart's yellow
   panel is the exception.
