@@ -36,7 +36,10 @@ It means practice time, and appears in four places:
   shrink the rest. A session over four hours fills the width, and a slanted cut
   near the point shows that it's longer than it's drawn.
 - **Stats**: this week, above a plain bar for the same point last week.
-- **Login and the app icon**: as the app's mark.
+- **Login and the app icon**: as the app's mark. Phones' home screens need PNGs,
+  so `public/icons/` has copies of `icon.svg`. Change them together. The Apple
+  one fills its square, and the maskable one has a smaller pencil, because
+  phones crop the corners.
 
 A pencil that shows a length is never the only way to read it: the time is
 always written beside it, and the drawing is hidden from screen readers. Use
