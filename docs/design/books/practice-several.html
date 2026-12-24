@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Before starting</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html" aria-current="page">Practice</a>
+<a href="journal-all.html">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div class="cover is-idle">
+<button class="journal-pick" type="button" popovertarget="choose-journal" aria-haspopup="dialog" aria-label="Record in: Early music, Baroque violin"><span class="which"><b>Early music</b> <i>Baroque violin</i></span></button>
+<h1>Ready to play?</h1>
+<fieldset class="types">
+<legend>Session type</legend>
+<div class="segments">
+<label>
+<input type="radio" name="type-new" value="practice" checked="">Practice</label>
+<label>
+<input type="radio" name="type-new" value="lesson">Lesson</label>
+<label>
+<input type="radio" name="type-new" value="rehearsal">Rehearsal</label>
+<label>
+<input type="radio" name="type-new" value="performance">Performance</label></div></fieldset>
+<button class="button big" type="button">Start practicing</button>
+<p>Didn’t use the timer? <a class="link" href="add.html">Add a past session</a></p>
+<dl class="so-far">
+<div>
+<dt>Today</dt>
+<dd>0 min</dd></div>
+<div>
+<dt>This week</dt>
+<dd>3 h 55 min</dd></div></dl></div>
+<div class="choices" id="choose-journal" popover="auto" role="dialog" aria-labelledby="choose-journal-title">
+<h2 id="choose-journal-title">Record in</h2>
+<a class="whole" href="practice-several.html">My journal <span>Viola</span></a>
+<h3>Early music</h3>
+<a class="part" href="practice-several.html" aria-current=true>Baroque violin</a>
+<a class="part" href="practice-several.html">Viola d’amore</a>
+<a class="part" href="practice-several.html">Harpsichord</a>
+<a class="whole" href="practice-several.html">Piano lessons <span>Piano</span></a>
+<a class="link apart" href="journals.html">Edit journals</a></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>

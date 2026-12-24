@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>An empty journal</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html">Practice</a>
+<a href="journal-all.html" aria-current="page">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div class="page wide journal">
+<div class="section-head">
+<h1>
+<button class="journal-pick" type="button" popovertarget="choose-journal" aria-haspopup="dialog" aria-label="Read: Summer school"><span class="which"><b>Summer school</b></span></button></h1></div>
+<p>Nothing here yet. Start practicing in this journal, or add a session you’ve already played.</p>
+<div class="actions">
+<a class="button new-journal" href="practice-several.html">Go to Practice</a>
+<a class="link" href="add.html">Add a past session</a></div></div>
+<div class="choices" id="choose-journal" popover="auto" role="dialog" aria-labelledby="choose-journal-title">
+<h2 id="choose-journal-title">Read</h2>
+<a class="whole" href="journal-all.html">All journals <span>30 h 6 min</span></a>
+<a class="whole" href="journal-one.html">My journal <span>19 h 18 min</span></a>
+<a class="whole" href="journal-one.html">Early music <span>9 h 23 min</span></a>
+<a class="whole" href="journal-one.html">Piano lessons <span>1 h 25 min</span></a>
+<a class="whole" href="journal-empty.html" aria-current=true>Summer school <span>Empty</span></a>
+<a class="link apart" href="journals.html">Edit journals</a></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>

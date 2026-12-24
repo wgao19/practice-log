@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Imported</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html" aria-current="page">Practice</a>
+<a href="journal-all.html">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div class="page import">
+<h1>Import from a calendar</h1>
+<p>Choose a calendar file (.ics) exported from Google Calendar, Proton Calendar or another calendar. It’s read on this device and never uploaded. Only the sessions you choose are saved.</p>
+<div class="import-from">
+<label>Calendar file<span class="file-box has-file"><span class="file-action">Choose another</span><span class="file-name">autumn.ics</span>
+<input type="file" accept=".ics,text/calendar" aria-describedby="import-error" aria-invalid="false"></span></label>
+<div class="date-field"><span class="field-label" id="date-2-label">Start date</span>
+<input type="hidden" value="2025-12-24">
+<button class="date-button" type="button" popovertarget="date-2" aria-haspopup="dialog" aria-labelledby="date-2-label date-2-value"><span id="date-2-value">Dec 24, 2025</span></button>
+<div class="calendar" id="date-2" popover="auto" role="dialog" aria-labelledby="date-2-label">
+<div class="calendar-head">
+<button class="calendar-turn is-back" type="button"></button>
+<button class="calendar-title" type="button"></button>
+<button class="calendar-turn is-on" type="button"></button></div>
+<div></div></div></div></div>
+<p class="field-error" id="import-error" role="alert" hidden=""></p>
+<div>
+<h2 class="import-done" tabindex="-1">Added 3 sessions to Early music</h2>
+<p>
+<a href="journal-one.html">Open Early music</a></p></div></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>

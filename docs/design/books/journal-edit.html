@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Editing, with instruments typed in</title>
+<link rel="stylesheet" href="../../../public/styles.css">
+<link rel="stylesheet" href="books.css">
+</head>
+<body>
+<header id="header" class="site-header">
+<a class="brand" href="practice-several.html">Practice Log</a>
+<nav aria-label="Main">
+<a href="practice-several.html">Practice</a>
+<a href="journal-all.html">Journal</a>
+<a href="stats-all.html">Stats</a>
+</nav>
+<div class="account">
+<button class="account-button" type="button" popovertarget="account-menu" aria-label="Account: sample"><span>@sample</span></button>
+<div class="account-menu" id="account-menu" popover="auto">
+<a href="journals.html">Journals</a>
+<button type="button">Log out</button>
+</div>
+</div>
+</header>
+<main id="main">
+<div class="page">
+<h1>Edit journal</h1>
+<form class="entry-form" novalidate>
+<div class="field">
+<label for="name">Name</label>
+<input id="name" maxlength="60" autocomplete="off" value="Early music">
+<p class="field-error" id="name-error" aria-live="polite"></p></div>
+<fieldset class="instruments">
+<legend>Instruments</legend>
+<p class="hint">Choose one, several or none. With several, you say which one you’re playing each time.</p>
+<h3>Strings</h3>
+<div class="chips">
+<label>
+<input type="checkbox" name="instrument" value="Violin">Violin</label>
+<label>
+<input type="checkbox" name="instrument" value="Viola">Viola</label>
+<label>
+<input type="checkbox" name="instrument" value="Cello">Cello</label>
+<label>
+<input type="checkbox" name="instrument" value="Double bass">Double bass</label>
+<label>
+<input type="checkbox" name="instrument" value="Guitar">Guitar</label>
+<label>
+<input type="checkbox" name="instrument" value="Harp">Harp</label></div>
+<h3>Keyboards</h3>
+<div class="chips">
+<label>
+<input type="checkbox" name="instrument" value="Piano">Piano</label>
+<label>
+<input type="checkbox" name="instrument" value="Organ">Organ</label>
+<label>
+<input type="checkbox" name="instrument" value="Harpsichord" checked>Harpsichord</label></div>
+<h3>Woodwind</h3>
+<div class="chips">
+<label>
+<input type="checkbox" name="instrument" value="Flute">Flute</label>
+<label>
+<input type="checkbox" name="instrument" value="Oboe">Oboe</label>
+<label>
+<input type="checkbox" name="instrument" value="Clarinet">Clarinet</label>
+<label>
+<input type="checkbox" name="instrument" value="Bassoon">Bassoon</label>
+<label>
+<input type="checkbox" name="instrument" value="Saxophone">Saxophone</label>
+<label>
+<input type="checkbox" name="instrument" value="Recorder">Recorder</label></div>
+<h3>Brass</h3>
+<div class="chips">
+<label>
+<input type="checkbox" name="instrument" value="French horn">French horn</label>
+<label>
+<input type="checkbox" name="instrument" value="Trumpet">Trumpet</label>
+<label>
+<input type="checkbox" name="instrument" value="Trombone">Trombone</label>
+<label>
+<input type="checkbox" name="instrument" value="Euphonium">Euphonium</label>
+<label>
+<input type="checkbox" name="instrument" value="Tuba">Tuba</label></div>
+<h3>Percussion</h3>
+<div class="chips">
+<label>
+<input type="checkbox" name="instrument" value="Timpani">Timpani</label>
+<label>
+<input type="checkbox" name="instrument" value="Percussion">Percussion</label>
+<label>
+<input type="checkbox" name="instrument" value="Drum kit">Drum kit</label></div>
+<h3>Voice</h3>
+<div class="chips">
+<label>
+<input type="checkbox" name="instrument" value="Voice">Voice</label></div>
+<h3>Other</h3>
+<div class="chips">
+<label>
+<input type="checkbox" name="instrument" value="Baroque violin" checked>Baroque violin</label>
+<label>
+<input type="checkbox" name="instrument" value="Viola d’amore" checked>Viola d’amore</label></div>
+<div class="other-row">
+<input id="other" aria-label="Another instrument" placeholder="Type an instrument" maxlength="40" autocomplete="off" value="Theorbo">
+<button class="button quiet" type="button">Add</button></div></fieldset>
+<div class="actions">
+<button class="button" type="button">Save changes</button>
+<a class="link" href="journals.html">Cancel</a></div></form>
+<div class="danger-zone">
+<p class="hint">This journal has 44 sessions, so it can’t be deleted. To delete it, first move each session to another journal or delete it.</p></div></div>
+</main>
+<div id="notice" class="notice" role="alert" hidden></div>
+</body>
+</html>
