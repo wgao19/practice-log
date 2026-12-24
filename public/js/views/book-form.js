@@ -5,7 +5,8 @@ import { addBook, removeBook, store, updateBook } from '../store.js';
 
 /**
  * What the form starts with. `id` is null for a new journal. `ticked` is in the order
- * chosen, and `typed` has every instrument that isn't offered, ticked or not.
+ * chosen, and `typed` has every instrument that isn't offered, ticked or not. `saving`
+ * is true while a save is on its way, and `form` is the form on the page.
  */
 function newDraft({ id, name, instruments }) {
   const ticked = instruments.map((i) => findInstrument(OFFERED, i) ?? i);
@@ -35,8 +36,8 @@ export function editBookView(app) {
 }
 
 function formView(app, book) {
-  if (store.book?.id !== book.id) store.book = newDraft(book);
-  const draft = store.book;
+  const draft = store.bookForms.get(book.id) ?? newDraft(book);
+  store.bookForms.set(book.id, draft);
   return {
     el: h('div', { class: 'page' },
       h('h1', { id: 'book-title' }, book.id === null ? 'New journal' : 'Edit journal'),
@@ -44,10 +45,12 @@ function formView(app, book) {
       book.id !== null && deleting(app, book)),
     leave() {
       // Keep what's typed, but not an untouched form: the journal may change elsewhere.
-      if (store.book === draft && !draft.other && !Object.keys(changes(draft)).length) store.book = null;
+      if (!draft.other && !Object.keys(changes(draft)).length) forget(draft);
     },
   };
 }
+
+const forget = (draft) => { if (store.bookForms.get(draft.id) === draft) store.bookForms.delete(draft.id); };
 
 function bookForm(app, draft) {
   const error = h('p', { class: 'field-error', id: 'name-error', 'aria-live': 'polite' });
@@ -112,18 +115,28 @@ function bookForm(app, draft) {
     let { id } = draft;
     if (id === null) ({ id } = await addBook({ instruments: [], ...fields }));
     else if (Object.keys(fields).length) await updateBook(id, fields);
-    if (store.book === draft) store.book = null;
+    forget(draft);
     // They may have moved on while it was saving.
-    if (/^#\/(journals|new-journal|edit-journal\/.*)$/.test(location.hash)) app.go('journals', `journal-${id}`);
+    if (['#/journals', draft.id === null ? '#/new-journal' : `#/edit-journal/${id}`].includes(location.hash)) app.go('journals', `journal-${id}`);
+  }
+
+  /** Nothing can be typed meanwhile, because it would be lost once this is saved. */
+  async function saveOnce() {
+    draft.saving = draft.form.inert = true;
+    try {
+      await save();
+    } finally {
+      draft.saving = draft.form.inert = false; // maybe not this form: they may have left and come back
+    }
   }
 
   typed.append(...draft.typed.map(chip));
-  return h('form', {
+  const form = h('form', {
     class: 'entry-form book-form', novalidate: true, 'aria-labelledby': 'book-title',
     onsubmit: (e) => {
       e.preventDefault();
       addOther();
-      if (checkName()) app.run(button, save);
+      if (checkName()) app.run(button, saveOnce).then(() => { if (form.isConnected && document.activeElement === document.body) button.focus(); });
       else name.focus();
     },
   },
@@ -138,7 +151,10 @@ function bookForm(app, draft) {
       h('button', { class: 'button quiet', type: 'button', onclick: () => { addOther(); other.focus(); } }, 'Add')),
     status),
   h('div', { class: 'actions' }, button,
-    h('a', { class: 'link', href: '#/journals', onclick: () => { store.book = null; } }, 'Cancel')));
+    h('a', { class: 'link', href: '#/journals', onclick: () => forget(draft) }, 'Cancel')));
+  draft.form = form;
+  form.inert = Boolean(draft.saving);
+  return form;
 }
 
 /** The end of the form: a way to delete the journal, or why it can't be. */
@@ -161,7 +177,7 @@ function deleting(app, { id, name }) {
       class: 'button', type: 'button',
       onclick: () => app.run(button, async () => {
         await removeBook(id);
-        if (store.book?.id === id) store.book = null;
+        store.bookForms.delete(id);
         if (location.hash === `#/edit-journal/${id}`) app.go('journals');
       }),
     }, 'Delete journal');

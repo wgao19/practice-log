@@ -10,8 +10,8 @@ export async function listBooks(db, userId) {
 }
 
 export async function addBook(db, userId, { name, instruments = [] }) {
-  const [row] = await db.query('INSERT INTO books (user_id, name, instruments) VALUES ($1, $2, $3) RETURNING *',
-    [userId, checkName(name), checkInstruments(instruments)]);
+  const [row] = await db.query('INSERT INTO books (user_id, name, instruments, created_at) VALUES ($1, $2, $3, $4) RETURNING *',
+    [userId, checkName(name), checkInstruments(instruments), Date.now()]);
   return toJson(row);
 }
 
@@ -102,4 +102,4 @@ function checkInstruments(instruments) {
   return tidied;
 }
 
-const toJson = (row) => ({ id: row.id, name: row.name, instruments: row.instruments });
+const toJson = (row) => ({ id: row.id, name: row.name, instruments: row.instruments, createdAt: row.created_at });

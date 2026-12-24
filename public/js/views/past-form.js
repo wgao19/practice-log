@@ -1,6 +1,7 @@
 import { dateField } from '../date-field.js';
 import { h } from '../dom.js';
 import { day as formatDay, duration, timeRange } from '../format.js';
+import { journalChoice } from '../journal-choice.js';
 import { readLine } from '../line.js';
 import { localDay, pastTimes } from '../stats.js';
 import { addPast, now, store } from '../store.js';
@@ -13,7 +14,8 @@ const FILLED = [['type'], ['day'], ['time'], ['hours', 'minutes'], ['notes']];
 
 /**
  * An empty form for the person logged in. Each key is the name of a field, except
- * `handle` and `byHand`, the fields changed by hand, which the line leaves alone.
+ * `handle`; `byHand`, the fields changed by hand, which the line leaves alone; and
+ * `into`, the journal and instrument, once picked.
  */
 export const newPast = () => ({
   handle: store.handle, byHand: new Set(),
@@ -29,6 +31,7 @@ export const newPast = () => ({
  */
 export function pastForm(app, { onSaved, onCancel }) {
   const draft = store.past;
+  const journal = journalChoice(app, { draft, field: true });
   const total = h('strong');
   const totalLabel = h('span');
   const range = h('span', { class: 'past-range' });
@@ -68,11 +71,13 @@ export function pastForm(app, { onSaved, onCancel }) {
       if (times.error) return control(times.field).focus();
       app.run(button, async () => {
         const { day, startedAt, endedAt } = times;
-        onSaved(await addPast({ type: draft.type, day, startedAt, endedAt, notes: draft.notes.trim() }));
+        const fields = { type: draft.type, day, startedAt, endedAt, notes: draft.notes.trim() };
+        onSaved(await journal.send((into) => addPast({ ...fields, ...into })));
       });
     },
   },
   h('div', {}, h('label', {}, 'Describe it in one line', line), hint),
+  journal.el,
   typePicker('type', draft.type),
   h('div', { class: 'when' },
     date.el,

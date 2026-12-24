@@ -49,6 +49,10 @@ and desktop, in light and dark.
 - `public/js/types.js`: the session types, their wording and the picker.
 - `public/js/instruments.js`: the instruments the journal form offers, and matching what's
   typed to them. Pure; tested in Node.
+- `public/js/recording.js`: which journal and instrument a session goes to, and the rows
+  and words for choosing. Pure; tested in Node.
+- `public/js/choice-list.js`, `journal-choice.js`: a button that opens a list to choose
+  from, for any screen, and the choice of a journal and instrument made with it.
 - `public/js/date-field.js`, `file-field.js`: the calendar for picking a date, and
   the field for choosing a file.
 - `public/js/charts.js`, `staff.js`: the charts and pencils, and the timer's
