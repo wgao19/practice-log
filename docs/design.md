@@ -247,6 +247,15 @@ still see each instrument in Stats.
   outside it, Escape or Back closes it without changing anything, or pressing what's under it. It opens scrolled
   to the current choice, with the focus on it, and closing it returns the focus to
   the button.
+- **The lists on Practice, Journal and Stats have no heading**, because the button already
+  says what's chosen, and the list marks it. "Journals" and "Instruments" stay inside the
+  list in Stats, to tell the two apart. A list opened from a field in a form is headed with
+  the field's label.
+- **Screen readers still hear what's being chosen**: the lists are "Choose a journal",
+  "Choose an instrument" (on Practice with only one journal) and "Choose what to count". The
+  buttons are "Journal: Viola", "Instrument: Flute" and "Stats for: Viola".
+- **A name isn't said twice.** Beside a journal's name, its list has its only instrument, but
+  not when that's also the journal's name, in any capitals.
 - When there isn't room, the journal's name is cut short with an ellipsis and the
   instrument stays. The list has the whole name.
 
@@ -285,7 +294,8 @@ still see each instrument in Stats.
 
 ### Stats
 
-- The choice is beside the title, because it's for the whole page. The years stay in
+- The choice is beside the title, because it's for the whole page. On wider screens its list
+  lines up with the button's right edge, so it stays within the page's content. The years stay in
   their own section, and narrow what's already chosen.
 - Its list has all journals, each journal, then each instrument, with all-time
   totals. An instrument is counted across journals. With one journal, the list

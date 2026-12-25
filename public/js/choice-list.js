@@ -4,18 +4,20 @@ let lists = 0;
 
 /**
  * A button that opens a list to choose one thing from: a sheet from the bottom on phones, and
- * beside the button on wider screens. `title()` heads the list. `rows()` gives `{ heading }` or
- * `{ name, note, part, current, value }`. Both are called as it opens. `foot` is a link, as
- * `{ text, href }`. Returns `button`, to fill in, and `el`, which holds both.
+ * beside the button on wider screens. `title()` heads the list, or `label()` names it for screen
+ * readers only. `rows()` gives `{ heading }` or `{ name, note, part, current, value }`. They are
+ * called as it opens. `foot` is a link, as `{ text, href }`. With `end`, the list lines up with
+ * the button's right edge instead of its left. Returns `button`, to fill in, and `el`, which
+ * holds both.
  *
  * It's a modal dialog rather than a popover, because pressing beside a popover also presses
  * whatever is there.
  */
-export function choiceList({ title, rows, onpick, foot, ...props }) {
+export function choiceList({ title, label, rows, onpick, foot, end = false, ...props }) {
   const id = `choices-${++lists}`;
   const button = h('button', { type: 'button', 'aria-haspopup': 'dialog', ...props, onclick: open });
   const list = h('dialog', {
-    class: 'choices', id, 'aria-labelledby': `${id}-title`,
+    class: 'choices', id, 'aria-labelledby': title && `${id}-title`,
     onclick: (e) => { if (isOutside(e)) list.close(); },
     onclose: closed,
   });
@@ -27,8 +29,9 @@ export function choiceList({ title, rows, onpick, foot, ...props }) {
         type: 'button', class: part ? 'part' : 'whole', 'aria-current': current && 'true',
         onclick: () => { list.close(); onpick(value); },
       }, h('b', {}, name), note && h('span', {}, note)));
+    if (label) list.setAttribute('aria-label', label());
     list.replaceChildren(
-      h('h2', { id: `${id}-title` }, title()),
+      ...(title ? [h('h2', { id: `${id}-title` }, title())] : []),
       ...rows().map(row),
       // Takes the place of the entry that open() added, so Back returns to this page.
       ...(foot ? [h('a', { class: 'link apart', href: foot.href, onclick: (e) => { e.preventDefault(); location.replace(foot.href); } }, foot.text)] : []));
@@ -77,7 +80,7 @@ export function choiceList({ title, rows, onpick, foot, ...props }) {
     list.style.maxHeight = `min(32rem, ${Math.max(above ? over : below, 200)}px)`;
     const { offsetWidth: width, offsetHeight: height } = list;
     const room = document.documentElement.clientWidth - width;
-    list.style.left = `${Math.max(0, Math.min(at.left, room - gap)) + window.scrollX}px`;
+    list.style.left = `${Math.max(0, Math.min(end ? at.right - width : at.left, room - gap)) + window.scrollX}px`;
     list.style.top = `${(above ? at.top - gap - height : at.bottom + gap) + window.scrollY}px`;
   }
 

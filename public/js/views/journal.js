@@ -53,7 +53,7 @@ export function journalView(app, at) {
   }
 
   const choice = store.books.length > 1 && choiceList({
-    title: () => 'Read',
+    label: () => 'Choose a journal',
     class: 'journal-pick',
     rows: () => [
       { name: 'All journals', note: timeOf(finished()), value: null, current: !readingBook() },
@@ -105,7 +105,7 @@ export function journalView(app, at) {
     if (choice) {
       const name = book?.name ?? 'All journals';
       choice.button.replaceChildren(h('b', {}, name));
-      choice.button.setAttribute('aria-label', `Read: ${name}`);
+      choice.button.setAttribute('aria-label', `Journal: ${name}`);
     }
     const none = !shown().length;
     toggle.hidden = none;

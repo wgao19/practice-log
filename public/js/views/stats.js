@@ -30,7 +30,8 @@ export function statsView() {
   const body = h('div');
   let year = ''; // the one looked back at, or none for the past year
   const choice = asks(store.books) && choiceList({
-    title: () => 'Show',
+    label: () => 'Choose what to count',
+    end: true,
     class: 'journal-pick',
     rows: () => {
       const { all, journals, instruments, chosen } = options();
@@ -47,7 +48,7 @@ export function statsView() {
     const { all, chosen, journals } = options();
     if (choice) {
       choice.button.replaceChildren(h('span', { class: 'which' }, h('b', {}, chosen.name), chosen.kind && [' ', h('i', {}, chosen.kind)]));
-      choice.button.setAttribute('aria-label', `Show: ${[chosen.name, chosen.kind].filter(Boolean).join(', ')}`);
+      choice.button.setAttribute('aria-label', `Stats for: ${[chosen.name, chosen.kind].filter(Boolean).join(', ')}`);
     }
     body.replaceChildren(...numbers(chosen.sessions, {
       name: chosen === all ? '' : [chosen.name, chosen.kind].filter(Boolean).join(', '),

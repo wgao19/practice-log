@@ -68,7 +68,8 @@ export function placeOf(books, { bookId, instrument }, one) {
 /**
  * The rows to choose from: `{ heading }`, or `{ name, note, part, value }` where `part` is a
  * row under a heading. `none` offers "No instrument" where there are several. `current` is
- * what a saved session has, which stays on offer even if its journal no longer has it.
+ * what a saved session has, which stays on offer even if its journal no longer has it. A
+ * journal's only instrument is its note, unless they have the same name.
  */
 export function choices(books, { none = false, current } = {}) {
   return books.flatMap(({ id, name, instruments }) => {
@@ -81,7 +82,11 @@ export function choices(books, { none = false, current } = {}) {
     if (gone || unmarked || (none && instruments.length > 1)) parts.push({ name: NONE, value: value(null) });
 
     if (books.length === 1) return parts;
-    if (parts.length < 2) return [{ name, note: instruments[0], value: value(instruments[0] ?? null) }];
+    if (parts.length < 2) {
+      const [only = null] = instruments;
+      const same = only?.toLowerCase() === name.toLowerCase();
+      return [{ name, note: same ? null : only, value: value(only) }];
+    }
     return [{ heading: name }, ...parts.map((row) => ({ ...row, part: true }))];
   });
 }
