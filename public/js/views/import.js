@@ -6,7 +6,7 @@ import { fileField } from '../file-field.js';
 import { day as formatDay, plural, timeRange } from '../format.js';
 import { journalChoice } from '../journal-choice.js';
 import { localDay } from '../stats.js';
-import { finished, importPast, now, store } from '../store.js';
+import { finished, importPast, now, readBook, store } from '../store.js';
 import { TYPES } from '../types.js';
 import { NOTES_MAX } from './entry-form.js';
 import { sessionText } from './session-text.js';
@@ -328,7 +328,7 @@ function found(app, results, at, { since, onOrder, onPart, onAdded }) {
         const done = h('h2', { class: 'import-done', tabindex: -1 }, `Added ${plural(added, 'session')}${book ? ` to ${book.name}` : ''}`);
         results.replaceChildren(done,
           h('p', {}, already > 0 && `${already.toLocaleString()} ${already === 1 ? 'was' : 'were'} already in ${mine()}. `,
-            h('a', { href: '#/journal', onclick: () => { if (book) store.reading = book.id; } }, `Open ${book?.name ?? 'the journal'}`)));
+            h('a', { href: '#/journal', onclick: () => { if (book) readBook(book.id); } }, `Open ${book?.name ?? 'the journal'}`)));
         if (results.isConnected) done.focus();
       } catch (err) {
         if (err.added && store.importing === file && results.isConnected) onPart();

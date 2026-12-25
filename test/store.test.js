@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addBook, importPast, loadSessions, moveTo, parts, pause, readingBook, remove, removeBook, running, store, takeStart, updateBook } from '../public/js/store.js';
+import { addBook, current, importPast, loadSessions, moveTo, parts, pause, pick, readBook, readingBook, remove, removeBook, running, store, takeStart, updateBook } from '../public/js/store.js';
 
 const session = { id: 7, startedAt: 1, endedAt: null, notes: '', pauses: [] };
 const reply = (status, data) => ({ status, ok: status < 400, json: async () => data });
@@ -91,6 +91,22 @@ test('reading one journal goes back to all when it’s gone, or the only one', (
   assert.equal(readingBook(), undefined);
   Object.assign(store, { books: [second], reading: 2 });
   assert.equal(readingBook(), undefined);
+});
+
+test('choosing a journal to read chooses it for recording, and the other way round', () => {
+  const [viola, early] = [{ id: 1, name: 'Viola', instruments: ['Viola'] }, { id: 2, name: 'Early', instruments: ['Violin', 'Harpsichord'] }];
+  Object.assign(store, { books: [viola, early], sessions: [], reading: null, picked: null });
+  pick({ bookId: 2, instrument: 'Harpsichord' });
+  assert.equal(readingBook(), undefined); // all stay on show
+  readBook(2);
+  assert.deepEqual(current(), { bookId: 2, instrument: 'Harpsichord' });
+  readBook(1);
+  assert.deepEqual(current(), { bookId: 1, instrument: 'Viola' });
+  pick({ bookId: 2, instrument: 'Violin' });
+  assert.equal(readingBook(), early);
+  readBook(null);
+  assert.deepEqual(current(), { bookId: 2, instrument: 'Violin' });
+  Object.assign(store, { books: [], reading: null, picked: null });
 });
 
 test('the journal an empty one’s link asked for is used once', () => {

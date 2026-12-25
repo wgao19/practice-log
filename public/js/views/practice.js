@@ -26,7 +26,12 @@ function idleView(app, into) {
   const weekMs = sumBetween(totals, week, addDays(week, 7));
 
   let type = 'practice';
-  const journal = journalChoice(app, { draft: { into } });
+  const draft = { into };
+  const journal = journalChoice(app, {
+    draft,
+    // This is a choice of where to record, so a past session half filled in takes it too.
+    onchange: () => { if (store.past) store.past.into = draft.into; },
+  });
   const startButton = h('button', {
     class: 'button big', type: 'button',
     onclick: () => app.run(startButton, async () => {

@@ -37,6 +37,17 @@ test('recording starts on a journal made since the newest session', () => {
   assert.deepEqual(lastUsed([mine, { ...early, createdAt: null }], [session(1, 'Viola', 50)]), into(1, 'Viola'));
 });
 
+test('recording starts on the choice made last', () => {
+  const books = [mine, early, plain]; // the last one was made at 200
+  const picked = (bookId, instrument, at) => ({ bookId, instrument, at });
+  assert.deepEqual(lastUsed(books, [], picked(1, 'Viola', 210)), into(1, 'Viola'));
+  assert.deepEqual(lastUsed(books, [session(3, null, 220)], picked(1, 'Viola', 210)), into(3, null));
+  assert.deepEqual(lastUsed(books, [session(2, 'Harpsichord', 150)], picked(1, 'Viola', 190)), into(3, null));
+  // The journal is gone, or the instrument is.
+  assert.deepEqual(lastUsed(books, [session(2, 'Harpsichord', 205)], picked(9, 'Viola', 210)), into(2, 'Harpsichord'));
+  assert.deepEqual(lastUsed(books, [session(2, 'Harpsichord', 205)], picked(2, 'Viola da gamba', 210)), into(2, 'Harpsichord'));
+});
+
 test('an instrument that has left the journal isn’t started on', () => {
   const sessions = [session(2, 'Viola da gamba', 300), session(1, 'Viola', 290), session(2, null, 280), session(2, 'harpsichord', 270)];
   assert.deepEqual(lastUsed([mine, early], sessions), into(2, 'Harpsichord'));
