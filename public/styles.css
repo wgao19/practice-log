@@ -472,6 +472,9 @@ button.month-day:hover { background: var(--paper-shade); }
 /* Where it belongs, when that isn't plain already. */
 .entry-journal { margin-bottom: var(--space-1); font-weight: 650; overflow-wrap: anywhere; }
 .entry-journal i { font-style: normal; font-weight: 400; color: var(--ink-soft); }
+/* In place of an entry that moved. The margin keeps its day in sight too. */
+.entry-moved { overflow-wrap: anywhere; scroll-margin-top: 7rem; }
+.entry-moved .link { min-height: var(--tap); }
 .entry-meta { display: flex; flex-wrap: wrap; gap: .25rem .875rem; color: var(--ink-soft); }
 .entry-type { color: var(--ink); font-weight: 650; }
 .entry-notes { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0; font-size: 1.1875rem; line-height: 1.55; }

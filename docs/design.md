@@ -276,9 +276,12 @@ still see each instrument in Stats.
   instrument says nothing about that, because everything logged before journals has none.
 - **Saving a session always lands on it.** If its journal isn't the one on show, the
   page changes to that journal.
-- **Moving an entry** out of the journal on show takes it off the page, and a line
-  above the month says where it went, with a link. It goes at the next press in
-  the journal.
+- **Moving an entry** out of the journal on show takes it off the page, and a line in
+  its place, in its day, says where it went, with a link. Anywhere else it would be off
+  the screen. The page doesn't scroll, unless the line would be out of sight.
+  The calendar and the total change at once, but the day's heading and the month stay
+  for as long as the line does, also with nothing left in them. It goes at the next
+  press elsewhere in the journal, and what was pressed stays where it is on the screen.
 - In an empty journal, "Go to Practice", "Add a past session" and "Add existing
   sessions" all start on that journal.
 

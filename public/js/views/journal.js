@@ -33,9 +33,11 @@ export function journalView(app, at) {
   let byYear = false;    // choosing a month instead of a day
   let searching = false;
   let drawn = {};        // what the list shows: the journal, the month, and every session when it was drawn
+  let gone = null;       // the id of an entry just moved to a journal that isn't on show: a line is in its place
+  let bare = false;      // that line was all there was, so what's left has to be drawn
   const body = h('div');
 
-  const { el: filters, search, matches, clear } = sessionFilters({ onchange: draw });
+  const { el: filters, search, matches, clear } = sessionFilters({ onchange: () => { gone = null; draw(); } });
   const toggle = h('button', {
     class: 'button quiet', type: 'button', 'aria-expanded': 'false',
     onclick: () => {
@@ -108,9 +110,10 @@ export function journalView(app, at) {
       choice.button.setAttribute('aria-label', `Journal: ${name}`);
     }
     const none = !shown().length;
-    toggle.hidden = none;
-    filters.hidden = none || !searching;
-    if (none) {
+    // The line about the only entry stays where it is, and so does what's around it.
+    toggle.hidden = none && !(gone && searching);
+    filters.hidden = toggle.hidden || !searching;
+    if (none && !gone) {
       body.replaceChildren(...(book ? nothingIn(book) : [empty()]));
     } else if (!searching) {
       drawMonth();
@@ -123,19 +126,44 @@ export function journalView(app, at) {
 
   /** After an entry is saved or deleted: its form is gone, so the focus needs somewhere to go. */
   function changed(id) {
-    draw();
     const session = finished().find((s) => s.id === id);
-    if (session && !shown().includes(session)) {
-      const { name } = store.books.find((b) => b.id === session.bookId) ?? { name: 'another journal' };
-      moved.replaceChildren(`Moved to ${name}. `, h('button', { class: 'link', type: 'button', onclick: () => open(session) }, 'See it there'));
-    }
+    gone = session && !shown().includes(session) ? id : null;
+    draw();
     const other = [searching ? toggle : title, choice?.button].find((el) => el?.checkVisibility());
-    (document.getElementById(`entry-${id}`) ?? other)?.focus({ preventScroll: true });
+    const el = document.getElementById(`entry-${id}`) ?? other;
+    el?.focus({ preventScroll: true });
+    // The form was taller, so its place can be above the screen.
+    if (gone && el.getBoundingClientRect().top < 0) el.scrollIntoView();
+  }
+
+  /** Where an entry went, in its place. The focus goes to it, so it isn't a status too: that would say it twice. */
+  function movedLine(session) {
+    const { name } = store.books.find((b) => b.id === session.bookId) ?? { name: 'another journal' };
+    return h('p', { class: 'entry-moved', id: `entry-${session.id}`, tabindex: -1 },
+      `Moved to ${name}. `, h('button', { class: 'link', type: 'button', onclick: () => open(session) }, 'See it there'));
+  }
+
+  /**
+   * Takes that line away at a press on something else, before the press does its work. What
+   * was pressed stays where it is on the screen. Nothing is drawn again, so an open form stays.
+   */
+  function dropLine({ target }) {
+    const line = gone && document.getElementById(`entry-${gone}`);
+    if (!line || line.contains(target)) return;
+    gone = null;
+    const before = target.getBoundingClientRect().top;
+    const day = line.closest('.day');
+    const inSearch = day.closest('.month');
+    line.remove();
+    if (!day.querySelector('.entry')) day.remove();
+    if (!inSearch?.querySelector('.day')) inSearch?.remove();
+    bare = !body.querySelector('.entry');
+    window.scrollBy(0, target.getBoundingClientRect().top - before);
   }
 
   /** Shows an entry in its own journal. */
   function open({ id, bookId, day }) {
-    moved.replaceChildren();
+    gone = null;
     readBook(bookId);
     month = day.slice(0, 7);
     byYear = false;
@@ -148,7 +176,7 @@ export function journalView(app, at) {
 
   function drawMonth() {
     const inMonth = (m) => shown().filter((s) => s.day.startsWith(m));
-    if (!inMonth(month).length) month = next(-1, 'month') ?? next(1, 'month'); // nothing in it, or not any more
+    if (!inMonth(month).length && !gone) month = next(-1, 'month') ?? next(1, 'month'); // nothing in it, or not any more
     title.textContent = byYear ? month.slice(0, 4) : monthName(month);
     title.setAttribute('aria-label', byYear ? `${title.textContent}, back to days` : `${title.textContent}, choose a month`);
     title.setAttribute('aria-expanded', String(byYear));
@@ -160,9 +188,15 @@ export function journalView(app, at) {
       if (had && button.disabled) title.focus();
     }
     calendar.replaceChildren(byYear ? yearOf(inMonth) : daysOf(month));
-    drawList(inMonth(month));
+    drawList(listed((s) => s.day.startsWith(month)));
     earlier.hidden = byYear || !next(-1);
     if (!earlier.hidden) earlier.textContent = `Go to ${monthName(next(-1))}`;
+  }
+
+  /** The sessions on show that are `wanted`, and the one just moved away, for the line in its place. */
+  function listed(wanted) {
+    const here = new Set(shown());
+    return finished().filter((s) => s.id === gone || (here.has(s) && wanted(s)));
   }
 
   /** The month's entries. Left alone when nothing in them changed, so one being edited stays open. */
@@ -216,10 +250,9 @@ export function journalView(app, at) {
 
   function found() {
     const sessions = shown().filter(matches);
-    if (!sessions.length) return [h('p', { class: 'empty', role: 'status' }, 'No sessions match.')];
     return [
-      h('p', { class: 'empty', role: 'status' }, totalOf(sessions)),
-      ...[...Map.groupBy(sessions, (s) => s.day.slice(0, 7))].sort(([a], [b]) => (a < b ? 1 : -1))
+      h('p', { class: 'empty', role: 'status' }, sessions.length ? totalOf(sessions) : 'No sessions match.'),
+      ...[...Map.groupBy(listed(matches), (s) => s.day.slice(0, 7))].sort(([a], [b]) => (a < b ? 1 : -1))
         .map(([m, inMonth]) => h('section', { class: 'month' }, h('h2', {}, monthName(m)), days(inMonth))),
     ];
   }
@@ -232,20 +265,24 @@ export function journalView(app, at) {
         h('h3', { class: 'day-date' },
           h('span', { class: 'day-number' }, String(Number(date.slice(8)))),
           h('span', {}, formatDay(date, { weekday: 'long' }))),
-        h('div', { class: 'day-entries' }, entries.map((s) => entry(app, s, full, changed)))));
+        h('div', { class: 'day-entries' }, entries.map((s) => (s.id === gone ? movedLine(s) : entry(app, s, full, changed))))));
   }
 
   draw();
-  return {
-    el: h('div', {
-      class: 'page wide journal',
-      // Where an entry went is said until the next press.
-      onclick: ({ target }) => { if (!moved.contains(target)) moved.replaceChildren(); },
+  const el = h('div', {
+    class: 'page wide journal',
+    // What was moved is said until the next press.
+    onclick: ({ target }) => {
+      if (!moved.contains(target)) moved.replaceChildren();
+      // Only now, so that an arrow starts from the month it was pressed in.
+      if (bare) { bare = false; draw(); }
     },
-    h('div', { class: 'section-head' }, h('h1', {}, choice ? choice.button : 'Journal'), toggle),
-    filters, moved, body,
-    choice && choice.el), // only the list: the button is in the title
-  };
+  },
+  h('div', { class: 'section-head' }, h('h1', {}, choice ? choice.button : 'Journal'), toggle),
+  filters, moved, body,
+  choice && choice.el); // only the list: the button is in the title
+  el.addEventListener('click', dropLine, { capture: true });
+  return { el };
 }
 
 /** A journal with no entries, and the ways to add one to it. */
