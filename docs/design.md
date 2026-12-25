@@ -282,6 +282,8 @@ still see each instrument in Stats.
   The calendar and the total change at once, but the day's heading and the month stay
   for as long as the line does, also with nothing left in them. It goes at the next
   press elsewhere in the journal, and what was pressed stays where it is on the screen.
+  If something else was opened while it was saving, so that its place isn't on show, the
+  line is above the month instead.
 - In an empty journal, "Go to Practice", "Add a past session" and "Add existing
   sessions" all start on that journal.
 

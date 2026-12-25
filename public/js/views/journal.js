@@ -126,22 +126,31 @@ export function journalView(app, at) {
 
   /** After an entry is saved or deleted: its form is gone, so the focus needs somewhere to go. */
   function changed(id) {
+    if (!body.isConnected) return; // they've moved on
     const session = finished().find((s) => s.id === id);
-    gone = session && !shown().includes(session) ? id : null;
+    const left = session && !shown().includes(session);
+    // Another month, journal or search may have been opened while it was saving.
+    const inPlace = left && !byYear && body.querySelector(`#entry-${id}`);
+    gone = inPlace ? id : null;
+    moved.replaceChildren(...(left && !inPlace ? whereTo(session) : []));
     draw();
     const other = [searching ? toggle : title, choice?.button].find((el) => el?.checkVisibility());
     const el = document.getElementById(`entry-${id}`) ?? other;
     el?.focus({ preventScroll: true });
+    if (!gone) return;
     // The form was taller, so its place can be above the screen.
-    if (gone && el.getBoundingClientRect().top < 0) el.scrollIntoView();
+    const { top, bottom } = el.getBoundingClientRect();
+    if (top < 0 || bottom > window.innerHeight) el.scrollIntoView();
   }
 
-  /** Where an entry went, in its place. The focus goes to it, so it isn't a status too: that would say it twice. */
-  function movedLine(session) {
+  /** Where an entry went, with a link. */
+  function whereTo(session) {
     const { name } = store.books.find((b) => b.id === session.bookId) ?? { name: 'another journal' };
-    return h('p', { class: 'entry-moved', id: `entry-${session.id}`, tabindex: -1 },
-      `Moved to ${name}. `, h('button', { class: 'link', type: 'button', onclick: () => open(session) }, 'See it there'));
+    return [`Moved to ${name}. `, h('button', { class: 'link', type: 'button', onclick: () => open(session) }, 'See it there')];
   }
+
+  /** The same, in its place. The focus goes to it, so it isn't a status too: that would say it twice. */
+  const movedLine = (session) => h('p', { class: 'entry-moved', id: `entry-${session.id}`, tabindex: -1 }, whereTo(session));
 
   /**
    * Takes that line away at a press on something else, before the press does its work. What
@@ -158,12 +167,13 @@ export function journalView(app, at) {
     if (!day.querySelector('.entry')) day.remove();
     if (!inSearch?.querySelector('.day')) inSearch?.remove();
     bare = !body.querySelector('.entry');
-    window.scrollBy(0, target.getBoundingClientRect().top - before);
+    if (target.isConnected) window.scrollBy(0, target.getBoundingClientRect().top - before);
   }
 
   /** Shows an entry in its own journal. */
   function open({ id, bookId, day }) {
     gone = null;
+    moved.replaceChildren();
     readBook(bookId);
     month = day.slice(0, 7);
     byYear = false;
