@@ -94,3 +94,7 @@ a branch in it, and add the `design` label. No issue is needed. Keep it a draft
 until it's ready, because the team picks up any design PR that isn't. Say in the
 description what changed and why, and anything that's deliberate but might look
 like a mistake. The team then updates the docs, reviews it and merges it.
+
+**Found something in a design review that the team should build?** File an issue and
+make it a sub-issue of #5, or nobody will pick it up: `docs/team/flow.md`, "Design
+issues".
