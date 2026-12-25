@@ -132,8 +132,8 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 ## Journals and instruments
 
-Being built. The Journals page, the form and recording into a journal are done. Reading
-(#39), importing (#40), Stats (#41) and existing sessions (#49) are still to come. The mockups are in `docs/design/books/`: open `index.html`. If they
+Being built. The Journals page, the form, recording into a journal and reading one are done.
+Importing (#40), Stats (#41) and existing sessions (#49) are still to come. The mockups are in `docs/design/books/`: open `index.html`. If they
 and this section disagree, this section wins. The plan is in issue #34, which
 says "book" for what the screens call a journal.
 
@@ -249,7 +249,8 @@ still see each instrument in Stats.
 ### Reading
 
 - With more than one journal, the title of the page is the choice: "All journals" or
-  one of them. The times in the list are for the month on show.
+  one of them. The times in the list are for the month on show, or for the year in the
+  year view, or for what was found while searching.
 - It opens on all of them, and the choice lasts until the app is reloaded. It's
   separate from what Practice records into.
 - The calendar, the total, the year view, the arrows and search all follow it.
@@ -257,7 +258,8 @@ still see each instrument in Stats.
   time whichever is on show. The calendar's pencils do too.
 - With all shown, an entry says its journal, and its instrument if that journal has
   several. With one shown, it says only the instrument, and nothing if there's only
-  one. An entry whose instrument isn't its journal's only one always says it.
+  one. An entry whose instrument isn't its journal's only one always says it. One with no
+  instrument says nothing about that, because everything logged before journals has none.
 - **Saving a session always lands on it.** If its journal isn't the one on show, the
   page changes to that journal.
 - **Moving an entry** out of the journal on show takes it off the page, and a line

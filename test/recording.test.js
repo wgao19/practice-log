@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asks, choices, describe, lastUsed, onOffer } from '../public/js/recording.js';
+import { asks, choices, describe, lastUsed, onOffer, placeOf, startIn } from '../public/js/recording.js';
 
 const mine = { id: 1, name: 'My journal', instruments: ['Viola'], createdAt: null };
 const early = { id: 2, name: 'Early music', instruments: ['Baroque violin', 'Harpsichord'], createdAt: 100 };
@@ -82,4 +82,32 @@ test('a choice made earlier is dropped once its journal or instrument has gone',
   assert.ok(!onOffer([mine, { ...early, instruments: ['Baroque violin'] }], into(2, 'Harpsichord')));
   assert.ok(!onOffer([mine, early], into(2, null)), 'Practice has no “No instrument”');
   assert.ok(onOffer([mine, early], into(2, null), { none: true }));
+});
+
+test('an entry says where it belongs only when that isn’t plain', () => {
+  const books = [mine, early, plain];
+  const all = (...args) => placeOf(books, into(...args), false);
+  const one = (...args) => placeOf(books, into(...args), true);
+  assert.deepEqual(all(1, 'Viola'), { name: 'My journal', instrument: null });
+  assert.deepEqual(all(2, 'Harpsichord'), { name: 'Early music', instrument: 'Harpsichord' });
+  assert.deepEqual(one(1, 'Viola'), { name: null, instrument: null });
+  assert.deepEqual(one(2, 'Harpsichord'), { name: null, instrument: 'Harpsichord' });
+  // Not its journal's only instrument, so it's said.
+  assert.deepEqual(one(1, 'Violin'), { name: null, instrument: 'Violin' });
+  assert.deepEqual(one(3, 'Oboe'), { name: null, instrument: 'Oboe' });
+  assert.deepEqual(one(1, 'viola'), { name: null, instrument: null });
+  // Everything logged before journals has no instrument.
+  assert.deepEqual(all(2, null), { name: 'Early music', instrument: null });
+  assert.deepEqual(all(9, 'Piano'), { name: 'Another journal', instrument: 'Piano' });
+});
+
+test('with one journal, an entry says at most its instrument', () => {
+  assert.deepEqual(placeOf([mine], into(1, null), false), { name: null, instrument: null });
+  assert.deepEqual(placeOf([mine], into(1, 'Viola'), false), { name: null, instrument: null });
+  assert.deepEqual(placeOf([early], into(2, 'Harpsichord'), false), { name: null, instrument: 'Harpsichord' });
+});
+
+test('an empty journal starts on its first instrument, whatever was used last', () => {
+  assert.deepEqual(startIn(early, [session(1, 'Viola', 300)]), into(2, 'Baroque violin'));
+  assert.deepEqual(startIn(plain, [session(1, 'Viola', 300)]), into(3, null));
 });

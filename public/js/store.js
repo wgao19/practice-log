@@ -7,6 +7,8 @@ export const store = {
   sessions: [],       // newest first
   books: [],          // the journals, oldest first: { id, name, instruments, createdAt }. There's always one
   clockOffset: 0,     // server clock minus this device's clock
+  reading: null,      // the id of the journal on show in Journal, or null for all: see readingBook()
+  startOn: null,      // the journal and instrument the next page starts on: see takeStart()
   draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes, into }
   past: null,         // what's typed in the form for a past session: see views/past-form.js
   bookForms: new Map(), // what's typed in each journal's form, by its id: see views/book-form.js
@@ -19,6 +21,16 @@ const removed = new Set();
 export const now = () => Date.now() + store.clockOffset;
 export const running = () => store.sessions.find((s) => !s.endedAt);
 export const finished = () => store.sessions.filter((s) => s.endedAt);
+
+/** The one journal being read, if there's more than one and it still exists. */
+export const readingBook = () => (store.books.length > 1 ? store.books.find((b) => b.id === store.reading) : undefined);
+
+/** What an empty journal's link asked for, once: later visits start as usual. */
+export function takeStart() {
+  const into = store.startOn;
+  store.startOn = null;
+  return into ?? undefined;
+}
 
 export class ApiError extends Error {
   constructor(status, message) {
@@ -99,6 +111,7 @@ export async function logout() {
   store.past = null;
   store.bookForms.clear();
   store.importing = null;
+  store.reading = null;
   forget();
 }
 
