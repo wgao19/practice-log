@@ -109,7 +109,7 @@ export function yearMap(totals, period, name, fromEnd) {
     h('span', { style: { 'grid-column': String(column) } }, formatDay(day, { month: 'short' })));
   const active = days.filter((day) => totals.get(day)).length;
   const scroller = h('div', { class: 'year-scroll' },
-    h('div', { class: 'year', style: { '--weeks': String(weeks) }, role: 'img', 'aria-label': `Time on each day of ${name}: ${plural(active, 'day')} played. The journal lists every session.` },
+    h('div', { class: 'year', style: { '--weeks': String(weeks) }, role: 'img', 'aria-label': `Time on each day of ${name}: ${plural(active, 'day')} played. History lists every session.` },
       h('div', { class: 'year-months' }, labels),
       h('div', { class: 'year-cells' }, cells)));
   if (fromEnd) requestAnimationFrame(() => {

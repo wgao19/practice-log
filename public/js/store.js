@@ -10,7 +10,7 @@ export const store = {
   books: [],          // the journals, oldest first: { id, name, instruments, createdAt }. There's always one
   clockOffset: 0,     // server clock minus this device's clock
   picked: null,       // the journal and instrument last chosen, and when: { bookId, instrument, at }. See pick()
-  reading: null,      // the id of the journal on show in Journal, or null for all: see readBook()
+  reading: null,      // the id of the journal on show in History, or null for all: see readBook()
   counting: null,     // the journal or instrument on show in Stats, or null for everything: { handle, key }
   startOn: null,      // the journal and instrument the next page starts on: see takeStart()
   draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes, into }
@@ -34,13 +34,13 @@ export const readingBook = () => (store.books.length > 1 ? store.books.find((b) 
 /** What a new session starts on, on every page. */
 export const current = () => lastUsed(store.books, store.sessions, store.picked);
 
-/** Remembers a choice of journal and instrument for every page. Journal follows if it shows only one. */
+/** Remembers a choice of journal and instrument for every page. History follows if it shows only one. */
 export function pick({ bookId, instrument }) {
   store.picked = { bookId, instrument, at: now() };
   if (readingBook()) store.reading = bookId;
 }
 
-/** Shows one journal in Journal, or all with null. Recording moves to the one shown. */
+/** Shows one journal in History, or all with null. Recording moves to the one shown. */
 export function readBook(id) {
   store.reading = id;
   const book = readingBook();

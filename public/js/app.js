@@ -12,7 +12,7 @@ import { statsView } from './views/stats.js';
 
 const VIEWS = {
   practice: { title: 'Practice', view: practiceView },
-  journal: { title: 'Journal', view: journalView },
+  journal: { title: 'History', view: journalView },
   stats: { title: 'Stats', view: statsView },
   import: { title: 'Import past sessions', view: importView, under: 'practice' },
   add: { title: 'Add a past session', view: addView, under: 'practice' },

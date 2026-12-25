@@ -41,7 +41,7 @@ export function statsView() {
       return [...rows([all]), { heading: 'Journals' }, ...rows(journals, true), { heading: 'Instruments' }, ...rows(instruments, true)];
     },
     onpick: (key) => { store.counting = { handle: store.handle, key }; draw(); },
-    foot: { text: 'Edit journals', href: '#/journals' },
+    foot: { text: 'Manage journals', href: '#/journals' },
   });
 
   function draw() {

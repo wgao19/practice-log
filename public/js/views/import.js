@@ -328,7 +328,7 @@ function found(app, results, at, { since, onOrder, onPart, onAdded }) {
         const done = h('h2', { class: 'import-done', tabindex: -1 }, `Added ${plural(added, 'session')}${book ? ` to ${book.name}` : ''}`);
         results.replaceChildren(done,
           h('p', {}, already > 0 && `${already.toLocaleString()} ${already === 1 ? 'was' : 'were'} already in ${mine()}. `,
-            h('a', { href: '#/journal', onclick: () => { if (book) readBook(book.id); } }, `Open ${book?.name ?? 'the journal'}`)));
+            h('a', { href: '#/journal', onclick: () => { if (book) readBook(book.id); } }, `Open ${book?.name ?? 'History'}`)));
         if (results.isConnected) done.focus();
       } catch (err) {
         if (err.added && store.importing === file && results.isConnected) onPart();
