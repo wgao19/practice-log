@@ -75,6 +75,15 @@ test('the list has each journal, with its instruments under it if there are seve
   assert.deepEqual(rows([early], { none: true }), ['Baroque violin', 'Harpsichord', 'No instrument']);
 });
 
+test('a journal named after its only instrument says the name once', () => {
+  const viola = { ...mine, name: 'viola' };
+  assert.deepEqual(rows([viola, plain]), ['viola', 'Theory']);
+  assert.deepEqual(rows([viola, plain], { none: true }), ['viola', 'Theory']);
+  assert.deepEqual(choices([viola, plain])[0].value, into(1, 'Viola'));
+  // With several, each is a choice of its own.
+  assert.deepEqual(rows([{ ...viola, instruments: ['Viola', 'Violin'] }, plain]), ['# viola', '- Viola', '- Violin', 'Theory']);
+});
+
 test('a saved session is always offered what it has', () => {
   const books = [mine, early, plain];
   assert.deepEqual(rows(books, { none: true, current: into(2, 'Viola da gamba') }), ['My journal (Viola)', '# Early music',

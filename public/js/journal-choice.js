@@ -58,11 +58,10 @@ export function journalChoice(app, { draft, session, field = false, label: name 
 
   // These can change while the page is open: see send().
   const label = () => (store.books.length === 1 && asks(store.books) ? 'Instrument' : name);
-  const heading = () => (field || label() === 'Instrument' ? label() : 'Record in');
   const id = `journal-${++fields}`;
   const labelText = h('span', { class: 'field-label', id: `${id}-label` });
   const list = choiceList({
-    title: heading,
+    ...(field ? { title: label } : { label: () => (label() === 'Instrument' ? 'Choose an instrument' : 'Choose a journal') }),
     class: field ? 'journal-field' : 'journal-pick',
     'aria-labelledby': field && `${id}-label ${id}-value`,
     rows: () => choices(store.books, options).map((row) => ({ ...row, current: row.value && sameChoice(row.value, value()) })),
@@ -78,7 +77,7 @@ export function journalChoice(app, { draft, session, field = false, label: name 
     labelText.textContent = label();
     if (field) return;
     const { name, instrument } = describe(store.books, value());
-    list.button.setAttribute('aria-label', `${heading()}: ${[name, instrument].filter(Boolean).join(', ')}`);
+    list.button.setAttribute('aria-label', `${label()}: ${[name, instrument].filter(Boolean).join(', ')}`);
   }
 
   const el = field ? h('div', { class: 'field' }, labelText, list.el) : list.el;
