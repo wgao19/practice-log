@@ -51,6 +51,18 @@ test('an import that fails partway says how much went in, and keeps it', async (
   assert.equal(store.sessions.length, 500);
 });
 
+test('every part of an import goes to the journal and instrument chosen', async (t) => {
+  const list = Array.from({ length: 700 }, (_, i) => ({ startedAt: i, endedAt: i + 1 }));
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    sent.push(JSON.parse(body));
+    return reply(201, { sessions: sent.at(-1).sessions.map((s) => ({ ...s, id: 2000 + s.startedAt })) });
+  });
+  store.sessions = [];
+  assert.equal(await importPast(list, { bookId: 2, instrument: null }), 700);
+  assert.deepEqual(sent.map(({ bookId, instrument, sessions }) => [bookId, instrument, sessions.length]), [[2, null, 500], [2, null, 200]]);
+});
+
 test('journals change here only once the server has changed them', async (t) => {
   const first = { id: 1, name: 'My journal', instruments: [] };
   const added = { id: 2, name: 'Early music', instruments: ['Harpsichord'] };

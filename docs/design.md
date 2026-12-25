@@ -132,8 +132,8 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 ## Journals and instruments
 
-Being built. The Journals page, the form, recording into a journal and reading one are done.
-Importing (#40), Stats (#41) and existing sessions (#49) are still to come. The mockups are in `docs/design/books/`: open `index.html`. If they
+Being built. The Journals page, the form, recording into a journal, reading one and importing
+into one are done. Stats (#41) and existing sessions (#49) are still to come. The mockups are in `docs/design/books/`: open `index.html`. If they
 and this section disagree, this section wins. The plan is in issue #34, which
 says "book" for what the screens call a journal.
 
@@ -271,7 +271,10 @@ still see each instrument in Stats.
 ### Importing
 
 - One choice, under the file and above the list, applies to everything ticked. The
-  button names the journal, and so does the page when it's done.
+  button names the journal, and so does the page when it's done, with a link that opens it.
+- It's the field from the forms, called "Add them to", and starts on the last ones used.
+  With one journal and several instruments it's called "Instrument", and nothing names the
+  journal, because there's only one.
 - It's the same for calendar and CSV files. Events already in any journal show as
   "Already added".
 

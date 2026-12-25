@@ -378,13 +378,15 @@ h1 .journal-pick::after { display: inline-block; margin: 0 -1.25rem 0 .75rem; ve
 .import-from input { min-width: 0; }
 .import-summary { display: grid; gap: var(--space-2); margin: var(--space-5) 0 var(--space-2); }
 .import-summary p { overflow-wrap: anywhere; }
-.import-list { min-width: 0; margin: 0; padding: 0; border: 0; }
+:is(.import-to, .import-list) { min-width: 0; margin: 0; padding: 0; border: 0; }
+.import-to .field { max-width: 24rem; margin: var(--space-5) 0 0; }
 .events { margin: var(--space-4) 0 0; padding: 0; list-style: none; }
 .event { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--rule); }
 .event .check { min-width: 0; }
 .event .check input { flex: none; margin: 0; }
 .event :is(input, select, button) { scroll-margin-bottom: 14rem; } /* clear of .import-save */
 .import-done { margin: var(--space-5) 0 var(--space-2); }
+:is(.import-done, .import-done + p, .import-actions .button) { overflow-wrap: anywhere; } /* a journal's name can be one long word */
 .event-text { min-width: 0; overflow-wrap: anywhere; }
 .event-text span { display: block; }
 .event-title { font-weight: 650; }
