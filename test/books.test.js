@@ -210,3 +210,117 @@ test('two past sessions can’t be at the same time, whichever books they’re i
   assert.equal((await call('POST', '/sessions/past', { ...session, bookId })).status, 409);
   assert.deepEqual((await call('POST', '/sessions/import', { sessions: [session], bookId })).sessions, []);
 });
+
+const sessions = async (call) => (await call('GET', '/sessions')).sessions;
+const add = async (call, ago, fields) => (await call('POST', '/sessions/past', past(ago, fields))).session;
+
+test('sessions move together, and nothing else about them changes', async () => {
+  const call = await member();
+  const [first] = await books(call);
+  const piano = await addBook(call, 'Piano lessons', ['Piano']);
+  const strings = await addBook(call, 'Strings', ['Viola', 'Violin']);
+  const old = await add(call, 1, { notes: 'x', type: 'lesson' });
+  await call('PATCH', `/sessions/${old.id}`, { breakMs: MIN });
+  await db.query('INSERT INTO pauses (session_id, started_at, ended_at) VALUES ($1, $2, $3)', [old.id, old.startedAt + MIN, old.startedAt + 2 * MIN]);
+  await db.query('UPDATE sessions SET book_id = NULL WHERE id = $1', [old.id]); // from before books
+  const viola = await add(call, 2, { bookId: strings.id, instrument: 'Viola' });
+  await add(call, 3, { notes: 'stays' });
+  const [a, b, c] = await sessions(call);
+
+  const move = (fields) => call('POST', '/sessions/move', { ids: [old.id, viola.id], ...fields });
+  // "Leave as they are" keeps an instrument the new journal doesn't have.
+  assert.equal((await move({ bookId: piano.id })).status, 204);
+  assert.deepEqual(await sessions(call), [{ ...a, bookId: piano.id }, { ...b, bookId: piano.id }, c]);
+  assert.equal(b.instrument, 'Viola');
+  // As the journal spells it. An id sent twice counts once.
+  assert.equal((await move({ ids: [old.id, viola.id, old.id], bookId: piano.id, instrument: 'piano' })).status, 204);
+  assert.deepEqual((await sessions(call)).map(place), [place({ bookId: piano.id, instrument: 'Piano' }), place({ bookId: piano.id, instrument: 'Piano' }), place(c)]);
+  assert.equal((await move({ bookId: first.id })).status, 204);
+  assert.deepEqual((await sessions(call)).map((s) => s.bookId), [first.id, first.id, first.id]);
+  assert.equal((await call('DELETE', `/books/${piano.id}`)).status, 204);
+});
+
+test('a move with one bad session in it changes nothing', async () => {
+  const clara = await member();
+  const robert = await member('robert');
+  const [first] = await books(clara);
+  const piano = await addBook(clara, 'Piano lessons', ['Piano']);
+  const theirs = await add(robert, 1);
+  const theirBook = await addBook(robert, 'Lieder', ['Piano']);
+  const mine = await add(clara, 1);
+  const { session: { id: running } } = await clara('POST', '/sessions', { day: today(), bookId: first.id });
+  const before = [await sessions(clara), await sessions(robert)];
+
+  const visitor = connect(base);
+  assert.equal((await visitor('POST', '/sessions/move', { ids: [mine.id], bookId: piano.id })).status, 401);
+  const to = { bookId: piano.id, instrument: 'Piano' };
+  for (const [why, status, fields] of [
+    ['someone else’s session', 404, { ids: [mine.id, theirs.id] }],
+    ['one that’s gone', 404, { ids: [mine.id, 999_999_999] }],
+    ['an id that isn’t one', 404, { ids: [mine.id, String(mine.id)] }],
+    ['a running one', 409, { ids: [mine.id, running] }],
+    ['someone else’s journal', 404, { ids: [mine.id], bookId: theirBook.id }],
+    ['no journal', 404, { ids: [mine.id], bookId: undefined }],
+    ['an instrument it doesn’t have', 400, { ids: [mine.id], instrument: 'Tuba' }],
+    ['no sessions', 400, { ids: [] }],
+    ['no list', 400, { ids: mine.id }],
+    ['too many', 400, { ids: Array.from({ length: 10_001 }, (_, i) => i + 1) }],
+  ]) {
+    const res = await clara('POST', '/sessions/move', { ...to, ...fields });
+    assert.equal(res.status, status, why);
+    assert.notEqual(res.error, 'Something went wrong. Try again.', why);
+  }
+  assert.deepEqual([await sessions(clara), await sessions(robert)], before);
+  // The most ids that are allowed, as long as they can be, still fit in a request.
+  const most = Array.from({ length: 10_000 }, (_, i) => Number.MAX_SAFE_INTEGER - i);
+  assert.equal((await clara('POST', '/sessions/move', { ...to, ids: most })).status, 404);
+});
+
+test('two requests at once leave every session in one journal or the other', async () => {
+  const call = await member();
+  const [a, b] = [await addBook(call, 'A', ['Viola']), await addBook(call, 'B', ['Piano'])];
+  const { sessions: added } = await call('POST', '/sessions/import', { sessions: Array.from({ length: 300 }, (_, i) => past(i + 1)) });
+  const ids = added.map((s) => s.id);
+  const replies = await Promise.all([
+    call('POST', '/sessions/move', { ids, bookId: a.id, instrument: 'Viola' }),
+    call('POST', '/sessions/move', { ids: ids.toReversed(), bookId: b.id, instrument: 'Piano' }),
+    call('POST', '/sessions/move', { ids, bookId: a.id, instrument: 'Viola' }),
+  ]);
+  assert.deepEqual(replies.map((r) => r.status), [204, 204, 204]);
+  assert.equal(new Set((await sessions(call)).map((s) => JSON.stringify(place(s)))).size, 1);
+  // Moved into a journal while it's being deleted: one of the two is refused.
+  const empty = await addBook(call, 'C', []);
+  const [moved, gone] = await Promise.all([
+    call('POST', '/sessions/move', { ids, bookId: empty.id }), call('DELETE', `/books/${empty.id}`)]);
+  assert.ok((moved.status === 204 && gone.status === 409) || (moved.status === 404 && gone.status === 204), `${moved.status} ${gone.status}`);
+});
+
+test('older sessions can be marked with their journal’s only instrument', async () => {
+  const call = await member();
+  const robert = await member('robert');
+  const [first] = await books(call);
+  const strings = await addBook(call, 'Strings', ['Viola']);
+  const older = await add(call, 1);
+  await db.query('UPDATE sessions SET book_id = NULL WHERE id = $1', [older.id]);
+  const other = await add(call, 2, { bookId: strings.id });
+  const marked = await add(call, 3, { bookId: strings.id, instrument: 'Viola' });
+  await call('POST', '/sessions/move', { ids: [marked.id], bookId: first.id });
+  const theirs = await add(robert, 1);
+  const instruments = async () => (await sessions(call)).map((s) => s.instrument);
+  const edit = (fields) => call('PATCH', `/books/${first.id}`, fields);
+
+  // Not without being asked, and not when it isn't plain which one.
+  assert.equal((await edit({ instruments: ['Piano'] })).status, 200);
+  assert.deepEqual(await instruments(), [null, null, 'Viola']);
+  for (const wrong of [[], ['Piano', 'Organ']]) {
+    assert.equal((await edit({ name: 'Keys', instruments: wrong, markOlder: true })).status, 400);
+  }
+  assert.deepEqual((await books(call))[0], { ...first, instruments: ['Piano'] }); // the name wasn't saved either
+  assert.deepEqual(await instruments(), [null, null, 'Viola']);
+  assert.equal((await robert('PATCH', `/books/${first.id}`, { markOlder: true })).status, 404);
+
+  assert.equal((await edit({ name: 'Keys', instruments: ['Organ'], markOlder: true })).book.name, 'Keys');
+  assert.deepEqual(await instruments(), ['Organ', null, 'Viola']);
+  assert.equal((await sessions(call)).find((s) => s.id === other.id).instrument, null);
+  assert.deepEqual(await sessions(robert), [theirs]);
+});

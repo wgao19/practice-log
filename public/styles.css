@@ -536,7 +536,16 @@ button.month-day:hover { background: var(--paper-shade); }
 .book-form .field-error:not(:empty) { margin-top: var(--space-2); } /* clear of the focus outline */
 .danger-zone, .danger-zone [role=group] { display: grid; gap: var(--space-3); justify-items: start; }
 .danger-zone { margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
-.danger-zone .link { min-height: var(--tap); }
+.danger-zone .link { display: grid; align-items: center; min-height: var(--tap); }
+.older { align-items: flex-start; padding: var(--space-3) 0; overflow-wrap: anywhere; }
+.older input { flex: none; margin: .125rem 0 0; }
+.older span { min-width: 0; }
+
+/* Adding existing sessions: where from, as which instrument, then the list. */
+.existing-from { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4); }
+.existing-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); min-height: var(--tap); }
+.existing-head p { overflow-wrap: anywhere; }
+.existing-head .link { min-height: var(--tap); }
 
 /* Stats */
 .week { margin-bottom: 2.5rem; }

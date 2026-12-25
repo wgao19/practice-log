@@ -15,14 +15,26 @@ export async function addBook(db, userId, { name, instruments = [] }) {
   return toJson(row);
 }
 
-/** Only what was sent is changed. Sessions keep an instrument that is taken out. */
-export async function updateBook(db, userId, id, { name, instruments }) {
-  const [row] = await db.query(`
-    UPDATE books SET name = COALESCE($1, name), instruments = COALESCE($2, instruments)
-    WHERE id = $3 AND user_id = $4 RETURNING *
-  `, [name === undefined ? null : checkName(name), instruments === undefined ? null : checkInstruments(instruments), id, userId]);
-  if (!row) throw noBook();
-  return toJson(row);
+/**
+ * Only what was sent is changed. Sessions keep an instrument that is taken out.
+ * `markOlder` also gives the book's only instrument to its sessions that have none.
+ */
+export async function updateBook(db, userId, id, { name, instruments, markOlder }) {
+  const fields = [name === undefined ? null : checkName(name), instruments === undefined ? null : checkInstruments(instruments)];
+  return db.transaction(async (tx) => {
+    await lockPerson(tx, userId);
+    const [row] = await tx.query(`
+      UPDATE books SET name = COALESCE($1, name), instruments = COALESCE($2, instruments)
+      WHERE id = $3 AND user_id = $4 RETURNING *
+    `, [...fields, id, userId]);
+    if (!row) throw noBook();
+    if (markOlder === true) {
+      if (row.instruments.length !== 1) throw new HttpError(400, 'Choose exactly one instrument to mark the older sessions with.');
+      await tx.query(`UPDATE sessions SET instrument = $1 WHERE user_id = $2 AND instrument IS NULL AND ${BOOK_OF_SESSION} = $3`,
+        [row.instruments[0], userId, id]);
+    }
+    return toJson(row);
+  });
 }
 
 export async function deleteBook(db, userId, id) {

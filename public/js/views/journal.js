@@ -7,14 +7,12 @@ import { localDay, monthWeeks, pausedMs, pencilScale, practiceMs, totalsByDay } 
 import { finished, now, readingBook, remove, store } from '../store.js';
 import { TYPES } from '../types.js';
 import { entryForm } from './entry-form.js';
+import { sessionFilters } from './session-filters.js';
 
 const monthName = (month) => formatDay(`${month}-01`, { month: 'long', year: 'numeric' });
 const sum = (sessions) => sessions.reduce((ms, s) => ms + practiceMs(s), 0);
 const totalOf = (sessions) =>
   `${duration(sum(sessions))} in ${plural(sessions.length, 'session')}`;
-
-// What a search can be narrowed to, besides one type.
-const ANY = { any: 'All sessions', notes: 'With notes' };
 
 /** The finished sessions in the journal on show, or in all of them. */
 function shown() {
@@ -37,11 +35,7 @@ export function journalView(app, at) {
   let drawn = {};        // what the list shows: the journal, the month, and every session when it was drawn
   const body = h('div');
 
-  const search = h('input', { type: 'search', placeholder: 'Search notes', 'aria-label': 'Search notes', oninput: draw });
-  const only = h('select', { 'aria-label': 'Show', onchange: draw },
-    Object.entries(ANY).map(([value, name]) => h('option', { value }, name)),
-    Object.entries(TYPES).map(([value, { name }]) => h('option', { value }, name)));
-  const filters = h('div', { class: 'filters', hidden: true }, search, only);
+  const { el: filters, search, matches, clear } = sessionFilters({ onchange: draw });
   const toggle = h('button', {
     class: 'button quiet', type: 'button', 'aria-expanded': 'false',
     onclick: () => {
@@ -53,8 +47,7 @@ export function journalView(app, at) {
 
   function find(open) {
     searching = open;
-    search.value = '';
-    only.value = 'any';
+    clear();
     toggle.textContent = open ? 'Close search' : 'Search';
     toggle.setAttribute('aria-expanded', String(open));
   }
@@ -70,7 +63,9 @@ export function journalView(app, at) {
     onpick: (id) => { store.reading = id; draw(); },
     foot: { text: 'Edit journals', href: '#/journals' },
   });
-  const moved = h('p', { class: 'moved', role: 'status' });
+  const moved = h('p', { class: 'moved', id: 'moved', role: 'status', tabindex: -1 },
+    store.movedHere > 0 && `Moved ${plural(store.movedHere, 'session')} here.`);
+  store.movedHere = 0;
 
   /** The time in these sessions, out of what the page covers: a month, a year or what a search finds. */
   const timeOf = (sessions) => (sessions.length
@@ -219,9 +214,6 @@ export function journalView(app, at) {
     }));
   }
 
-  const matches = (s) => s.notes.toLowerCase().includes(search.value.trim().toLowerCase())
-    && (only.value === 'any' || (only.value === 'notes' ? s.notes : s.type === only.value));
-
   function found() {
     const sessions = shown().filter(matches);
     if (!sessions.length) return [h('p', { class: 'empty', role: 'status' }, 'No sessions match.')];
@@ -263,7 +255,8 @@ function nothingIn(book) {
     h('p', {}, 'Nothing here yet. Start practicing in this journal, or add sessions you’ve already played.'),
     h('div', { class: 'actions ways-on' },
       link({ class: 'button', href: '#/practice' }, 'Go to Practice'),
-      link({ class: 'link', href: '#/add' }, 'Add a past session')),
+      link({ class: 'link', href: '#/add' }, 'Add a past session'),
+      h('a', { class: 'link', href: `#/existing/${book.id}` }, 'Add existing sessions')),
   ];
 }
 

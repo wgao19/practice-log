@@ -1,25 +1,26 @@
 import { h } from '../dom.js';
 import { plural } from '../format.js';
-import { FAMILIES, OFFERED, findInstrument, tidyName } from '../instruments.js';
+import { FAMILIES, OFFERED, findInstrument, inSentence, tidyName } from '../instruments.js';
 import { addBook, removeBook, store, updateBook } from '../store.js';
 
 /**
  * What the form starts with. `id` is null for a new journal. `ticked` is in the order
- * chosen, and `typed` has every instrument that isn't offered, ticked or not. `saving`
+ * chosen, and `typed` has every instrument that isn't offered, ticked or not. `older` is
+ * whether to mark the sessions that have no instrument with the only one ticked. `saving`
  * is true while a save is on its way, and `form` is the form on the page.
  */
 function newDraft({ id, name, instruments }) {
   const ticked = instruments.map((i) => findInstrument(OFFERED, i) ?? i);
   return {
-    handle: store.handle, id, name, other: '', ticked, typed: ticked.filter((i) => !OFFERED.includes(i)),
+    handle: store.handle, id, name, other: '', ticked, typed: ticked.filter((i) => !OFFERED.includes(i)), older: false,
     saved: { name, instruments: ticked },
   };
 }
 
 /** What differs from the saved journal, as the fields to send. */
-function changes({ name, ticked, saved }) {
+function changes({ name, ticked, saved, older }) {
   const same = ticked.length === saved.instruments.length && ticked.every((i) => saved.instruments.includes(i));
-  return { ...(tidyName(name) !== saved.name && { name: tidyName(name) }), ...(!same && { instruments: ticked }) };
+  return { ...(tidyName(name) !== saved.name && { name: tidyName(name) }), ...((!same || older) && { instruments: ticked }), ...(older && { markOlder: true }) };
 }
 
 export const newBookView = (app) => formView(app, { id: null, name: '', instruments: [] });
@@ -42,6 +43,8 @@ function formView(app, book) {
     el: h('div', { class: 'page' },
       h('h1', { id: 'book-title' }, book.id === null ? 'New journal' : 'Edit journal'),
       bookForm(app, draft),
+      book.id !== null && store.books.length > 1 && h('div', { class: 'danger-zone' },
+        h('a', { class: 'link', href: `#/existing/${book.id}` }, 'Add existing sessions')),
       book.id !== null && deleting(app, book)),
     leave() {
       // Keep what's typed, but not an untouched form: the journal may change elsewhere.
@@ -78,6 +81,7 @@ function bookForm(app, draft) {
       onchange: () => {
         draft.ticked = draft.ticked.filter((i) => i !== instrument);
         if (box.checked) draft.ticked.push(instrument);
+        offerOlder();
       },
     });
     boxes.set(instrument, box);
@@ -96,8 +100,21 @@ function bookForm(app, draft) {
     }
     const instrument = known ?? wanted;
     if (!draft.ticked.includes(instrument)) draft.ticked.push(instrument);
+    offerOlder();
     boxes.get(instrument).checked = true;
     status.textContent = known ? `${known} was already in the list. It’s ticked now.` : `Added ${wanted}.`;
+  }
+
+  const olderBox = h('input', { type: 'checkbox', checked: draft.older, onchange: () => { draft.older = olderBox.checked; } });
+  const olderText = h('span');
+  const older = h('label', { class: 'check older' }, olderBox, olderText);
+
+  /** With one instrument ticked, offers to mark the sessions that have none. A tick is for that instrument only. */
+  function offerOlder() {
+    const count = draft.id === null ? 0 : store.sessions.filter((s) => s.bookId === draft.id && s.instrument === null).length;
+    older.hidden = !count || draft.ticked.length !== 1;
+    if (older.hidden) return void (olderBox.checked = draft.older = false);
+    olderText.textContent = `Mark the ${count === 1 ? 'one session here that has' : `${count.toLocaleString()} sessions here that have`} no instrument as ${inSentence(draft.ticked[0])}`;
   }
 
   function checkName() {
@@ -131,6 +148,7 @@ function bookForm(app, draft) {
   }
 
   typed.append(...draft.typed.map(chip));
+  offerOlder();
   const form = h('form', {
     class: 'entry-form book-form', novalidate: true, 'aria-labelledby': 'book-title',
     onsubmit: (e) => {
@@ -150,6 +168,7 @@ function bookForm(app, draft) {
     h('div', { class: 'other-row' }, other,
       h('button', { class: 'button quiet', type: 'button', onclick: () => { addOther(); other.focus(); } }, 'Add')),
     status),
+  older,
   h('div', { class: 'actions' }, button,
     h('a', { class: 'link', href: '#/journals', onclick: () => forget(draft) }, 'Cancel')));
   draft.form = form;
@@ -162,7 +181,7 @@ function deleting(app, { id, name }) {
   const zone = h('div', { class: 'danger-zone' });
   const count = store.sessions.filter((s) => s.bookId === id).length;
   if (store.books.length === 1) zone.append(h('p', { class: 'hint' }, 'This is your only journal, so it can’t be deleted.'));
-  else if (count) zone.append(h('p', { class: 'hint' }, `This journal has ${plural(count, 'session')}, so it can’t be deleted.`));
+  else if (count) zone.append(h('p', { class: 'hint' }, `This journal has ${plural(count, 'session')}, so it can’t be deleted. To empty it, open another journal and add these sessions to it.`));
   else offer();
 
   function offer() {

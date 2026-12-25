@@ -132,8 +132,7 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 ## Journals and instruments
 
-Being built. The Journals page, the form, recording into a journal, reading one and importing
-into one are done. Stats (#41) and existing sessions (#49) are still to come. The mockups are in `docs/design/books/`: open `index.html`. If they
+Being built. Everything here is done except Stats (#41). The mockups are in `docs/design/books/`: open `index.html`. If they
 and this section disagree, this section wins. The plan is in issue #34, which
 says "book" for what the screens call a journal.
 
@@ -189,8 +188,9 @@ still see each instrument in Stats.
 - Unticking an instrument leaves it on the sessions that have it.
 - **Marking older sessions**: with exactly one
   instrument ticked, a journal that has sessions with none offers to mark them with
-  it. The box starts unticked, because this can't be undone in one go. Sessions
-  that have an instrument are never touched.
+  it. The box starts unticked, because this can't be undone in one go. A tick is for the
+  instrument it names, so it goes when another is chosen. Sessions that have an instrument
+  are never touched.
 - **Adding existing sessions** is a page of its own, for what was logged before the
   journal existed. It's reached from the end of this form and from an empty journal.
   Changes to the form that aren't saved are still there on the way back.
@@ -206,7 +206,8 @@ still see each instrument in Stats.
     keep whatever they have, also an instrument this journal doesn't have. With no
     instrument in the journal, the field isn't there and they're left as they are.
   - Notes, times and types don't change. A running session isn't listed.
-  - Either all of them move or none do. If it fails, the ticks stay. Afterward this
+  - Either all of them move or none do. If it fails, or after going to another page and
+    back, the ticks stay. Afterward this
     journal opens in Journal, with "Moved 3 sessions here" above the month.
   - With only one journal there's nothing to move, so neither link shows.
 - **Deleting** is at the end, below a line. An empty journal has a "Delete journal"

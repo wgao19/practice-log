@@ -39,7 +39,10 @@ export function journalChoice(app, { draft, session, field = false, label: name 
       await loadSessions();
       const lost = session && !store.sessions.some((s) => s.id === session.id);
       // It was about something else. An only journal without instruments is never on offer.
-      if (lost || onOffer(store.books, sent, options) || sameChoice(sent, value())) throw err;
+      if (lost || onOffer(store.books, sent, options) || sameChoice(sent, value())) {
+        if (!session && onOffer(store.books, sent, options)) draft.into = sent; // still what the field says
+        throw err;
+      }
       draft.into = undefined;
       const asked = !el.hidden;
       show();

@@ -53,6 +53,8 @@ and desktop, in light and dark.
   and words for choosing. Pure; tested in Node.
 - `public/js/choice-list.js`, `journal-choice.js`: a button that opens a list to choose
   from, for any screen, and the choice of a journal and instrument made with it.
+- `public/js/views/session-filters.js`, `session-text.js`: the search through sessions, and the
+  words of a row with a tick box, for the screens that share them.
 - `public/js/date-field.js`, `file-field.js`: the calendar for picking a date, and
   the field for choosing a file.
 - `public/js/charts.js`, `staff.js`: the charts and pencils, and the timer's

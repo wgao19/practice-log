@@ -22,7 +22,8 @@ export function tidyName(text) {
 /** The one of `names` that is this instrument, in any capitals. */
 export const findInstrument = (names, name) => names.find((n) => n.toLowerCase() === name.toLowerCase());
 
-/** 'Violin, viola'. Typed ones keep their capitals, because some have a proper name in them. */
-export function listInstruments(names) {
-  return names.map((name, i) => (i && OFFERED.includes(name) && name !== 'French horn' ? name.toLowerCase() : name)).join(', ');
-}
+/** As written inside a sentence. Typed ones keep their capitals, because some have a proper name in them. */
+export const inSentence = (name) => (OFFERED.includes(name) && name !== 'French horn' ? name.toLowerCase() : name);
+
+/** 'Violin, viola'. */
+export const listInstruments = (names) => names.map((name, i) => (i ? inSentence(name) : name)).join(', ');

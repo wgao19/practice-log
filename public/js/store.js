@@ -12,6 +12,8 @@ export const store = {
   draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes, into }
   past: null,         // what's typed in the form for a past session: see views/past-form.js
   bookForms: new Map(), // what's typed in each journal's form, by its id: see views/book-form.js
+  moving: null,       // the sessions being chosen for a journal: see views/existing.js
+  movedHere: 0,       // how many just moved to the journal about to open: see views/journal.js
   importing: null,    // the calendar or CSV file being imported, and what's chosen from it: see views/import.js
 };
 
@@ -96,12 +98,13 @@ export async function enter(kind, fields) {
   if (store.past?.handle !== handle) store.past = null;
   if ([...store.bookForms.values()].some((draft) => draft.handle !== handle)) store.bookForms.clear();
   if (store.importing?.handle !== handle) store.importing = null;
+  if (store.moving?.handle !== handle) store.moving = null;
   store.handle = handle;
   return true;
 }
 
-// Keeps `past`, `bookForms` and `importing`, so nothing is lost when a login runs out. enter()
-// drops them if someone else logs in.
+// Keeps `past`, `bookForms`, `importing` and `moving`, so nothing is lost when a login runs out.
+// enter() drops them if someone else logs in.
 export function forget() {
   Object.assign(store, { handle: null, sessions: [], books: [], draft: null });
 }
@@ -111,6 +114,7 @@ export async function logout() {
   store.past = null;
   store.bookForms.clear();
   store.importing = null;
+  store.moving = null;
   store.reading = null;
   forget();
 }
@@ -177,16 +181,26 @@ export async function remove(id) {
   store.sessions = store.sessions.filter((s) => s.id !== id);
 }
 
+/** Moves sessions to a journal, all or none. They keep the instrument they have if none is given. */
+export async function moveTo(bookId, ids, instrument) {
+  await request('POST', '/sessions/move', { ids, bookId, instrument });
+  const moved = new Set(ids);
+  store.sessions = store.sessions.map((s) => (moved.has(s.id) ? { ...s, bookId, instrument: instrument ?? s.instrument } : s));
+}
+
 export async function addBook(fields) {
   const { book } = await request('POST', '/books', fields);
   store.books.push(book);
   return book;
 }
 
-/** Changes only what's in `fields`. */
+/** Changes only what's in `fields`. With `markOlder`, sessions without an instrument get the only one. */
 export async function updateBook(id, fields) {
   const { book } = await request('PATCH', `/books/${id}`, fields);
   store.books = store.books.map((b) => (b.id === id ? book : b));
+  if (fields.markOlder) {
+    store.sessions = store.sessions.map((s) => (s.bookId === id && s.instrument === null ? { ...s, instrument: book.instruments[0] } : s));
+  }
   return book;
 }
 
