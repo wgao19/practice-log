@@ -30,7 +30,7 @@ It means practice time, and appears in these places:
 
 - **Start button**: the only button drawn as a pencil. On hover it moves
   forward, unless the device asks for less motion.
-- **Journal**: each entry's pencil is as long as its session. The eraser end is
+- **History**: each entry's pencil is as long as its session. The eraser end is
   the breaks and pauses. All of them share one scale: the longest session, but
   at least two hours and at most four, so that one very long session doesn't
   shrink the rest. A session over four hours fills the width, and a slanted cut
@@ -67,16 +67,16 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 ## Layout
 
-- **Sessions are recorded on Practice and read in the journal.** Adding a past
+- **Sessions are recorded on Practice and read in History.** Adding a past
   session is a page of its own under Practice, reached by a quiet link so the
   start button stays the main thing. It links to the import page, for
-  calendar and CSV files, which is under Practice too. The journal has no button for either; only an empty journal
+  calendar and CSV files, which is under Practice too. History has no button for either; only an empty journal
   links to the form.
 - **Practice is for starting.** The start button is the main thing, so the
   headline above it has no figures. Today and this week sit together below it.
 - **Say a time once.** The finish screen shows the total again only when breaks
   change it.
-- **The journal opens on one month**, with a calendar of it: beside the entries, or
+- **History opens on one month**, with a calendar of it: beside the entries, or
   above them on phones. Pressing the month's name shows the whole year. The arrows
   skip months with nothing in them. Search covers every month and takes the
   calendar's place while it's open.
@@ -133,7 +133,8 @@ Clock digits have a fixed width, so the time doesn't jitter.
 ## Journals and instruments
 
 The mockups are in `docs/design/books/`: open `index.html`. If they
-and this section disagree, this section wins. The plan is in issue #34, which
+and this section disagree, this section wins: they still call History "Journal", and
+"Manage journals" "Edit journals". The plan is in issue #34, which
 says "book" for what the screens call a journal.
 
 **A journal is where sessions are kept. An instrument is what was played.** So a
@@ -145,8 +146,11 @@ still see each instrument in Stats.
 - **On screen it's always "journal"**, never "book" or "journal book", also in the
   server's messages. The page that lists them is
   "Journals".
+- **"Journal" is only for the notebooks**, and for everything someone has logged, as in
+  "Save to journal". The page for looking back at sessions is "History", in the navigation, the
+  tab's title and any words about it. Its address is still `#/journal`, so saved links work.
 - **It stays out of the way.** With one journal and at most one instrument,
-  Practice, the timer, the forms, Journal, the import and Stats look as they do
+  Practice, the timer, the forms, History, the import and Stats look as they do
   without this. The one instrument is recorded without a word. Everything below
   appears with a second journal, or a second instrument in the only one.
 - **Words tell journals and instruments apart**, never colors, icons or pictures.
@@ -154,7 +158,8 @@ still see each instrument in Stats.
 ### The Journals page
 
 - It's reached from the menu under the person's handle, above "Log out", and from
-  "Edit journals" at the end of the lists on Practice, Journal and Stats. It isn't
+  "Manage journals" at the end of the lists on Practice, History and Stats: they're also
+  created and seen side by side there, not only edited. It isn't
   in the main navigation, because it's for setting up. None of the three
   navigation links is marked as current on it.
 - **A journal looks like a notebook**: a paper cover (`--paper-shade`), a graphite
@@ -162,7 +167,7 @@ still see each instrument in Stats.
   it, and it has no shadow or outline. All notebooks look alike.
 - Its pencil is this month's time. All of them share one scale, the longest. With
   no time this month there's no pencil, only "Nothing this month".
-- Pressing a notebook opens that journal in Journal. "Edit" is a separate link
+- Pressing a notebook opens that journal in History. "Edit" is a separate link
   under it.
 - They're in the order they were made, oldest first, here and in every list, so
   nothing moves around. Names and instruments are never cut short here.
@@ -208,7 +213,7 @@ still see each instrument in Stats.
   - Notes, times and types don't change. A running session isn't listed.
   - Either all of them move or none do. If it fails, or after going to another page and
     back, the ticks stay. Afterward this
-    journal opens in Journal, with "Moved 3 sessions here" above the month.
+    journal opens in History, with "Moved 3 sessions here" above the month.
   - With only one journal there's nothing to move, so neither link shows.
 - **Deleting** is at the end, below a line. An empty journal has a "Delete journal"
   link, which turns into the question in place. One with sessions, or the only one,
@@ -236,7 +241,7 @@ still see each instrument in Stats.
   keeps its journal, unless another is then chosen on Practice.
 - **In a form** it's a field called "Journal" ("Instrument" with only one journal),
   first after the one-line description. Its list also has "No instrument", and has
-  no "Edit journals", which would lose the form.
+  no "Manage journals", which would lose the form.
 - A session whose instrument has left its journal keeps it. Its own list still
   offers it, marked "No longer in this journal". In the same way, a session with no
   instrument says "No instrument", also in a journal that has one, until it's given one.
@@ -247,7 +252,7 @@ still see each instrument in Stats.
   outside it, Escape or Back closes it without changing anything, or pressing what's under it. It opens scrolled
   to the current choice, with the focus on it, and closing it returns the focus to
   the button.
-- **The lists on Practice, Journal and Stats have no heading**, because the button already
+- **The lists on Practice, History and Stats have no heading**, because the button already
   says what's chosen, and the list marks it. "Journals" and "Instruments" stay inside the
   list in Stats, to tell the two apart. A list opened from a field in a form is headed with
   the field's label.
@@ -261,8 +266,8 @@ still see each instrument in Stats.
 
 ### Reading
 
-- With more than one journal, the title of the page is the choice: "All journals" or
-  one of them. The times in the list are for the month on show, or for the year in the
+- This is the History page. With one journal, that's its title. With more, the title is the
+  choice: "All journals" or one of them. The times in the list are for the month on show, or for the year in the
   year view, or for what was found while searching.
 - It opens on all of them, and the choice lasts until the app is reloaded. Choosing
   one here also makes Practice record into it. Choosing one there changes what's on show
@@ -281,7 +286,7 @@ still see each instrument in Stats.
   the screen. The page doesn't scroll, unless the line would be out of sight.
   The calendar and the total change at once, but the day's heading and the month stay
   for as long as the line does, also with nothing left in them. It goes at the next
-  press elsewhere in the journal, and what was pressed stays where it is on the screen.
+  press elsewhere on the page, and what was pressed stays where it is on the screen.
   If something else was opened while it was saving, so that its place isn't on show, the
   line is above the month instead.
 - In an empty journal, "Go to Practice", "Add a past session" and "Add existing
@@ -293,7 +298,7 @@ still see each instrument in Stats.
   button names the journal, and so does the page when it's done, with a link that opens it.
 - It's the field from the forms, called "Add them to", and starts on the last ones used.
   With one journal and several instruments it's called "Instrument", and nothing names the
-  journal, because there's only one.
+  journal, because there's only one, and the link at the end is "Open History".
 - It's the same for calendar and CSV files. Events already in any journal show as
   "Already added".
 
@@ -307,7 +312,7 @@ still see each instrument in Stats.
   has only the instruments, and the first choice is "Everything".
 - "No instrument" is in the list when there are such sessions, so the instruments
   add up to the total.
-- The choice lasts until the app is reloaded, and is separate from the one in Journal. The
+- The choice lasts until the app is reloaded, and is separate from the one in History. The
   year being looked back at stays when the new choice has it.
 - Where a journal and an instrument have the same name, the button adds which it is:
   "Viola · instrument".

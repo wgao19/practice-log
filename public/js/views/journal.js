@@ -63,7 +63,7 @@ export function journalView(app, at) {
         ({ name, note: timeOf(finished().filter((s) => s.bookId === id)), value: id, current: readingBook()?.id === id })),
     ],
     onpick: (id) => { readBook(id); draw(); },
-    foot: { text: 'Edit journals', href: '#/journals' },
+    foot: { text: 'Manage journals', href: '#/journals' },
   });
   const moved = h('p', { class: 'moved', id: 'moved', role: 'status', tabindex: -1 },
     store.movedHere > 0 && `Moved ${plural(store.movedHere, 'session')} here.`);
@@ -288,7 +288,7 @@ export function journalView(app, at) {
       if (bare) { bare = false; draw(); }
     },
   },
-  h('div', { class: 'section-head' }, h('h1', {}, choice ? choice.button : 'Journal'), toggle),
+  h('div', { class: 'section-head' }, h('h1', {}, choice ? choice.button : 'History'), toggle),
   filters, moved, body,
   choice && choice.el); // only the list: the button is in the title
   el.addEventListener('click', dropLine, { capture: true });

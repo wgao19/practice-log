@@ -66,7 +66,7 @@ export function journalChoice(app, { draft, session, field = false, label: name 
     'aria-labelledby': field && `${id}-label ${id}-value`,
     rows: () => choices(store.books, options).map((row) => ({ ...row, current: row.value && sameChoice(row.value, value()) })),
     onpick: (picked) => { draft.into = picked; if (!session) pick(picked); show(); onchange?.(); },
-    foot: !field && { text: 'Edit journals', href: '#/journals' },
+    foot: !field && { text: 'Manage journals', href: '#/journals' },
   });
 
   function show() {
