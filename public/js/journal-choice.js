@@ -14,10 +14,11 @@ export function which(choice) {
 /**
  * The choice of a journal and instrument, made with one press. `draft.into` holds what was
  * picked, if anything was; until then it's what `session` has, or else the last ones used.
- * `field` makes it a field in a form. Returns `el`, hidden when there's nothing to ask;
- * `value()`; and `send(request)`, for a request that has the choice in it.
+ * `field` makes it a field in a form, and `label` is what to call it there when there are
+ * several journals. `onchange` is called when the choice changes. Returns `el`, hidden when
+ * there's nothing to ask; `value()`; and `send(request)`, for a request that has the choice in it.
  */
-export function journalChoice(app, { draft, session, field = false }) {
+export function journalChoice(app, { draft, session, field = false, label: name = 'Journal', onchange }) {
   const options = { none: field, current: session };
   const value = () => {
     if (draft.into && onOffer(store.books, draft.into, options)) return draft.into;
@@ -37,17 +38,20 @@ export function journalChoice(app, { draft, session, field = false }) {
       if (!(err instanceof ApiError) || ![400, 404].includes(err.status)) throw err;
       await loadSessions();
       const lost = session && !store.sessions.some((s) => s.id === session.id);
-      if (lost || onOffer(store.books, sent, options)) throw err; // it was about something else
+      // It was about something else. An only journal without instruments is never on offer.
+      if (lost || onOffer(store.books, sent, options) || sameChoice(sent, value())) throw err;
       draft.into = undefined;
       const asked = !el.hidden;
       show();
       if (!asked && el.hidden) return request(value());
-      throw new ApiError(400, err.message); // any other status would draw the page again
+      onchange?.();
+      err.status = 400; // any other would draw the page again
+      throw err;
     }
   }
 
   // These can change while the page is open: see send().
-  const label = () => (store.books.length === 1 && asks(store.books) ? 'Instrument' : 'Journal');
+  const label = () => (store.books.length === 1 && asks(store.books) ? 'Instrument' : name);
   const heading = () => (field || label() === 'Instrument' ? label() : 'Record in');
   const id = `journal-${++fields}`;
   const labelText = h('span', { class: 'field-label', id: `${id}-label` });
@@ -56,7 +60,7 @@ export function journalChoice(app, { draft, session, field = false }) {
     class: field ? 'journal-field' : 'journal-pick',
     'aria-labelledby': field && `${id}-label ${id}-value`,
     rows: () => choices(store.books, options).map((row) => ({ ...row, current: row.value && sameChoice(row.value, value()) })),
-    onpick: (picked) => { draft.into = picked; show(); },
+    onpick: (picked) => { draft.into = picked; show(); onchange?.(); },
     foot: !field && { text: 'Edit journals', href: '#/journals' },
   });
 

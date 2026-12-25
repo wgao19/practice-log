@@ -4,6 +4,7 @@ import { dateField } from '../date-field.js';
 import { h } from '../dom.js';
 import { fileField } from '../file-field.js';
 import { day as formatDay, duration, plural, timeRange } from '../format.js';
+import { journalChoice } from '../journal-choice.js';
 import { localDay } from '../stats.js';
 import { finished, importPast, now, store } from '../store.js';
 import { TYPES } from '../types.js';
@@ -18,9 +19,10 @@ const isCsv = ({ rows }) => Boolean(rows);
 
 /**
  * Adds past sessions from a calendar or CSV file. The file is read here and never sent.
- * `store.importing` holds { handle, name, from, picked, choices }, so the choices survive an
- * error and moving around the app. `choices` has { on, type } by event, and `picked` says
- * whether the start date was chosen by hand. A calendar also has its `series`, and a CSV file
+ * `store.importing` holds { handle, name, from, picked, choices, into }, so the choices survive
+ * an error and moving around the app. `choices` has { on, type } by event, `picked` says
+ * whether the start date was chosen by hand, and `into` is the journal and instrument, once
+ * picked. A calendar also has its `series`, and a CSV file
  * its `rows`, the `example` of a date that can be read two ways, the `order` to read them in,
  * and `asked` if the file doesn't settle that.
  */
@@ -228,6 +230,11 @@ function found(app, results, at, { since, onOrder, onPart, onAdded }) {
     return h('li', { class: 'event' }, h('label', { class: 'check' }, box, text), type, note, all);
   }
 
+  const to = journalChoice(app, { draft: file, field: true, label: 'Add them to', onchange: () => update() });
+  /** The journal the sessions go to, if there are several to tell apart. */
+  const named = ({ bookId }) => (store.books.length > 1 ? store.books.find((b) => b.id === bookId) : undefined);
+  const mine = () => (store.books.length > 1 ? 'your journals' : 'your journal');
+
   const count = h('p', { 'aria-live': 'polite' });
   const button = h('button', { class: 'button', type: 'button', onclick: add });
 
@@ -297,35 +304,40 @@ function found(app, results, at, { since, onOrder, onPart, onAdded }) {
       waiting.length && `${plural(waiting.length, 'clash', 'clashes')} with nothing ticked.`,
     ].filter(Boolean).join(' ');
     count.hidden = !count.textContent;
-    button.textContent = `Add ${plural(chosen.length, 'session')}`;
+    const book = named(to.value());
+    button.textContent = `Add ${plural(chosen.length, 'session')}${book ? ` to ${book.name}` : ''}`;
     button.disabled = !chosen.length;
     next.hidden = !unsettled.length;
     next.textContent = unsettled.length === 1 ? 'Show it' : 'Show the next one';
     if (held) window.scrollBy({ top: held.getBoundingClientRect().top - top, behavior: 'instant' });
   }
 
+  const into = h('fieldset', { class: 'import-to' }, to.el);
   const form = h('fieldset', { class: 'import-list' });
   function add() {
     const chosen = ticked();
     app.run(button, async () => {
-      form.disabled = true;
+      form.disabled = into.disabled = true;
       try {
-        const added = await importPast(chosen.map((e) => ({
+        const sessions = chosen.map((e) => ({
           type: choice(e).type, day: e.day, startedAt: e.startedAt, endedAt: e.endedAt, notes: e.title.slice(0, NOTES_MAX), // a CSV file's are never longer
-        })));
+        }));
+        let sent;
+        const added = await to.send((place) => importPast(sessions, sent = place));
         if (store.importing === file) store.importing = null;
         onAdded(); // so that the same file can be chosen again
         const already = chosen.length - added;
-        const done = h('h2', { class: 'import-done', tabindex: -1 }, `Added ${plural(added, 'session')}`);
+        const book = named(sent);
+        const done = h('h2', { class: 'import-done', tabindex: -1 }, `Added ${plural(added, 'session')}${book ? ` to ${book.name}` : ''}`);
         results.replaceChildren(done,
-          h('p', {}, already > 0 && `${already.toLocaleString()} ${already === 1 ? 'was' : 'were'} already in your journal. `,
-            h('a', { href: '#/journal' }, 'Open the journal')));
+          h('p', {}, already > 0 && `${already.toLocaleString()} ${already === 1 ? 'was' : 'were'} already in ${mine()}. `,
+            h('a', { href: '#/journal', onclick: () => { if (book) store.reading = book.id; } }, `Open ${book?.name ?? 'the journal'}`)));
         if (results.isConnected) done.focus();
       } catch (err) {
         if (err.added && store.importing === file && results.isConnected) onPart();
         throw err;
       } finally {
-        form.disabled = false;
+        form.disabled = into.disabled = false;
       }
     });
   }
@@ -335,7 +347,7 @@ function found(app, results, at, { since, onOrder, onPart, onAdded }) {
   const period = `since ${formatDay(file.from, LONG)}`;
   const summary = h('div', { class: 'import-summary' },
     h('p', { role: 'status', tabindex: -1 }, events.length
-      ? `${file.name}: ${plural(events.length, thing)} ${period}.${events.length > fresh.length ? ` ${(events.length - fresh.length).toLocaleString()} already in your journal.` : ''}`
+      ? `${file.name}: ${plural(events.length, thing)} ${period}.${events.length > fresh.length ? ` ${(events.length - fresh.length).toLocaleString()} already in ${mine()}.` : ''}`
       : `${file.name} has nothing to add${csv && !missed.length ? '' : ` ${period}`}.${left.early && !missed.length ? ' Try an earlier start date.' : ''}`),
     examples > 0 && h('p', {}, `${plural(examples, 'row')} ${examples === 1 ? 'is an example' : 'are examples'} from the template, so ${examples === 1 ? 'it isn’t' : 'they aren’t'} ticked.`),
     problems.length > 0 && unreadable(problems),
@@ -370,7 +382,7 @@ function found(app, results, at, { since, onOrder, onPart, onAdded }) {
   if (!fresh.length) return [...top, form];
   update();
   return [...top, h('p', { class: 'hint' }, `Times are in this device’s time zone, ${Intl.DateTimeFormat().resolvedOptions().timeZone}.${csv ? '' : ' Titles become notes.'}`),
-    form, h('div', { class: 'import-save' }, count, h('div', { class: 'import-actions' }, button, next))];
+    into, form, h('div', { class: 'import-save' }, count, h('div', { class: 'import-actions' }, button, next))];
 }
 
 /** Says what the start date leaves out, with a button to include it. */

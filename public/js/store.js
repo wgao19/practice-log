@@ -140,15 +140,16 @@ export function parts(sessions) {
 }
 
 /**
- * Adds many past sessions, in as few requests as it can. Each adds all it holds or nothing.
- * Resolves to how many weren't in the journal yet. If a later request fails, the error has
+ * Adds many past sessions, all to the journal and instrument `into`, in as few requests as it
+ * can. Each adds all it holds or nothing.
+ * Resolves to how many weren't in any journal yet. If a later request fails, the error has
  * `added`: how many went in before it. Sending the same sessions again adds only the rest.
  */
-export async function importPast(sessions) {
+export async function importPast(sessions, into) {
   let added = 0;
   for (const part of parts(sessions)) {
     try {
-      const { sessions: saved } = await request('POST', '/sessions/import', { sessions: part });
+      const { sessions: saved } = await request('POST', '/sessions/import', { ...into, sessions: part });
       saved.forEach(put);
       added += saved.length;
     } catch (err) {
