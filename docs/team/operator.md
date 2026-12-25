@@ -19,6 +19,9 @@ or email addresses.
 - **Anything bigger:** an ordinary sub-issue, or a new `project` issue broken
   into sub-issues (`flow.md` → Breaking work down).
 - **Expensive to get wrong:** also add `gated`.
+- **Issues from a designer** need a parent before the team sees them (`flow.md` →
+  Design issues). Look for open issues without one. Check that the owner agrees and
+  that nothing is missing, then add them to a project.
 - **Operator PRs** are for `docs/team/`, or an immediate fix the owner asks for.
 
 ## Decisions
@@ -39,6 +42,8 @@ or email addresses.
   in [`docs/design.md`](../design.md). The music staff on the timer stays.
 - **Design PRs** come straight to the repo without an issue. The team gets them
   ready, reviews them and merges them (`flow.md` → Design PRs).
+- **Findings from design reviews** are logged by the designer as issues, and join the
+  queue as sub-issues of a project (`flow.md` → Design issues).
 
 ## Routines
 

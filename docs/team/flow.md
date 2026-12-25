@@ -14,7 +14,7 @@ checks them, and the owner approves what matters. Role instructions:
 | **Operator** (the session talking with the owner) | Turns requests into issues, records decisions, keeps the queue in order | Adds `owner-approved` |
 | **Developer** (own session) | Investigates an issue, posts a plan, builds it, opens one PR; gets design PRs ready; merges PRs that pass the auto-merge rules | Merges anything else; pushes to `main`; adds `owner-approved` |
 | **Reviewer** (separate session) | Reviews PRs labelled `awaiting-review`; exercises the change; approves or requests changes | Writes the fix; merges; adds `owner-approved` |
-| **Designer** (the owner, or a design session) | Opens design PRs; decides how things look | Pushes to `main` |
+| **Designer** (the owner, or a design session) | Opens design PRs and design issues; decides how things look | Pushes to `main` |
 | **Owner** | Answers questions; approves plans on gated issues; merges gated-issue and role-doc PRs | |
 
 A role is addressed in comments as `[[Developer]]`, `[[Reviewer]]`,
@@ -32,6 +32,9 @@ has these sections:
 - **Investigate first**: facts to check before planning.
 - **Acceptance criteria**: a checklist someone else could verify.
 - **Dependencies**: "Blocked by #N", or "None".
+
+An issue with no parent isn't in the queue, so nobody builds it. That's the way
+to keep one that isn't ready.
 
 ## The queue
 
@@ -75,7 +78,7 @@ a question the Developer can't resolve.
 | `project` | issue | Parent issue; its sub-issues are the queue |
 | `gated` | issue | The owner approves the plan and merges the PR |
 | `low-priority` | issue | Taken only when nothing else is workable |
-| `design` | PR | Came from a designer, with no issue; see "Design PRs" |
+| `design` | PR only | Came from a designer, with no issue; see "Design PRs" |
 | `in-dev` | issue, design PR | Developer is working on it |
 | `tech-design-review` | issue, design PR | Waiting on the owner (plan or question) |
 | `owner-approved` | issue, design PR | Owner approved the plan or answered; the Developer may carry on |
@@ -135,6 +138,38 @@ keep it. If it was already `awaiting-review` or `approved`, the Developer takes
 that label off, adds `in-dev` and gets the PR ready again, because the earlier
 review no longer covers it. The owner can still merge a design PR at any
 time without waiting for the team.
+
+## Design issues
+
+What a design review finds is logged as issues, for the Developer to build. A
+design PR is for a change the designer makes themselves, or for mockups.
+
+1. **One issue per change**, with the sections in "Breaking work down". Also say:
+   - how to see the problem: the screen, its size and the steps
+   - what it should become, with the exact words for any text, including what a
+     screen reader says
+   - which rule in `docs/design.md` it changes, if any
+   - whether the design or the build was wrong
+2. **Settle open questions with the owner first**, and write down what they decided.
+   Something that needs mockups gets a design PR before the issue.
+3. **Check for overlap.** If an open issue or PR changes the same files or words, add
+   it under Dependencies.
+4. **When it's ready, make it a sub-issue** of the open project it belongs to, or of #5.
+   On GitHub, open that project issue and choose to add an existing issue as a
+   sub-issue. In a session:
+
+   ```
+   gh api repos/wgao19/practice-log/issues/5/sub_issues \
+     -F sub_issue_id=$(gh api repos/wgao19/practice-log/issues/N -q .id)
+   ```
+
+   This is what puts it in the queue, so the Developer may start at its next run.
+5. **Labels:** none, or `low-priority` if it can wait. `design` is only for PRs. If it's
+   about sign-in, or moves or deletes people's data, ask the operator to file it.
+
+From there it's an ordinary issue: planned, built, reviewed and merged like the
+rest. The Developer builds what it says, updates `docs/design.md` in the same PR,
+and asks on the issue if something doesn't work as designed.
 
 **Other work the owner does directly**, without an issue, says so in its
 description and gets `awaiting-review`. If the review finds problems, they're
