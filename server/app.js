@@ -7,8 +7,8 @@ import { addBook, deleteBook, listBooks, noBook, updateBook } from './books.js';
 import { HttpError } from './errors.js';
 import { googleVerifier } from './google-token.js';
 import {
-  addPastSession, deleteSession, finishSession, importSessions, listSessions, pauseSession, resumeSession, startSession,
-  updateSession,
+  addPastSession, deleteSession, finishSession, importSessions, listSessions, moveSessions, pauseSession, resumeSession,
+  startSession, updateSession,
 } from './sessions.js';
 
 /** The API. `db` is null on a deploy that has no database connected. */
@@ -130,6 +130,10 @@ export function createApp(db, {
   api.post('/sessions/past', async (req, res) => send(res, await addPastSession(db, req.user.id, req.body), 201));
   api.post('/sessions/import', express.json({ limit: '2mb' }), async (req, res) => {
     res.status(201).json({ sessions: await importSessions(db, req.user.id, req.body ?? {}), now: Date.now() });
+  });
+  api.post('/sessions/move', async (req, res) => {
+    await moveSessions(db, req.user.id, req.body);
+    res.status(204).end();
   });
   api.post('/sessions/:id/pause', async (req, res) => send(res, await pauseSession(db, req.user.id, req.params.id)));
   api.post('/sessions/:id/resume', async (req, res) => send(res, await resumeSession(db, req.user.id, req.params.id)));

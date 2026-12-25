@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addBook, importPast, loadSessions, parts, pause, readingBook, remove, removeBook, running, store, takeStart, updateBook } from '../public/js/store.js';
+import { addBook, importPast, loadSessions, moveTo, parts, pause, readingBook, remove, removeBook, running, store, takeStart, updateBook } from '../public/js/store.js';
 
 const session = { id: 7, startedAt: 1, endedAt: null, notes: '', pauses: [] };
 const reply = (status, data) => ({ status, ok: status < 400, json: async () => data });
@@ -97,4 +97,25 @@ test('the journal an empty one’s link asked for is used once', () => {
   store.startOn = { bookId: 2, instrument: null };
   assert.deepEqual(takeStart(), { bookId: 2, instrument: null });
   assert.equal(takeStart(), undefined);
+});
+
+test('moved and marked sessions change here only once the server has changed them', async (t) => {
+  const at = (id, bookId, instrument) => ({ id, bookId, instrument, startedAt: -id, endedAt: 1 });
+  let answer = reply(404, { error: 'No.' });
+  t.mock.method(globalThis, 'fetch', async () => answer);
+  store.books = [{ id: 1, instruments: [] }, { id: 2, instruments: ['Piano'] }];
+  store.sessions = [at(101, 1, null), at(102, 1, 'Viola'), at(103, 1, null)];
+  const before = store.sessions;
+  await assert.rejects(moveTo(2, [101, 102]), { status: 404 });
+  await assert.rejects(updateBook(1, { instruments: ['Viola'], markOlder: true }), { status: 404 });
+  assert.equal(store.sessions, before);
+
+  answer = reply(204);
+  await moveTo(2, [101, 102], null);
+  assert.deepEqual(store.sessions, [at(101, 2, null), at(102, 2, 'Viola'), at(103, 1, null)]);
+  await moveTo(2, [102], 'Piano');
+  assert.equal(store.sessions[1].instrument, 'Piano');
+  answer = reply(200, { book: { id: 1, instruments: ['Viola'] } });
+  await updateBook(1, { instruments: ['Viola'], markOlder: true });
+  assert.deepEqual(store.sessions.map((s) => s.instrument), [null, 'Piano', 'Viola']);
 });

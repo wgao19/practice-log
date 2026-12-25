@@ -1,10 +1,11 @@
-import { BOOK_OF_SESSION, chooseBook, lockPerson } from './books.js';
+import { BOOK_OF_SESSION, chooseBook, lockPerson, noBook } from './books.js';
 import { HttpError } from './errors.js';
 
 // What each is called on screen is in public/js/types.js.
 export const TYPES = ['practice', 'lesson', 'rehearsal', 'performance'];
 const NOTES_MAX = 20_000;
 export const IMPORT_MAX = 500; // PART_MAX in public/js/store.js is the same
+const MOVE_MAX = 10_000; // their ids fit in the size of request that app.js takes
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -117,6 +118,31 @@ export async function updateSession(db, userId, id, { bookId, instrument, ...fie
   });
 }
 
+/**
+ * Moves many sessions to one book, or none of them. They get `instrument`, or keep what
+ * they have if there isn't one. Nothing else about them changes.
+ */
+export async function moveSessions(db, userId, { ids, bookId, instrument }) {
+  if (!Array.isArray(ids) || !ids.length) throw new HttpError(400, 'Choose at least one session to move.');
+  if (ids.length > MOVE_MAX) throw new HttpError(400, `You can move up to ${MOVE_MAX.toLocaleString('en')} sessions at once.`);
+  if (bookId === undefined) throw noBook();
+  const wanted = [...new Set(ids)];
+  if (!wanted.every((id) => Number.isSafeInteger(id))) throw someGone();
+  await db.transaction(async (tx) => {
+    await lockPerson(tx, userId);
+    const book = await chooseBook(tx, userId, { bookId, instrument });
+    // Locked too, so none is finished or deleted before this is done.
+    const found = await tx.query(
+      'SELECT ended_at FROM sessions WHERE user_id = $1 AND id = ANY($2::bigint[]) FOR UPDATE', [userId, wanted]);
+    if (found.length < wanted.length) throw someGone();
+    if (found.some((s) => !s.ended_at)) throw new HttpError(409, 'Finish the running session before moving it.');
+    await tx.query(`
+      UPDATE sessions SET book_id = $1, instrument = COALESCE($2, instrument)
+      WHERE user_id = $3 AND id = ANY($4::bigint[])
+    `, [book.bookId, book.instrument, userId, wanted]);
+  });
+}
+
 async function updateFields(db, userId, id, { notes, breakMs, type }) {
   if (type !== undefined) checkType(type);
   if (notes !== undefined) checkNotes(notes);
@@ -147,6 +173,7 @@ export async function deleteSession(db, userId, id) {
 
 // Someone else's session looks the same as one that doesn't exist.
 const notFound = () => new HttpError(404, 'That session no longer exists.');
+const someGone = () => new HttpError(404, 'Nothing was moved, because some of those sessions no longer exist. Check the list and try again.');
 
 async function getSession(db, userId, id) {
   const [row] = await db.query(`SELECT ${COLUMNS} FROM sessions WHERE id = $1 AND user_id = $2`, [id, userId]);

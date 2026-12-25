@@ -3,18 +3,17 @@ import { CsvError, dateOrder, decode, readCsv, sessionsIn, template } from '../c
 import { dateField } from '../date-field.js';
 import { h } from '../dom.js';
 import { fileField } from '../file-field.js';
-import { day as formatDay, duration, plural, timeRange } from '../format.js';
+import { day as formatDay, plural, timeRange } from '../format.js';
 import { journalChoice } from '../journal-choice.js';
 import { localDay } from '../stats.js';
 import { finished, importPast, now, store } from '../store.js';
 import { TYPES } from '../types.js';
 import { NOTES_MAX } from './entry-form.js';
+import { sessionText } from './session-text.js';
 
 const FILE_MAX = 50 * 1024 * 1024;
 const LONG = { day: 'numeric', month: 'long', year: 'numeric' };
 const called = ({ row, title }) => (row ? `row ${row}` : title ? `“${title}”` : 'an event without a title');
-// Notes from a CSV file can be long, and this is also what a screen reader calls the tick box.
-const brief = (text) => (text.length > 160 ? `${text.slice(0, 160).trimEnd()}…` : text);
 const isCsv = ({ rows }) => Boolean(rows);
 
 /**
@@ -190,9 +189,7 @@ function found(app, results, at, { since, onOrder, onPart, onAdded }) {
   function row(e) {
     const id = `event-${rows.size}`;
     const date = formatDay(e.day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-    const about = h('span', { class: 'event-when', id: `${id}-when` },
-      `${date}, ${timeRange(e.startedAt, e.endedAt)} (${duration(e.endedAt - e.startedAt)})${csv ? `, row ${e.row}` : ''}`);
-    const text = h('span', { class: 'event-text' }, h('span', { class: 'event-title' }, brief(e.title) || (csv ? 'No notes' : 'No title')), about);
+    const text = sessionText(e, e.title || (csv ? 'No notes' : 'No title'), e.endedAt - e.startedAt, csv ? `, row ${e.row}` : '');
     if (!twins.has(sameTime(e))) {
       return h('li', { class: 'event is-added' }, text, h('span', { class: 'event-added' }, 'Already added'));
     }

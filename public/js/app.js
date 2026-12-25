@@ -3,6 +3,7 @@ import { ApiError, forget, loadMe, loadSessions, logout, running, store } from '
 import { addView } from './views/add.js';
 import { editBookView, newBookView } from './views/book-form.js';
 import { booksView } from './views/books.js';
+import { existingView } from './views/existing.js';
 import { importView } from './views/import.js';
 import { journalView } from './views/journal.js';
 import { loginView } from './views/login.js';
@@ -18,6 +19,7 @@ const VIEWS = {
   journals: { title: 'Journals', view: booksView, under: 'account' },
   'new-journal': { title: 'New journal', view: newBookView, under: 'account' },
   'edit-journal': { title: 'Edit journal', view: editBookView, under: 'account' }, // #/edit-journal/<id>
+  existing: { title: 'Add existing sessions', view: existingView, under: 'account' }, // #/existing/<id>
 };
 
 const header = document.getElementById('header');
