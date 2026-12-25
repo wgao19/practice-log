@@ -39,8 +39,8 @@ export function choiceList({ title, rows, onpick, foot, ...props }) {
     list.showModal();
     place();
     const at = list.querySelector('[aria-current]') ?? list.querySelector('button');
-    at.focus();
-    at.scrollIntoView({ block: 'nearest' });
+    at?.focus();
+    at?.scrollIntoView({ block: 'nearest' });
   }
 
   function back() {

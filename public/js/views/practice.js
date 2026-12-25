@@ -4,20 +4,21 @@ import { journalChoice, which } from '../journal-choice.js';
 import { asks } from '../recording.js';
 import { staff } from '../staff.js';
 import { localDay, pausedMs, playedMs, practiceMs, sumBetween, totalsByDay, weekStart, addDays } from '../stats.js';
-import { finish, finished, loadSessions, now, pause, remove, resume, running, save, start, store } from '../store.js';
+import { finish, finished, loadSessions, now, pause, remove, resume, running, save, start, store, takeStart } from '../store.js';
 import { TYPES, typePicker } from '../types.js';
 import { entryForm, NOTES_MAX } from './entry-form.js';
 
 export function practiceView(app) {
+  const into = takeStart();
   const ended = store.draft && finished().find((s) => s.id === store.draft.id);
   if (ended) return finishView(app, ended);
   const session = running();
-  return session ? runningView(app, session) : idleView(app);
+  return session ? runningView(app, session) : idleView(app, into);
 }
 
 const addLink = () => h('a', { class: 'link', href: '#/add' }, 'Add a past session');
 
-function idleView(app) {
+function idleView(app, into) {
   const today = localDay(now());
   const totals = totalsByDay(store.sessions);
   const todayMs = totals.get(today) ?? 0;
@@ -25,7 +26,7 @@ function idleView(app) {
   const weekMs = sumBetween(totals, week, addDays(week, 7));
 
   let type = 'practice';
-  const journal = journalChoice(app, { draft: {} });
+  const journal = journalChoice(app, { draft: { into } });
   const startButton = h('button', {
     class: 'button big', type: 'button',
     onclick: () => app.run(startButton, async () => {

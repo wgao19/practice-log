@@ -255,7 +255,13 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .which { display: flex; gap: .3em; min-width: 0; }
 .which :is(b, i) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
 .which i { flex: none; max-width: min(24rem, 60vw); font-style: normal; font-weight: 400; }
-.which i::before { content: '· '; }
+.which i::before, .entry-journal i::before { content: '· '; }
+/* As the title of a page, the whole name shows, and the arrow follows its last word. */
+h1:has(.journal-pick) { min-width: 0; }
+h1 .journal-pick { display: block; padding-right: 1.5rem; font: inherit; overflow-wrap: anywhere; }
+h1 .journal-pick b { font-weight: inherit; }
+/* It takes no width, so it never wraps to a line of its own. The padding leaves room for it. */
+h1 .journal-pick::after { display: inline-block; margin: 0 -1.25rem 0 .75rem; vertical-align: .625rem; }
 /* What's being recorded, above the clock. */
 .recording { max-width: 100%; margin-bottom: calc(-1 * var(--space-3)); font-size: 1.25rem; font-weight: 650; }
 /* The same choice in a form. */
@@ -283,7 +289,7 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 .choices :is(h3:not(:first-of-type), .apart.link) { margin-top: var(--space-2); border-top: 1px solid var(--rule); }
 .choices .whole { font-weight: 650; }
 .choices .part { padding-left: var(--space-5); }
-.choices button span { color: var(--ink-soft); font-weight: 400; text-align: right; }
+.choices button span { flex: none; max-width: 60%; color: var(--ink-soft); font-weight: 400; text-align: right; }
 .choices button:hover { background: var(--paper-shade); }
 .choices [aria-current], .choices [aria-current]:hover { background: var(--action); color: var(--on-action); }
 .choices [aria-current] span { color: inherit; }
@@ -416,6 +422,10 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
 
 /* Journal */
 .journal .section-head { margin-bottom: var(--space-5); }
+.moved:not(:empty) { margin-bottom: var(--space-4); overflow-wrap: anywhere; }
+.ways-on { flex-wrap: wrap; margin-top: var(--space-5); }
+.ways-on > * { flex: none; }
+.ways-on .button { display: inline-grid; place-items: center; text-decoration: none; }
 .filters { display: flex; gap: var(--space-3); max-width: var(--measure); margin-bottom: var(--space-5); }
 .filters input[type=search] { flex: 1 1 10rem; min-width: 0; width: auto; margin: 0; }
 .filters select { flex: none; max-width: 45%; }
@@ -457,6 +467,9 @@ button.month-day:hover { background: var(--paper-shade); }
 .day-date { font: 400 1rem/1.3 var(--font-text); color: var(--ink-soft); display: flex; flex-direction: column; }
 .day-number { font: 700 3.5rem/.8 var(--font-display); color: var(--ink); margin-bottom: .625rem; }
 .day-entries { display: grid; gap: var(--space-5); min-width: 0; }
+/* Where it belongs, when that isn't plain already. */
+.entry-journal { margin-bottom: var(--space-1); font-weight: 650; overflow-wrap: anywhere; }
+.entry-journal i { font-style: normal; font-weight: 400; color: var(--ink-soft); }
 .entry-meta { display: flex; flex-wrap: wrap; gap: .25rem .875rem; color: var(--ink-soft); }
 .entry-type { color: var(--ink); font-weight: 650; }
 .entry-notes { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0; font-size: 1.1875rem; line-height: 1.55; }
@@ -491,8 +504,9 @@ button.month-day:hover { background: var(--paper-shade); }
 .notebook {
   --spine: 14px; --inside: var(--space-4);
   flex: 1; display: flex; flex-direction: column; min-height: 17rem; padding: var(--inside) var(--inside) var(--inside) calc(var(--inside) + var(--spine));
-  background: linear-gradient(90deg, var(--ink) var(--spine), var(--paper-shade) 0); border-radius: var(--radius-tag) var(--radius-control) var(--radius-control) var(--radius-tag);
+  background: linear-gradient(90deg, var(--ink) var(--spine), var(--paper-shade) 0); color: inherit; text-decoration: none; border-radius: var(--radius-tag) var(--radius-control) var(--radius-control) var(--radius-tag);
 }
+.notebook:hover h2 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
 .notebook h2 { font-size: 2rem; line-height: 1; overflow-wrap: anywhere; }
 .notebook p { margin-top: var(--space-2); color: var(--ink-soft); overflow-wrap: anywhere; }
 .notebook .month-time { margin-top: auto; padding-top: var(--space-4); }

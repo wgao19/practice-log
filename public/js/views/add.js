@@ -1,10 +1,11 @@
 import { h } from '../dom.js';
-import { store } from '../store.js';
+import { store, takeStart } from '../store.js';
 import { newPast, pastForm } from './past-form.js';
 
 /** The page for logging a session that wasn't timed. */
 export function addView(app) {
   const draft = store.past ??= newPast();
+  draft.into = takeStart() ?? draft.into;
 
   return {
     el: h('div', { class: 'page' },

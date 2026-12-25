@@ -22,7 +22,7 @@ export function booksView() {
       only && h('p', { class: 'intro' }, 'Keep a journal for each instrument, or put several in one. Everything you’ve logged is in your first one.'),
       h('ul', { class: 'shelf' }, books.map(({ id, name, instruments, count, ms }) =>
         h('li', { id: `journal-${id}`, tabindex: -1 },
-          h('div', { class: 'notebook' },
+          h('a', { class: 'notebook', href: '#/journal', onclick: () => { store.reading = id; } },
             h('h2', {}, name),
             h('p', {}, listInstruments(instruments) || (only ? 'No instrument yet' : 'No instrument')),
             h('div', { class: 'month-time' },

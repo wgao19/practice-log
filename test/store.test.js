@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addBook, importPast, loadSessions, parts, pause, remove, removeBook, running, store, updateBook } from '../public/js/store.js';
+import { addBook, importPast, loadSessions, parts, pause, readingBook, remove, removeBook, running, store, takeStart, updateBook } from '../public/js/store.js';
 
 const session = { id: 7, startedAt: 1, endedAt: null, notes: '', pauses: [] };
 const reply = (status, data) => ({ status, ok: status < 400, json: async () => data });
@@ -69,4 +69,20 @@ test('journals change here only once the server has changed them', async (t) => 
   answer = reply(204);
   await removeBook(1);
   assert.deepEqual(store.books, [added]);
+});
+
+test('reading one journal goes back to all when it’s gone, or the only one', () => {
+  const [first, second] = [{ id: 1 }, { id: 2 }];
+  Object.assign(store, { books: [first, second], reading: 2 });
+  assert.equal(readingBook(), second);
+  store.books = [first, { id: 3 }];
+  assert.equal(readingBook(), undefined);
+  Object.assign(store, { books: [second], reading: 2 });
+  assert.equal(readingBook(), undefined);
+});
+
+test('the journal an empty one’s link asked for is used once', () => {
+  store.startOn = { bookId: 2, instrument: null };
+  assert.deepEqual(takeStart(), { bookId: 2, instrument: null });
+  assert.equal(takeStart(), undefined);
 });

@@ -14,7 +14,7 @@ export function which(choice) {
 /**
  * The choice of a journal and instrument, made with one press. `draft.into` holds what was
  * picked, if anything was; until then it's what `session` has, or else the last ones used.
- * `field` makes it a field in a form. Returns `el`, null when there's nothing to ask;
+ * `field` makes it a field in a form. Returns `el`, hidden when there's nothing to ask;
  * `value()`; and `send(request)`, for a request that has the choice in it.
  */
 export function journalChoice(app, { draft, session, field = false }) {
@@ -27,7 +27,7 @@ export function journalChoice(app, { draft, session, field = false }) {
   /**
    * If the journal or instrument has gone on another device, this moves to one that's there
    * and says so. Nothing else on the page changes, so what's typed isn't lost. If nothing
-   * was asked, there's nothing to say, and it's sent again with what's there now.
+   * was asked and there's still nothing to ask, it's sent again with what's there now.
    */
   async function send(request) {
     const sent = value();
@@ -39,21 +39,19 @@ export function journalChoice(app, { draft, session, field = false }) {
       const lost = session && !store.sessions.some((s) => s.id === session.id);
       if (lost || onOffer(store.books, sent, options)) throw err; // it was about something else
       draft.into = undefined;
-      if (!list) return request(value());
+      const asked = !el.hidden;
       show();
+      if (!asked && el.hidden) return request(value());
       throw new ApiError(400, err.message); // any other status would draw the page again
     }
   }
-
-  let list; // stays empty when there's nothing to ask
-  if (!asks(store.books)) return { el: null, value, send };
 
   // These can change while the page is open: see send().
   const label = () => (store.books.length === 1 && asks(store.books) ? 'Instrument' : 'Journal');
   const heading = () => (field || label() === 'Instrument' ? label() : 'Record in');
   const id = `journal-${++fields}`;
   const labelText = h('span', { class: 'field-label', id: `${id}-label` });
-  list = choiceList({
+  const list = choiceList({
     title: heading,
     class: field ? 'journal-field' : 'journal-pick',
     'aria-labelledby': field && `${id}-label ${id}-value`,
@@ -63,6 +61,7 @@ export function journalChoice(app, { draft, session, field = false }) {
   });
 
   function show() {
+    el.hidden = !asks(store.books);
     const words = which(value());
     words.id = `${id}-value`;
     list.button.replaceChildren(words);
@@ -72,7 +71,7 @@ export function journalChoice(app, { draft, session, field = false }) {
     list.button.setAttribute('aria-label', `${heading()}: ${[name, instrument].filter(Boolean).join(', ')}`);
   }
 
-  show();
   const el = field ? h('div', { class: 'field' }, labelText, list.el) : list.el;
+  show();
   return { el, value, send };
 }

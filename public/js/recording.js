@@ -19,8 +19,11 @@ export function lastUsed(books, sessions) {
   const made = books.reduce((a, b) => ((b.createdAt ?? 0) > (a.createdAt ?? 0) ? b : a));
   const book = (made.createdAt ?? 0) > (newest?.startedAt ?? 0) ? made
     : books.find((b) => b.id === newest?.bookId) ?? books[0];
-  return { bookId: book.id, instrument: lastInstrument(book, sessions) };
+  return startIn(book, sessions);
 }
+
+/** What to start on in one journal. */
+export const startIn = (book, sessions) => ({ bookId: book.id, instrument: lastInstrument(book, sessions) });
 
 /** The one played last in this journal, out of those it still has, or else its first. */
 function lastInstrument({ id, instruments }, sessions) {
@@ -43,6 +46,17 @@ export function describe(books, { bookId, instrument }) {
   const plain = instruments.length < 2 && instrument === (instruments[0] ?? null);
   const played = plain ? null : instrument ?? NONE;
   return books.length === 1 && played ? { name: played, instrument: null } : { name, instrument: played };
+}
+
+/**
+ * What an entry says about where it belongs: `{ name, instrument }`, each null when it's
+ * plain already. `one` is whether only one journal is on show. An entry without an
+ * instrument doesn't say so, because older ones have none.
+ */
+export function placeOf(books, { bookId, instrument }, one) {
+  const { name, instruments } = books.find((b) => b.id === bookId) ?? { name: 'Another journal', instruments: [] };
+  const plain = !instrument || (instruments.length === 1 && findInstrument(instruments, instrument));
+  return { name: one || books.length === 1 ? null : name, instrument: plain ? null : instrument };
 }
 
 /**
