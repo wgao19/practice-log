@@ -132,7 +132,7 @@ Clock digits have a fixed width, so the time doesn't jitter.
 
 ## Journals and instruments
 
-Being built. Everything here is done except Stats (#41). The mockups are in `docs/design/books/`: open `index.html`. If they
+The mockups are in `docs/design/books/`: open `index.html`. If they
 and this section disagree, this section wins. The plan is in issue #34, which
 says "book" for what the screens call a journal.
 
@@ -288,11 +288,17 @@ still see each instrument in Stats.
   has only the instruments, and the first choice is "Everything".
 - "No instrument" is in the list when there are such sessions, so the instruments
   add up to the total.
+- The choice lasts until the app is reloaded, and is separate from the one in Journal. The
+  year being looked back at stays when the new choice has it.
+- Where a journal and an instrument have the same name, the button adds which it is:
+  "Viola · instrument".
 - **Everything follows the choice except the streak**, which counts every journal and
   says "All journals together" when one is chosen. Today and this week on Practice
   always count every journal too.
-- An instrument that's in a journal but has no sessions yet isn't listed.
-- A journal with no sessions has zeros and empty charts, as for someone new.
+- With only one journal, the streak says "All instruments together" instead.
+- An instrument that's in a journal but has no sessions yet isn't listed. One that has
+  left every journal is, after the others, because its sessions still have it.
+- A journal with no sessions is "Empty" in the list. It has zeros and empty charts, as for someone new.
 
 ## Light and dark
 

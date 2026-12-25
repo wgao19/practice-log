@@ -8,6 +8,7 @@ export const store = {
   books: [],          // the journals, oldest first: { id, name, instruments, createdAt }. There's always one
   clockOffset: 0,     // server clock minus this device's clock
   reading: null,      // the id of the journal on show in Journal, or null for all: see readingBook()
+  counting: null,     // the journal or instrument on show in Stats, or null for everything: { handle, key }
   startOn: null,      // the journal and instrument the next page starts on: see takeStart()
   draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes, into }
   past: null,         // what's typed in the form for a past session: see views/past-form.js
@@ -99,11 +100,12 @@ export async function enter(kind, fields) {
   if ([...store.bookForms.values()].some((draft) => draft.handle !== handle)) store.bookForms.clear();
   if (store.importing?.handle !== handle) store.importing = null;
   if (store.moving?.handle !== handle) store.moving = null;
+  if (store.counting?.handle !== handle) store.counting = null;
   store.handle = handle;
   return true;
 }
 
-// Keeps `past`, `bookForms`, `importing` and `moving`, so nothing is lost when a login runs out.
+// Keeps `past`, `bookForms`, `importing`, `moving` and `counting`, so nothing is lost when a login runs out.
 // enter() drops them if someone else logs in.
 export function forget() {
   Object.assign(store, { handle: null, sessions: [], books: [], draft: null });
@@ -116,6 +118,7 @@ export async function logout() {
   store.importing = null;
   store.moving = null;
   store.reading = null;
+  store.counting = null;
   forget();
 }
 

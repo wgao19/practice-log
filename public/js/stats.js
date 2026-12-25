@@ -1,6 +1,8 @@
 // Pure calculations over sessions. Days are 'YYYY-MM-DD' strings and weeks
 // start on Monday. Date arithmetic is done in UTC so clock changes can't skew it.
 
+import { findInstrument } from './instruments.js';
+
 const MIN = 60 * 1000;
 const DAY = 24 * 60 * MIN;
 const toDay = (ms) => new Date(ms).toISOString().slice(0, 10);
@@ -88,6 +90,32 @@ export function totalsByDay(sessions) {
     if (s.endedAt) totals.set(s.day, (totals.get(s.day) ?? 0) + practiceMs(s));
   }
   return totals;
+}
+
+/** The practice time in all of these finished sessions. */
+export const totalOf = (sessions) => sessions.reduce((sum, s) => sum + practiceMs(s), 0);
+
+/**
+ * What Stats can be narrowed to: `{ journals, instruments }`, each a list of
+ * `{ key, name, sessions }`. Every session is in one of each, so both add up to the total.
+ *
+ * All journals are there, also empty ones. An instrument is counted across journals, in any
+ * capitals, and only if it has sessions: first those in a journal, in that order, then any
+ * that have left them all, and last the sessions without one.
+ */
+export function splits(books, sessions) {
+  const names = [];
+  for (const name of [...books.flatMap((b) => b.instruments), ...sessions.toReversed().map((s) => s.instrument)]) {
+    if (name && !findInstrument(names, name)) names.push(name);
+  }
+  const played = Map.groupBy(sessions, (s) => s.instrument?.toLowerCase() ?? '');
+  return {
+    journals: books.map(({ id, name }) => ({ key: `journal ${id}`, name, sessions: sessions.filter((s) => s.bookId === id) })),
+    instruments: [...names, ''].map((name) => {
+      const id = name.toLowerCase();
+      return { key: `instrument ${id}`, name: name || 'No instrument', sessions: played.get(id) ?? [] };
+    }).filter((i) => i.sessions.length),
+  };
 }
 
 /** Total from `from` up to but not including `to`. */

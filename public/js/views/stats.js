@@ -1,11 +1,13 @@
 import { barChart, dataTable, pencil, typeTable, withTooltip, yearMap } from '../charts.js';
+import { choiceList } from '../choice-list.js';
 import { h } from '../dom.js';
 import { day as formatDay, duration, plural } from '../format.js';
+import { asks } from '../recording.js';
 import {
-  addDays, buckets, calendarYear, currentStreak, localDay, longestStreak, monthsIn, pastYear, periodSummary, sumBetween, totalsByDay,
-  typesIn, typeTotals, weekStart, yearsToChoose,
+  addDays, buckets, calendarYear, currentStreak, localDay, longestStreak, monthsIn, pastYear, periodSummary, splits, sumBetween, totalOf,
+  totalsByDay, typesIn, typeTotals, weekStart, yearsToChoose,
 } from '../stats.js';
-import { finished, now } from '../store.js';
+import { finished, now, store } from '../store.js';
 import { TYPES } from '../types.js';
 
 const RANGES = {
@@ -15,9 +17,9 @@ const RANGES = {
 };
 let range = 'day';
 
+/** Everything, or one journal or instrument, chosen beside the title when there's a choice. */
 export function statsView() {
-  const sessions = finished();
-  if (!sessions.length) {
+  if (!finished().length) {
     return {
       el: h('div', { class: 'page' }, h('h1', {}, 'Stats'), h('p', { class: 'empty' },
         'Your totals and charts start with your first session. ',
@@ -25,6 +27,66 @@ export function statsView() {
     };
   }
 
+  const body = h('div');
+  let year = ''; // the one looked back at, or none for the past year
+  const choice = asks(store.books) && choiceList({
+    title: () => 'Show',
+    class: 'journal-pick',
+    rows: () => {
+      const { all, journals, instruments, chosen } = options();
+      const rows = (list, part) => list.map(({ key, name, sessions }) =>
+        ({ name, note: sessions.length ? duration(totalOf(sessions)) : 'Empty', part, value: key, current: key === chosen.key }));
+      if (!journals.length) return rows([all, ...instruments]);
+      return [...rows([all]), { heading: 'Journals' }, ...rows(journals, true), { heading: 'Instruments' }, ...rows(instruments, true)];
+    },
+    onpick: (key) => { store.counting = { handle: store.handle, key }; draw(); },
+    foot: { text: 'Edit journals', href: '#/journals' },
+  });
+
+  function draw() {
+    const { all, chosen, journals } = options();
+    if (choice) {
+      choice.button.replaceChildren(h('span', { class: 'which' }, h('b', {}, chosen.name), chosen.kind && [' ', h('i', {}, chosen.kind)]));
+      choice.button.setAttribute('aria-label', `Show: ${[chosen.name, chosen.kind].filter(Boolean).join(', ')}`);
+    }
+    body.replaceChildren(...numbers(chosen.sessions, {
+      name: chosen === all ? '' : [chosen.name, chosen.kind].filter(Boolean).join(', '),
+      together: chosen === all ? '' : `All ${journals.length ? 'journals' : 'instruments'} together. `,
+      year,
+      onyear: (picked) => { year = picked; },
+    }));
+  }
+  draw();
+
+  const { el, stop } = withTooltip(h('div', { class: 'page wide' },
+    choice ? h('div', { class: 'section-head' }, h('h1', {}, 'Stats'), choice.el) : h('h1', {}, 'Stats'),
+    body));
+  return { el, leave: stop };
+}
+
+/**
+ * What can be shown, and which of it is: everything if nothing was chosen, or if what was has
+ * gone. With only one journal, `journals` is empty. `chosen.kind` says which of the two it is,
+ * where a journal and an instrument have the same name.
+ */
+function options() {
+  const { books } = store;
+  const sessions = finished();
+  const all = { key: null, name: books.length > 1 ? 'All journals' : 'Everything', sessions };
+  if (!asks(books)) return { all, journals: [], instruments: [], chosen: all };
+  const { instruments, ...split } = splits(books, sessions);
+  const journals = books.length > 1 ? split.journals : [];
+  const chosen = [...journals, ...instruments].find(({ key }) => key === store.counting?.key) ?? all;
+  const isJournal = journals.includes(chosen);
+  const shared = chosen !== all && (isJournal ? instruments : journals).some(({ name }) => name.toLowerCase() === chosen.name.toLowerCase());
+  return { all, journals, instruments, chosen: shared ? { ...chosen, kind: isJournal ? 'journal' : 'instrument' } : chosen };
+}
+
+/**
+ * Every number and chart for these sessions. Only the streak counts all of them, and
+ * `together` says so. `name` is what's on show, for the charts' descriptions.
+ */
+function numbers(sessions, { name, together, year, onyear }) {
   const today = localDay(now());
   const totals = totalsByDay(sessions);
   const week = weekStart(today);
@@ -32,9 +94,10 @@ export function statsView() {
   // Compare like with like: last week only up to the same weekday.
   const lastWeek = sumBetween(totals, addDays(week, -7), addDays(today, -6));
   const longerWeek = Math.max(thisWeek, lastWeek);
-  const all = [...totals.values()].reduce((a, b) => a + b, 0);
+  const all = totalOf(sessions);
   const daysPlayed = [...totals.values()].filter(Boolean).length;
-  const streak = currentStreak(totals, today);
+  const everything = totalsByDay(finished());
+  const streak = currentStreak(everything, today);
   const onlyPractice = sessions.every((s) => s.type === 'practice');
 
   const tile = (label, value, note) => h('div', { class: 'tile' },
@@ -57,7 +120,7 @@ export function statsView() {
         ? formatDay(from, range === 'month' ? { month: 'short' } : { day: 'numeric', month: 'short' })
         : '',
     }));
-    chart.replaceChildren(barChart(data, text), dataTable(data, heading));
+    chart.replaceChildren(barChart(data, about(text, name)), dataTable(data, heading));
     byType.replaceChildren(...typeSplit(typeTotals(sessions, Object.keys(TYPES), range, count, today)));
     buttons.replaceChildren(...Object.entries(RANGES).map(([key, r]) => h('button', {
       type: 'button', 'aria-pressed': String(key === range), 'data-key': key,
@@ -70,8 +133,7 @@ export function statsView() {
   }
   draw();
 
-  const { el, stop } = withTooltip(h('div', { class: 'page wide' },
-    h('h1', {}, 'Stats'),
+  return [
     h('div', { class: 'week' },
       h('h2', {}, 'This week'),
       h('p', { class: 'week-value' }, duration(thisWeek)),
@@ -80,18 +142,21 @@ export function statsView() {
       lastWeek > 0 && h('div', { class: 'week-scale', 'aria-hidden': 'true' },
         h('div', { class: 'week-last', style: { width: `${(lastWeek / longerWeek) * 100}%` } }))),
     h('dl', { class: 'tiles' },
-      tile('Current streak', plural(streak, 'day'), `Longest: ${plural(longestStreak(totals), 'day')}`),
+      tile('Current streak', plural(streak, 'day'), `${together}Longest: ${plural(longestStreak(everything), 'day')}`),
       tile('Average day', duration(daysPlayed ? all / daysPlayed : 0), 'On days you played'),
       tile('All time', duration(all), `${plural(sessions.length, 'session')} on ${plural(daysPlayed, 'day')}`)),
     h('section', {}, h('div', { class: 'section-head' }, title, buttons), chart, byType),
-    lookBack(sessions, totals, today, typeSplit)));
-  return { el, leave: stop };
+    lookBack(sessions, totals, today, typeSplit, { name, year, onyear }),
+  ];
 }
 
-/** The past year, or a calendar year picked from those with sessions. */
-function lookBack(sessions, totals, today, typeSplit) {
+/** What a chart shows, for a screen reader, with the journal or instrument if there is one. */
+const about = (text, name) => (name ? `${text}, ${name}` : text);
+
+/** The past year, or a calendar year picked from those with sessions. It starts on `year` if that's one of them. */
+function lookBack(sessions, totals, today, typeSplit, { name, year: start, onyear }) {
   const years = yearsToChoose(sessions, today);
-  if (!years.length) return h('section', {}, h('h2', {}, 'The past year'), yearMap(totals, pastYear(today), 'the past year', true));
+  if (!years.length) return h('section', {}, h('h2', {}, 'The past year'), yearMap(totals, pastYear(today), about('the past year', name), true));
 
   // A session started further east can be dated tomorrow. It counts in its year.
   const last = sessions.reduce((day, s) => (s.day > day ? s.day : day), today);
@@ -99,7 +164,7 @@ function lookBack(sessions, totals, today, typeSplit) {
   const body = h('div');
   const choices = [['', 'Past year'], ...years.map((year) => [year, year])];
   const buttons = h('div', { class: choices.length > 4 ? 'segments many' : 'segments', role: 'group', 'aria-label': 'Year to look back at' },
-    choices.map(([year, text]) => h('button', { type: 'button', 'data-year': year, onclick: () => draw(year) }, text)));
+    choices.map(([year, text]) => h('button', { type: 'button', 'data-year': year, onclick: () => { onyear(year); draw(year); } }, text)));
 
   function draw(year) {
     const period = year ? calendarYear(year, last) : pastYear(today);
@@ -109,7 +174,7 @@ function lookBack(sessions, totals, today, typeSplit) {
     body.replaceChildren(
       h('p', { class: 'year-total' }, h('span', { class: 'tile-value' }, duration(ms)), ' ',
         h('span', { class: 'tile-note' }, `${plural(count, 'session')} on ${plural(days, 'day')}`)),
-      yearMap(totals, period, year || 'the past year', !year || year >= today.slice(0, 4)),
+      yearMap(totals, period, about(year || 'the past year', name), !year || year >= today.slice(0, 4)),
       ...(year ? monthBars(period, year) : []),
       ...typeSplit(typesIn(sessions, Object.keys(TYPES), period)));
   }
@@ -118,10 +183,10 @@ function lookBack(sessions, totals, today, typeSplit) {
   function monthBars(period, year) {
     const data = monthsIn(totals, period).map(({ from, ms }) =>
       ({ ms, label: longLabel('month', from), short: formatDay(from, { month: 'short' }) }));
-    return [h('h3', {}, 'Time each month'), barChart(data, `Time each month of ${year}`), dataTable(data, 'Month')];
+    return [h('h3', {}, 'Time each month'), barChart(data, about(`Time each month of ${year}`, name)), dataTable(data, 'Month')];
   }
 
-  draw('');
+  draw(years.includes(start) ? start : '');
   return h('section', { class: 'look-back' }, h('div', { class: 'section-head' }, title, buttons), body);
 }
 

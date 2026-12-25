@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   addDays, buckets, calendarYear, currentStreak, longestStreak, mapDays, monthsIn, monthWeeks, pastTimes, pastYear, pencilScale, periodSummary,
-  playedMs, practiceMs, sameDayIn, totalsByDay, typesIn, typeTotals, weekStart, yearsToChoose,
+  playedMs, practiceMs, sameDayIn, splits, totalOf, totalsByDay, typesIn, typeTotals, weekStart, yearsToChoose,
 } from '../public/js/stats.js';
 
 const MIN = 60_000;
@@ -261,4 +261,52 @@ test('a year’s map, summary, months and types add up to the same total', () =>
     all += summary.ms;
   }
   assert.equal(all, [...totals.values()].reduce((a, b) => a + b, 0));
+});
+
+const JOURNALS = [
+  { id: 1, name: 'My journal', instruments: ['Viola'] },
+  { id: 2, name: 'Early music', instruments: ['Harpsichord', 'Viola', 'Theorbo'] },
+  { id: 3, name: 'Theory', instruments: [] },
+];
+const inJournal = (bookId, instrument, minutes, extra) => session('2026-03-02', minutes, { bookId, instrument, ...extra });
+const named = (list) => list.map(({ name, sessions }) => `${name} ${totalOf(sessions) / MIN}`);
+
+test('stats can be narrowed to each journal, and to each instrument across journals', () => {
+  // Newest first, as in the app.
+  const sessions = [
+    inJournal(2, 'Viola', 10), inJournal(1, null, 20, { breakMs: 5 * MIN }), inJournal(2, 'harpsichord', 30),
+    inJournal(1, 'Oboe', 40), inJournal(1, 'Viola', 50), inJournal(1, 'Zither', 60),
+  ];
+  const { journals, instruments } = splits(JOURNALS, sessions);
+  // An empty journal is there, but not an instrument nobody has played.
+  assert.deepEqual(named(journals), ['My journal 165', 'Early music 40', 'Theory 0']);
+  // Those that have left every journal follow, the one logged first before the others.
+  assert.deepEqual(named(instruments), ['Viola 60', 'Harpsichord 30', 'Zither 60', 'Oboe 40', 'No instrument 15']);
+  for (const list of [journals, instruments]) {
+    assert.equal(list.reduce((sum, { sessions: own }) => sum + totalOf(own), 0), totalOf(sessions));
+    assert.equal(list.reduce((sum, { sessions: own }) => sum + own.length, 0), sessions.length);
+    assert.equal(new Set(list.map(({ key }) => key)).size, list.length);
+  }
+});
+
+test('“No instrument” can be chosen only when there are such sessions', () => {
+  assert.deepEqual(named(splits(JOURNALS, [inJournal(1, 'Viola', 10)]).instruments), ['Viola 10']);
+  assert.deepEqual(named(splits(JOURNALS, [inJournal(1, null, 10)]).instruments), ['No instrument 10']);
+  assert.deepEqual(splits(JOURNALS, []).instruments, []);
+});
+
+test('an instrument keeps its key when its capitals change', () => {
+  const key = (instrument) => splits([{ id: 1, name: 'My journal', instruments: [] }], [inJournal(1, instrument, 10)]).instruments[0].key;
+  assert.equal(key('Harpsichord'), key('harpsichord'));
+  assert.notEqual(key('No instrument'), key(null));
+});
+
+test('a journal without sessions has zeros everywhere', () => {
+  const totals = totalsByDay([]);
+  const today = '2026-03-02';
+  assert.equal(totalOf([]), 0);
+  assert.ok(buckets(totals, 'month', 12, today).every(({ ms }) => ms === 0));
+  assert.deepEqual(yearsToChoose([], today), []);
+  assert.deepEqual(typeTotals([], TYPES, 'day', 30, today), []);
+  assert.deepEqual(periodSummary([], pastYear(today)), { ms: 0, count: 0, days: 0 });
 });
