@@ -226,11 +226,14 @@ still see each instrument in Stats.
   journal and several instruments, the button has only the instrument, and the list
   is just the instruments.
 - On Practice it's a line of text above the headline, so the start button stays the
-  main thing. It starts on the journal and instrument of the newest session, unless
-  a journal has been created since. "No instrument" isn't offered here, so after a session
+  main thing. It starts on whichever came last: a choice on any page but Stats, the newest
+  session, or a journal being created. "No instrument" isn't offered here, so after a session
   without one it starts on the last instrument used in that journal, or the journal's first.
 - The timer says what's being recorded, above the clock. It isn't a button there: a
   slip while playing would be easy. It's changed when finishing.
+- **A choice carries over** to Practice, the forms and the import, until the app is
+  reloaded, also when the session that was started is canceled. A form left half filled in
+  keeps its journal, unless another is then chosen on Practice.
 - **In a form** it's a field called "Journal" ("Instrument" with only one journal),
   first after the one-line description. Its list also has "No instrument", and has
   no "Edit journals", which would lose the form.
@@ -252,8 +255,9 @@ still see each instrument in Stats.
 - With more than one journal, the title of the page is the choice: "All journals" or
   one of them. The times in the list are for the month on show, or for the year in the
   year view, or for what was found while searching.
-- It opens on all of them, and the choice lasts until the app is reloaded. It's
-  separate from what Practice records into.
+- It opens on all of them, and the choice lasts until the app is reloaded. Choosing
+  one here also makes Practice record into it. Choosing one there changes what's on show
+  here only if that's a single journal, so "All journals" stays.
 - The calendar, the total, the year view, the arrows and search all follow it.
 - **The pencils keep one scale across all journals**, so the same length is the same
   time whichever is on show. The calendar's pencils do too.

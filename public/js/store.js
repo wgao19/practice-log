@@ -1,5 +1,7 @@
 // The signed-in person's data, and every request that changes it.
 
+import { lastUsed, startIn } from './recording.js';
+
 export const store = {
   handle: null,
   inviteRequired: false,
@@ -7,7 +9,8 @@ export const store = {
   sessions: [],       // newest first
   books: [],          // the journals, oldest first: { id, name, instruments, createdAt }. There's always one
   clockOffset: 0,     // server clock minus this device's clock
-  reading: null,      // the id of the journal on show in Journal, or null for all: see readingBook()
+  picked: null,       // the journal and instrument last chosen, and when: { bookId, instrument, at }. See pick()
+  reading: null,      // the id of the journal on show in Journal, or null for all: see readBook()
   counting: null,     // the journal or instrument on show in Stats, or null for everything: { handle, key }
   startOn: null,      // the journal and instrument the next page starts on: see takeStart()
   draft: null,        // the finish form for a session that just ended: { id, type, breakMin, notes, into }
@@ -27,6 +30,22 @@ export const finished = () => store.sessions.filter((s) => s.endedAt);
 
 /** The one journal being read, if there's more than one and it still exists. */
 export const readingBook = () => (store.books.length > 1 ? store.books.find((b) => b.id === store.reading) : undefined);
+
+/** What a new session starts on, on every page. */
+export const current = () => lastUsed(store.books, store.sessions, store.picked);
+
+/** Remembers a choice of journal and instrument for every page. Journal follows if it shows only one. */
+export function pick({ bookId, instrument }) {
+  store.picked = { bookId, instrument, at: now() };
+  if (readingBook()) store.reading = bookId;
+}
+
+/** Shows one journal in Journal, or all with null. Recording moves to the one shown. */
+export function readBook(id) {
+  store.reading = id;
+  const book = readingBook();
+  if (book) pick(current().bookId === id ? current() : startIn(book, store.sessions));
+}
 
 /** What an empty journal's link asked for, once: later visits start as usual. */
 export function takeStart() {
@@ -117,6 +136,7 @@ export async function logout() {
   store.bookForms.clear();
   store.importing = null;
   store.moving = null;
+  store.picked = null;
   store.reading = null;
   store.counting = null;
   forget();

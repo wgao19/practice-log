@@ -2,7 +2,7 @@ import { choiceList } from '../choice-list.js';
 import { h } from '../dom.js';
 import { plural } from '../format.js';
 import { practiceMs } from '../stats.js';
-import { ApiError, finished, loadSessions, moveTo, store } from '../store.js';
+import { ApiError, finished, loadSessions, moveTo, readBook, store } from '../store.js';
 import { TYPES } from '../types.js';
 import { sessionFilters } from './session-filters.js';
 import { sessionText } from './session-text.js';
@@ -131,7 +131,7 @@ export function existingView(app) {
         await moveTo(book.id, ids, as());
         if (store.moving === draft) store.moving = null;
         if (location.hash !== address) return; // they've moved on
-        store.reading = book.id;
+        readBook(book.id);
         store.movedHere = ids.length;
         app.go('journal', 'moved');
       } catch (err) {

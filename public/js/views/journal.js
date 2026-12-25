@@ -4,7 +4,7 @@ import { h } from '../dom.js';
 import { day as formatDay, duration, plural, timeRange } from '../format.js';
 import { placeOf, startIn } from '../recording.js';
 import { localDay, monthWeeks, pausedMs, pencilScale, practiceMs, totalsByDay } from '../stats.js';
-import { finished, now, readingBook, remove, store } from '../store.js';
+import { finished, now, readBook, readingBook, remove, store } from '../store.js';
 import { TYPES } from '../types.js';
 import { entryForm } from './entry-form.js';
 import { sessionFilters } from './session-filters.js';
@@ -60,7 +60,7 @@ export function journalView(app, at) {
       ...store.books.map(({ id, name }) =>
         ({ name, note: timeOf(finished().filter((s) => s.bookId === id)), value: id, current: readingBook()?.id === id })),
     ],
-    onpick: (id) => { store.reading = id; draw(); },
+    onpick: (id) => { readBook(id); draw(); },
     foot: { text: 'Edit journals', href: '#/journals' },
   });
   const moved = h('p', { class: 'moved', id: 'moved', role: 'status', tabindex: -1 },
@@ -136,7 +136,7 @@ export function journalView(app, at) {
   /** Shows an entry in its own journal. */
   function open({ id, bookId, day }) {
     moved.replaceChildren();
-    store.reading = bookId;
+    readBook(bookId);
     month = day.slice(0, 7);
     byYear = false;
     find(false);

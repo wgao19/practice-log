@@ -3,7 +3,7 @@ import { h } from '../dom.js';
 import { duration, plural } from '../format.js';
 import { listInstruments } from '../instruments.js';
 import { localDay, practiceMs } from '../stats.js';
-import { now, store } from '../store.js';
+import { now, readBook, store } from '../store.js';
 
 /** Every journal, as a notebook with this month's time on it. */
 export function booksView() {
@@ -22,7 +22,7 @@ export function booksView() {
       only && h('p', { class: 'intro' }, 'Keep a journal for each instrument, or put several in one. Everything you’ve logged is in your first one.'),
       h('ul', { class: 'shelf' }, books.map(({ id, name, instruments, count, ms }) =>
         h('li', { id: `journal-${id}`, tabindex: -1 },
-          h('a', { class: 'notebook', href: '#/journal', onclick: () => { store.reading = id; } },
+          h('a', { class: 'notebook', href: '#/journal', onclick: () => { readBook(id); } },
             h('h2', {}, name),
             h('p', {}, listInstruments(instruments) || (only ? 'No instrument yet' : 'No instrument')),
             h('div', { class: 'month-time' },

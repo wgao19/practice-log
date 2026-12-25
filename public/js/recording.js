@@ -11,11 +11,17 @@ export const asks = (books) => books.length > 1 || books[0].instruments.length >
 export const sameChoice = (a, b) => a.bookId === b.bookId && a.instrument === b.instrument;
 
 /**
- * What to start on: the journal and instrument of the newest session, or a journal made
- * since then. `sessions` are newest first.
+ * What to start on: whichever came last of the choice `picked` on this device, the newest
+ * session's journal and instrument, and a journal being made. `sessions` are newest first,
+ * and `picked` is a choice with `at`, when it was made.
  */
-export function lastUsed(books, sessions) {
+export function lastUsed(books, sessions, picked) {
   const [newest] = sessions;
+  const chosen = picked && books.find((b) => b.id === picked.bookId);
+  if (chosen && picked.at >= Math.max(newest?.startedAt ?? 0, ...books.map((b) => b.createdAt ?? 0))) {
+    const { bookId, instrument } = picked;
+    return chosen.instruments.includes(instrument) ? { bookId, instrument } : startIn(chosen, sessions);
+  }
   const made = books.reduce((a, b) => ((b.createdAt ?? 0) > (a.createdAt ?? 0) ? b : a));
   const book = (made.createdAt ?? 0) > (newest?.startedAt ?? 0) ? made
     : books.find((b) => b.id === newest?.bookId) ?? books[0];
