@@ -20,6 +20,12 @@ function shown() {
   return book ? finished().filter((s) => s.bookId === book.id) : finished();
 }
 
+/** Where the part of the window that can be read ends: at the navigation, when that's a bar at the bottom. */
+function screenBottom() {
+  const nav = document.querySelector('.site-header nav');
+  return getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().top : window.innerHeight;
+}
+
 /**
  * One month at a time, with a calendar of it to jump around in, or a search through
  * every month. With several journals, the title chooses one or all of them.
@@ -140,7 +146,7 @@ export function journalView(app, at) {
     if (!gone) return;
     // The form was taller, so its place can be above the screen.
     const { top, bottom } = el.getBoundingClientRect();
-    if (top < 0 || bottom > window.innerHeight) el.scrollIntoView();
+    if (top < 0 || bottom > screenBottom()) el.scrollIntoView();
   }
 
   /** Where an entry went, with a link. */
