@@ -17,6 +17,11 @@
   --on-resting: #24272b;
   --action: #24272b;
   --on-action: #ffffff;
+  --action-edge: #0b0d0f;
+  --key: #e2e6ea;
+  --key-edge: #c5ccd3;
+  --counting-edge: #a8740a;
+  --resting-edge: #b8766a;
   --link: #17604a;
   --error: #b3261e;
   --heat-0: #e9ecee;
@@ -42,6 +47,7 @@
   --space-7: 80px;
   --radius-cell: 2px;
   --radius-tag: 5px;
+  --radius-button: 4px;
   --radius-control: 10px;
   --tap: 48px;
   --tap-stand: 72px;
@@ -64,6 +70,11 @@
     --on-resting: #ffbdb1;
     --action: #f1f3f4;
     --on-action: #17191c;
+    --action-edge: #b4bcc5;
+    --key: #33383e;
+    --key-edge: #23272b;
+    --counting-edge: #1c1503;
+    --resting-edge: #22110f;
     --link: #7fd3ab;
     --error: #ff9d94;
     --heat-0: #262a2f;
@@ -171,27 +182,39 @@ nav a[aria-current] { color: var(--on); font-weight: 650; box-shadow: inset 0 -4
 button, input, select, textarea { font: inherit; color: inherit; }
 select { min-height: var(--tap); padding: .5rem .75rem; background: var(--paper); color: var(--ink); border: 1.5px solid var(--edge); border-radius: var(--radius-control); }
 .button {
-  min-height: var(--tap); padding: .5rem 1.375rem; border: 2px solid var(--action); border-radius: var(--radius-control);
+  min-height: var(--tap); padding: .5rem 1.375rem; border: 0; border-radius: var(--radius-button);
   background: var(--action); color: var(--on-action); font-weight: 650; cursor: pointer;
 }
-.button:hover { opacity: .88; }
 .button:disabled { opacity: .5; cursor: default; }
-.button.quiet, .button.small { background: transparent; color: var(--ink); border: 1.5px solid var(--edge); }
-.button.quiet:hover, .button.small:hover { opacity: 1; background: var(--paper-shade); }
-.button.small { padding: .25rem .875rem; font-weight: 400; }
+.button.quiet, .button.small { background: var(--key); color: var(--ink); --edge-color: var(--key-edge); }
+.button.small { padding-inline: .875rem; font-weight: 400; }
 .button.big { min-height: var(--tap-stand); min-width: 11rem; font-size: 1.375rem; }
-.cover-buttons .button { background: var(--on); border-color: var(--on); color: var(--ground); }
-.cover-buttons .button.quiet { background: transparent; border: 2px solid var(--on); color: var(--on); }
+/* The timer's buttons. Pause has the color it leads to, and so does Resume. */
+.cover-buttons .button { background: var(--on); color: var(--ground); --edge-color: color-mix(in srgb, var(--on) 60%, #000); }
+.cover-buttons .button.quiet { background: var(--resting); color: var(--on-resting); --edge-color: var(--resting-edge); }
+.cover:has(.clock.is-paused) .button.quiet { background: var(--counting); color: var(--on-counting); --edge-color: var(--counting-edge); }
+
+/* A button is flat, with a darker edge along the bottom, inside its shape. Pressed, the edge goes and the words sink. */
+.button, .file-action, .month-turns button, .segments.many button, .types .segments label, .chips label {
+  box-shadow: inset 0 calc(-1 * var(--edge-height)) var(--edge-color, var(--action-edge));
+  --edge-height: 4px; padding-top: .375rem; padding-bottom: calc(.375rem + var(--edge-height));
+}
+:is(.button, .file-action, .month-turns button, .segments.many button, .types .segments label, .chips label):hover { filter: brightness(.96); }
+:is(.button, .month-turns button, .segments.many button, .types .segments label, .chips label):active:not(:disabled) {
+  box-shadow: none; padding-top: calc(.375rem + var(--edge-height)); padding-bottom: .375rem;
+}
+@media (forced-colors: active) { .button, .file-action, .month-turns button, .segments.many button, .types .segments label, .chips label { border: 1px solid !important; } }
 .link { background: none; border: 0; padding: .5rem 0; color: var(--link); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link:hover { text-decoration-thickness: 2px; }
 
 /* The pencil. It starts a session, and lies above the login form. Its point is a little blunt: the clip path rounds it. */
 .cover > .button.big {
   position: relative; z-index: 0; width: min(100%, 30rem); min-height: 5rem; padding: 0 5rem 0 6.25rem;
-  background: none; border: 0; border-radius: 1.25rem; color: var(--lead);
+  background: none; border: 0; border-radius: 1.25rem; box-shadow: none; color: var(--lead);
   font: 700 2rem/1 var(--font-display); text-align: left;
 }
-.cover > .button.big:hover { opacity: 1; }
+.cover > .button.big:hover { filter: none; }
+.cover > .button.big:active:not(:disabled) { padding-block: 0; }
 .cover > .button.big::before, .login::before {
   --h: 5rem; --cone: calc(var(--h) * .95);
   content: ''; position: absolute; inset: 0; z-index: -1; height: var(--h);
@@ -335,7 +358,7 @@ h1 .journal-pick::after { display: inline-block; margin: 0 -1.25rem 0 .75rem; ve
   border: 1.5px solid var(--edge); border-radius: var(--radius-control); font-weight: 400;
 }
 .file-action {
-  flex: none; align-self: stretch; display: grid; place-items: center; margin: -1.5px 0 -1.5px -1.5px; padding: 0 1.375rem;
+  flex: none; align-self: stretch; display: grid; place-items: center; margin: -1.5px 0 -1.5px -1.5px; padding-inline: 1.375rem;
   background: var(--action); color: var(--on-action); border-radius: var(--radius-control) 0 0 var(--radius-control); font-weight: 650;
 }
 .file-name { min-width: 0; padding: 0 .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -343,8 +366,7 @@ h1 .journal-pick::after { display: inline-block; margin: 0 -1.25rem 0 .75rem; ve
 .file-none { display: none; }
 .file-box input { position: absolute; inset: 0; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
 .file-box input::file-selector-button { cursor: pointer; }
-.file-box:hover .file-action { opacity: .88; }
-.file-box.has-file .file-action { background: var(--paper-shade); color: var(--ink); border: 1.5px solid var(--edge); opacity: 1; }
+.file-box.has-file .file-action { background: var(--key); color: var(--ink); --edge-color: var(--key-edge); }
 .file-box.is-over { background: var(--paper-shade); outline: 2px dashed var(--ink); outline-offset: 3px; }
 .file-box:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; }
 .file-box:has([aria-invalid=true]) { border-color: var(--error); }
@@ -437,10 +459,9 @@ h1 .journal-pick::after { display: inline-block; margin: 0 -1.25rem 0 .75rem; ve
 .month-title { display: flex; align-items: center; gap: .75rem; min-height: var(--tap); padding: 0; background: none; border: 0; font: inherit; cursor: pointer; }
 .month-title::after { margin-top: -.25rem; }
 .month-title[aria-expanded=true]::after { margin-top: .25rem; transform: rotate(-135deg); }
-.month-turns { order: 1; display: flex; }
-.month-turns button { display: grid; place-items: center; width: var(--tap); height: var(--tap); background: none; border: 0; border-radius: var(--radius-control); cursor: pointer; }
-.month-turns button:hover { background: var(--paper-shade); }
-.month-turns button:disabled { background: none; opacity: .4; cursor: default; }
+.month-turns { order: 1; display: flex; gap: var(--space-2); }
+.month-turns button { display: grid; place-items: center; width: var(--tap); height: var(--tap); padding-inline: 0; background: var(--key); --edge-color: var(--key-edge); border: 0; border-radius: var(--radius-button); cursor: pointer; }
+.month-turns button:disabled { opacity: .4; cursor: default; }
 .month-total { margin-left: auto; color: var(--ink-soft); }
 .month-body { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: var(--space-6); align-items: start; }
 .month-calendar { order: 1; position: sticky; top: 0; padding-top: var(--space-4); }
@@ -526,11 +547,10 @@ button.month-day:hover { background: var(--paper-shade); }
 .instruments h3 { margin: var(--space-4) 0 var(--space-2); font: 400 .9375rem/1.4 var(--font-text); color: var(--ink-soft); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .chips label {
-  position: relative; display: grid; place-items: center; min-width: 0; min-height: var(--tap); padding: .375rem 1rem;
-  border: 1.5px solid var(--edge); border-radius: var(--radius-control); font-weight: 400; overflow-wrap: anywhere; cursor: pointer;
+  position: relative; display: grid; place-items: center; min-width: 0; min-height: var(--tap); padding-inline: 1rem;
+  background: var(--key); --edge-color: var(--key-edge); border-radius: var(--radius-button); font-weight: 400; overflow-wrap: anywhere; cursor: pointer;
 }
-.chips label:hover { background: var(--paper-shade); }
-.chips label:has(:checked) { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 650; }
+.chips label:has(:checked) { background: var(--action); --edge-color: var(--action-edge); color: var(--on-action); font-weight: 650; }
 .chips label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; }
 .chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .other-row { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
@@ -566,25 +586,22 @@ button.month-day:hover { background: var(--paper-shade); }
 .page section.month { margin-top: 0; }
 .page section.month + .month { margin-top: var(--space-6); }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: 1.25rem; }
-.segments { display: flex; border: 1.5px solid var(--edge); border-radius: var(--radius-control); overflow: clip; overflow-clip-margin: 6px; }
-.segments button, .segments label { background: none; border: 0; padding: .4rem 1rem; min-height: 2.8125rem; white-space: nowrap; cursor: pointer; }
-.segments :is(button, label):first-child { border-radius: 8px 0 0 8px; }
-.segments :is(button, label):last-child { border-radius: 0 8px 8px 0; }
-.segments button:hover, .segments label:hover { background: var(--paper-shade); }
-.segments [aria-pressed=true], .segments [aria-pressed=true]:hover, .segments label:has(:checked) { background: var(--action); color: var(--on-action); font-weight: 650; }
+.segments { display: flex; background: var(--key); border-radius: var(--radius-button); box-shadow: inset 0 -4px var(--key-edge); }
+.segments button, .segments label { background: none; border: 0; border-radius: var(--radius-button); padding: .375rem 1rem calc(.375rem + 4px); min-height: var(--tap); white-space: nowrap; cursor: pointer; }
+.segments [aria-pressed=true], .segments [aria-pressed=true]:hover, .segments label:has(:checked) { background: var(--action); color: var(--on-action); font-weight: 650; box-shadow: inset 0 -4px var(--action-edge); }
 /* Too many for one frame: separate buttons that wrap. */
-.segments.many { flex-wrap: wrap; gap: var(--space-2); border: 0; border-radius: 0; overflow: visible; }
-.segments.many button { flex: none; min-height: var(--tap); padding-inline: 1rem; border: 1.5px solid var(--edge); border-radius: var(--radius-control); }
-.segments.many [aria-pressed=true] { border-color: var(--action); }
+.segments.many { flex-wrap: wrap; gap: var(--space-2); background: none; box-shadow: none; }
+.segments.many button { flex: none; min-height: var(--tap); padding-inline: 1rem; background: var(--key); --edge-color: var(--key-edge); }
+.segments.many [aria-pressed=true] { background: var(--action); --edge-color: var(--action-edge); }
 
 /* Radio buttons that look like .segments. */
 .types { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; }
 .types legend { padding: 0; margin-bottom: var(--space-2); font-weight: 650; }
-.types .segments { width: max-content; max-width: 100%; }
-.types .segments label { position: relative; display: grid; place-items: center; min-height: var(--tap); font-weight: 400; }
+.types .segments { width: max-content; max-width: 100%; gap: var(--space-2); background: none; box-shadow: none; }
+.types .segments label { position: relative; display: grid; place-items: center; min-height: var(--tap); background: var(--key); --edge-color: var(--key-edge); font-weight: 400; }
 .types .segments input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 .types .segments label:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 3px; z-index: 1; }
-.types .segments label:has(:checked) { font-weight: 650; }
+.types .segments label:has(:checked) { background: var(--action); --edge-color: var(--action-edge); font-weight: 650; }
 .date-order .segments label { white-space: normal; text-align: center; } /* long dates, on a narrow phone */
 
 .bar-chart { --axis: 4.75rem; background: var(--counting); color: var(--on-counting); border-radius: var(--radius-control); padding: 2rem 1.5rem 1rem; }
@@ -647,13 +664,12 @@ th:last-child, td:last-child { text-align: right; }
   h1 { font-size: 3rem; }
   .site-header, .cover { padding-inline: var(--space-4); }
   .site-header { min-height: 3.5rem; }
-  /* Pages sit under the thumb. */
+  /* Pages sit under the thumb: blocks that touch, with solid lines between them. */
   .site-header nav {
-    position: fixed; inset: auto 0 0; z-index: 2; gap: 0; background: var(--paper-shade);
-    padding-bottom: env(safe-area-inset-bottom);
+    position: fixed; inset: auto 0 0; z-index: 2; gap: 3px; padding-top: 3px; background: var(--ink);
   }
-  .site-header nav a { flex: 1; text-align: center; padding: 1rem 0; color: var(--ink-soft); }
-  .site-header nav a[aria-current] { color: var(--ink); box-shadow: inset 0 4px var(--ink); }
+  .site-header nav a { flex: 1; text-align: center; padding: calc(1rem - 3px) 0 calc(1rem + env(safe-area-inset-bottom)); background: var(--paper); color: var(--ink); }
+  .site-header nav a[aria-current] { background: var(--ink); color: var(--paper); box-shadow: none; }
   body:has(.site-header:not([hidden])) { padding-bottom: calc(3.625rem + env(safe-area-inset-bottom)); }
   .notice { bottom: 5rem; }
   .cover { min-height: calc(100svh - 7.125rem); padding-block: 1.5rem var(--space-5); }
@@ -700,9 +716,7 @@ th:last-child, td:last-child { text-align: right; }
 
 /* Too narrow for four words in a row: four separate buttons, two by two. */
 @media (max-width: 30rem) {
-  .types .segments { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); border: 0; border-radius: 0; overflow: visible; }
-  .types .segments label { border: 1.5px solid var(--edge); border-radius: var(--radius-control); }
-  .types .segments label:has(:checked) { border-color: var(--action); }
+  .types .segments { display: grid; grid-template-columns: 1fr 1fr; }
 }
 
 /* Too narrow for a date and a time, or a long total, in a row. */
