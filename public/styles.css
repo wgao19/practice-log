@@ -575,6 +575,21 @@ button.month-day:hover { background: var(--paper-shade); }
 .existing-head p { overflow-wrap: anywhere; }
 .existing-head .link { min-height: var(--tap); }
 
+/* Devices: what's connected, then adding one, whose key takes the form's place. */
+.device-status:not(:empty) { margin-bottom: var(--space-4); overflow-wrap: anywhere; }
+.devices { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--rule); }
+.devices li { padding: var(--space-3) 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
+.device { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-4); }
+.device-name { font-weight: 650; }
+.device-used { color: var(--ink-soft); font-size: .9375rem; }
+.device-links { display: flex; gap: var(--space-4); }
+:is(.device-links, .device-form, .device-add) .link { min-height: var(--tap); }
+.device-form { display: grid; gap: var(--space-4); max-width: 24rem; }
+.device-form .hint { margin-top: var(--space-2); }
+.device-form .field-error:not(:empty) { margin-top: var(--space-2); }
+.device-add { display: grid; gap: var(--space-4); overflow-wrap: anywhere; scroll-margin-bottom: 6rem; } /* clear of the bottom bar */
+.device-key { padding: var(--space-3) var(--space-4); background: var(--paper-shade); border-radius: var(--radius-control); font: 400 1.0625rem/1.5 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; user-select: all; -webkit-user-select: all; }
+
 /* Stats */
 .week { margin-bottom: 2.5rem; }
 .week-value { font: 700 clamp(5rem, 11vw, 7.5rem)/.9 var(--font-display); margin-top: .5rem; }
