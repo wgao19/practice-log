@@ -87,6 +87,9 @@ Vercel: **Storage → practice-log-prod → Open in Neon → Connect**), then:
 npm run reset-password -- their_handle
 ```
 
+This logs them out everywhere and disconnects their devices, Siri included, so
+they need to connect those again.
+
 Give them the password it prints, and take `DATABASE_URL` out of `.env` again.
 
 ## Limits

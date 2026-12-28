@@ -29,6 +29,9 @@ and desktop, in light and dark.
   and notes.
 - `server/books.js`: journals ("books" in code) and their instruments, and which book a
   session goes in.
+- `server/keys.js`: the keys that let a person's own devices control their timer.
+- `server/timer.js`: `POST /api/timer`, the one route that takes a key, and the sentences
+  it answers with. `docs/timer.md` describes it for whoever connects a device.
 - `server/db.js`: the connection to Postgres (Neon). `server/local-db.js` is the
   same thing in-process (PGlite), for local use and tests only: the live app
   must not import it.
@@ -50,7 +53,8 @@ and desktop, in light and dark.
 - `public/js/instruments.js`: the instruments the journal form offers, and matching what's
   typed to them. Pure; tested in Node.
 - `public/js/recording.js`: which journal and instrument a session goes to, and the rows
-  and words for choosing. Pure; tested in Node.
+  and words for choosing. Pure; tested in Node. `server/timer.js` uses it too, with
+  `instruments.js` and `stats.js`, so all three must keep working without a browser.
 - `public/js/choice-list.js`, `journal-choice.js`: a button that opens a list to choose
   from, for any screen, and the choice of a journal and instrument made with it.
 - `public/js/views/session-filters.js`, `session-text.js`: the search through sessions, and the
@@ -69,7 +73,12 @@ and desktop, in light and dark.
 ## Hard rules
 
 - Every route that touches practice data comes after the login check in
-  `app.js` and is scoped by `user_id`. Someone else's session answers 404.
+  `app.js` and is scoped by `user_id`. The one exception is `/api/timer` in
+  `server/timer.js`, which has its own check: it takes a device key and never a login
+  cookie, only controls that person's timer, and never returns notes or past sessions.
+  No other route may accept a key. Someone else's session or key answers 404.
+- A device key is shown once, when it's made. Only its hash is stored, and it must never be
+  in a URL, a log or an error message.
 - `MIGRATIONS` is append-only: never edit an entry that has shipped. Each must
   also work with the previous version, which is still live while it runs.
 - Never loosen the checks in `test-database.js` and `deploy.js` that keep

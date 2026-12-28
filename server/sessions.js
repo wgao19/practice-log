@@ -23,6 +23,21 @@ export async function listSessions(db, userId) {
   return rows.map((row) => toJson(row, bySession.get(row.id) ?? []));
 }
 
+/** The session being timed, if there is one. */
+export async function runningSession(db, userId) {
+  const [row] = await db.query(`SELECT ${COLUMNS} FROM sessions WHERE user_id = $1 AND ended_at IS NULL`, [userId]);
+  return row && toJson(row, await db.query('SELECT * FROM pauses WHERE session_id = $1 ORDER BY started_at', [row.id]));
+}
+
+/** Each journal and instrument played, latest first: all that `lastUsed` in public/js/recording.js looks at. */
+export async function lastPlayed(db, userId) {
+  const rows = await db.query(`
+    SELECT ${BOOK_OF_SESSION} AS in_book, instrument, max(started_at) AS last FROM sessions
+    WHERE user_id = $1 GROUP BY in_book, instrument ORDER BY last DESC
+  `, [userId]);
+  return rows.map((row) => ({ bookId: row.in_book, instrument: row.instrument, startedAt: row.last }));
+}
+
 export async function startSession(db, userId, { day, type = 'practice', bookId, instrument }) {
   checkDay(day);
   checkType(type);

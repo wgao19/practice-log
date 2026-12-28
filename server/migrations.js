@@ -83,6 +83,18 @@ export const MIGRATIONS = [
   // Practice starts on a journal made since the newest session. Null for a person's first
   // journal, and for any added by the version that doesn't send it.
   'ALTER TABLE books ADD COLUMN created_at BIGINT',
+  // Keys that let a person's own devices control their timer. Only the hash is kept.
+  `
+  CREATE TABLE device_keys (
+    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id      BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name         TEXT NOT NULL,
+    key_hash     TEXT NOT NULL UNIQUE,
+    created_at   BIGINT NOT NULL,
+    last_used_at BIGINT  -- null until it's used
+  );
+  CREATE INDEX device_keys_by_user ON device_keys(user_id);
+  `,
 ];
 
 // Held for the whole transaction, so two deploys can't migrate at once.

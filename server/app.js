@@ -6,10 +6,12 @@ import {
 import { addBook, deleteBook, listBooks, noBook, updateBook } from './books.js';
 import { HttpError } from './errors.js';
 import { googleVerifier } from './google-token.js';
+import { addKey, listKeys, noKey, removeKey, renameKey } from './keys.js';
 import {
   addPastSession, deleteSession, finishSession, importSessions, listSessions, moveSessions, pauseSession, resumeSession,
   startSession, updateSession,
 } from './sessions.js';
+import { timerRoutes } from './timer.js';
 
 /** The API. `db` is null on a deploy that has no database connected. */
 export function createApp(db, {
@@ -19,6 +21,9 @@ export function createApp(db, {
   const attempts = attemptLimiter(db);
   app.disable('x-powered-by');
   if (trustProxy) app.set('trust proxy', 1);
+
+  // Has its own check, for a device key instead of a login. No key gets past it to the routes below.
+  app.use('/api/timer', timerRoutes(db));
 
   const api = express.Router();
   app.use('/api', api);
@@ -119,6 +124,11 @@ export function createApp(db, {
     next();
   });
 
+  api.param('keyId', (req, res, next, id) => {
+    if (!/^\d{1,15}$/.test(id)) throw noKey();
+    next();
+  });
+
   // `now` lets the browser correct for a device clock that is off.
   const send = (res, session, status = 200) => res.status(status).json({ session, now: Date.now() });
 
@@ -153,6 +163,17 @@ export function createApp(db, {
   });
   api.delete('/books/:bookId', async (req, res) => {
     await deleteBook(db, req.user.id, req.params.bookId);
+    res.status(204).end();
+  });
+
+  api.get('/keys', async (req, res) => res.json({ keys: await listKeys(db, req.user.id) }));
+  // The only answer that ever has the key itself, as `secret`.
+  api.post('/keys', async (req, res) => { res.status(201).json(await addKey(db, req.user.id, req.body)); });
+  api.patch('/keys/:keyId', async (req, res) => {
+    res.json({ key: await renameKey(db, req.user.id, req.params.keyId, req.body) });
+  });
+  api.delete('/keys/:keyId', async (req, res) => {
+    await removeKey(db, req.user.id, req.params.keyId);
     res.status(204).end();
   });
 
