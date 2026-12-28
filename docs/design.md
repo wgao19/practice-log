@@ -317,7 +317,8 @@ still see each instrument in Stats.
   page changes to that journal.
 - **Moving an entry** out of the journal on show takes it off the page, and a line in
   its place, in its day, says where it went, with a link. Anywhere else it would be off
-  the screen. The page doesn't scroll, unless the line would be out of sight.
+  the screen. The page doesn't scroll, unless the line would be out of sight,
+  also behind a phone's bottom bar.
   The calendar and the total change at once, but the day's heading and the month stay
   for as long as the line does, also with nothing left in them. It goes at the next
   press elsewhere on the page, and what was pressed stays where it is on the screen.
