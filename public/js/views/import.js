@@ -22,7 +22,7 @@ const isCsv = ({ rows }) => Boolean(rows);
  * an error and moving around the app. `choices` has { on, type } by event, `picked` says
  * whether the start date was chosen by hand, and `into` is the journal and instrument, once
  * picked. A calendar also has its `series`, and a CSV file
- * its `rows`, the `example` of a date that can be read two ways, the `order` to read them in,
+ * its `rows`, the `example` of a date that can be read several ways, the `order` to read them in,
  * and `asked` if the file doesn't settle that.
  */
 export function importView(app) {
@@ -123,7 +123,7 @@ function readFile(name, buffer) {
   }
   if (text.startsWith('PK\x03\x04')) return { series: readCalendar(text) }; // which says to open the ZIP file first
   const rows = readCsv(text);
-  const { order, example } = dateOrder(rows);
+  const { order, example } = dateOrder(rows, now());
   return { rows, order, example, asked: Boolean(example) && !order };
 }
 
@@ -398,12 +398,15 @@ function missing(missed, from, since, csv) {
 function dateQuestion({ example, order, asked }, onOrder) {
   const reading = (by) => formatDay(example[by], LONG);
   if (!asked) return h('p', { class: 'date-order' }, `Dates are read with the ${order} first: ${example.text} is ${reading(order)}.`);
+  const orders = ['day', 'month', 'year'].filter((by) => example[by]);
+  const alike = new Set(orders.map(reading)).size < orders.length; // two orders can agree on this date, but not on others
+  const firsts = orders.map((by) => `the ${by}`);
   return h('div', { class: 'date-order' },
     h('fieldset', { class: 'types' },
       h('legend', {}, `Which day is ${example.text}?`),
-      h('div', { class: 'segments' }, ['day', 'month'].map((by) =>
-        h('label', {}, h('input', { type: 'radio', name: 'date-order', value: by, checked: by === order, onchange: () => onOrder(by) }), reading(by))))),
-    h('p', { class: 'hint' }, 'The file doesn’t say whether the day or the month comes first in its dates.'));
+      h('div', { class: 'segments' }, orders.map((by) =>
+        h('label', {}, h('input', { type: 'radio', name: 'date-order', value: by, checked: by === order, onchange: () => onOrder(by) }), `${reading(by)}${alike ? `, ${by} first` : ''}`)))),
+    h('p', { class: 'hint' }, `The file doesn’t say whether ${firsts.slice(0, -1).join(', ')} or ${firsts.at(-1)} comes first in its dates.`));
 }
 
 /** The rows that can't be read, and why. A long list starts closed. */

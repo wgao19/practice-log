@@ -127,8 +127,10 @@ Clock digits have a fixed width, so the time doesn't jitter.
 - **A CSV file is something its owner wrote to import**, so it differs from a calendar.
   The start date is its first session's, and everything is ticked except clashes, which
   wait for a decision, and the template's examples. Rows that can't be read are listed
-  by number with the reason. A date that can be read two ways is settled by the file's
-  other dates, and the page says how, or it's asked about before anything is listed.
+  by number with the reason. A date that can be read several ways is settled by the file's
+  other dates, and the page says how, or it's asked about before anything is listed. With
+  a two-digit year, the year may come first too. The answers are only those that suit
+  the whole file, each shown as the day it makes of one of its dates.
 
 ## Journals and instruments
 

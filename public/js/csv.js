@@ -4,7 +4,7 @@
 
 import { eventType } from './calendar.js';
 import { indexIn, MONTHS, realDay } from './line.js';
-import { addDays, pastTimes } from './stats.js';
+import { addDays, localDay, pastTimes } from './stats.js';
 
 const MIN = 60_000;
 const DAY_MIN = 24 * 60;
@@ -108,18 +108,22 @@ const WEEKDAY = '(?:\\p{L}+\\.?,?\\s+)?';
 const DAY_FIRST = new RegExp(`^${WEEKDAY}(\\d{1,2})(?:st|nd|rd|th|\\.)?[\\s-]*(?:of\\s+)?${MONTH}(?:[\\s,-]+${YEAR})?$`, 'iu');
 const MONTH_FIRST = new RegExp(`^${WEEKDAY}${MONTH}[\\s-]*(\\d{1,2})(?:st|nd|rd|th)?(?:[\\s,-]+${YEAR})?$`, 'iu');
 
-/** The days a date can mean, { day, month }: by which of them comes first in it. The same if it's clear. */
+const ORDERS = ['day', 'month', 'year'];
+
+/**
+ * The days a date can mean, { day, month, year }: by which of them comes first in it. The
+ * same if it's `clear`. Only a `short` date, with a two-digit year, can start with the year.
+ */
 function readings(text) {
   const date = text.replace(/[\sT]+\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:\s*[ap]\.?m\.?)?Z?$/i, ''); // a time after it
   const full = (year) => (year.length === 2 ? `20${year}` : year);
-  const clear = (day) => ({ day, month: day });
+  const clear = (day) => ({ day, month: day, year: day, clear: true });
   let m = /^(\d{4})([-/.])(\d{1,2})\2(\d{1,2})$/.exec(date);
   if (m) return clear(realDay(m[1], m[3], m[4]));
   m = /^(\d{1,2})([-/.])\s?(\d{1,2})\2\s?(\d{4}|\d{2})$/.exec(date);
   if (m) {
-    const day = realDay(full(m[4]), m[3], m[1]);
-    const month = realDay(full(m[4]), m[1], m[3]);
-    return { day: day ?? month, month: month ?? day, only: day && !month ? 'day' : month && !day ? 'month' : null };
+    const read = { day: realDay(full(m[4]), m[3], m[1]), month: realDay(full(m[4]), m[1], m[3]) };
+    return m[4].length === 4 ? read : { ...read, year: realDay(full(m[1].padStart(2, '0')), m[3], m[4]), short: true };
   }
   const [, d, dayMonth, dayYear] = DAY_FIRST.exec(date) ?? [];
   const [, monthName, md, monthYear] = MONTH_FIRST.exec(date) ?? [];
@@ -139,19 +143,64 @@ function attempt(read) {
 }
 
 /**
- * Whether dates such as 03/04/2026 start with the 'day' or the 'month', going by others in
- * the file that can only be read one way. `order` is null if none settles it, or if they
- * disagree. `example` is a date that needs it, { text, day, month }, or null if none does.
+ * The orders a date can be read in. A two-digit year more than a year ahead isn't what was
+ * meant, if there's another way to read it. One sooner proves nothing: it may be planned.
  */
-export function dateOrder(rows) {
-  const only = new Set();
-  let example = null;
+function fitting(read, now) {
+  const real = ORDERS.filter((by) => read[by]);
+  const latest = addDays(localDay(now), 365);
+  const near = real.filter((by) => !read.short || read[by] <= latest);
+  return near.length ? near : real;
+}
+
+const daysIn = (read, orders) => new Set(orders.map((by) => read[by]).filter(Boolean));
+
+/**
+ * Whether dates such as 03/04/2026 or 26-11-24 start with the 'day', the 'month' or the
+ * 'year', going by all of those in the file. `order` is null if they don't settle it, or
+ * disagree. `example` is a date that needs it, or null if none does: its `text`, and the
+ * day it is in each order that's possible.
+ */
+export function dateOrder(rows, now) {
+  const dates = [];
   for (const { date } of rows) {
     const read = attempt(() => readings(date));
-    if (read?.only) only.add(read.only);
-    if (read && !example && read.day !== read.month) example = { text: date, day: read.day, month: read.month };
+    const fits = read && !read.clear ? fitting(read, now) : [];
+    if (fits.length) dates.push({ text: date, read, fits });
   }
-  return { order: only.size === 1 ? [...only][0] : null, example };
+  // A four-digit year says nothing about whether the short ones come first.
+  const silent = ({ read }, by) => by === 'year' && !read.short;
+  const some = ORDERS.filter((by) => dates.some(({ fits }) => fits.includes(by)));
+  const every = some.filter((by) => dates.every((date) => silent(date, by) || date.fits.includes(by)));
+  const left = every.length ? every : some;
+  // Orders that make the same of every date needn't be told apart.
+  const same = (a, b) => dates.every((date) => silent(date, a) || silent(date, b) || date.read[a] === date.read[b]);
+  const open = left.filter((by, i) => !left.slice(0, i).some((other) => same(other, by)));
+
+  let best = null;
+  for (const { text, read, fits } of dates) {
+    const orders = open.length > 1 ? open.filter((by) => fits.includes(by)) : fits;
+    if (open.length === 1 && !read[open[0]]) continue; // it can't show how the dates are read
+    const { size } = daysIn(read, orders);
+    // The date that shows the most answers, and the most different ones.
+    const worth = orders.length * ORDERS.length + size;
+    if (size > 1 && !(best?.worth >= worth)) best = { text, read, orders, worth };
+  }
+  if (!best) return { order: null, example: null };
+  return {
+    order: open.length === 1 ? open[0] : null,
+    example: { text: best.text, ...Object.fromEntries(best.orders.map((by) => [by, best.read[by]])) },
+  };
+}
+
+/** The day a date means in this order, or in the only other way it can be read. */
+function dayIn(text, order, now) {
+  const read = readings(text);
+  if (read[order]) return read[order];
+  const days = [...daysIn(read, fitting(read, now))];
+  if (!days.length) throw new RowError(`${quote(text)} isn’t a date, such as 2026-12-24.`);
+  if (days.length > 1) throw new RowError(`${quote(text)} could be more than one day. Write it like 2026-12-24.`);
+  return days[0];
 }
 
 /** A time as { min, unsure }, from midnight. `unsure` if it could be evening too, beside one with am or pm. */
@@ -176,8 +225,7 @@ const clockText = (min) => `${pad(Math.floor(min / 60))}:${pad(min % 60)}`;
 
 function sessionIn(row, order, now) {
   if (!row.date) throw new RowError('The date is empty.');
-  const day = readings(row.date)[order ?? 'day'];
-  if (!day) throw new RowError(`${quote(row.date)} isn’t a date, such as 2026-12-24.`);
+  const day = dayIn(row.date, order, now);
   if (!row.start) throw new RowError('The start time is empty.');
   const start = timeIn(row.start, 'Start');
   if (!row.end && !row.minutes) throw new RowError('It needs an end time or minutes.');
