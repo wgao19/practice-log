@@ -14,11 +14,16 @@ are for.
   the other way in dark mode. Even the shortest day must stand out from an empty
   one (`--heat-0`), so in light mode the first yellow isn't a pale one.
 - **Pink** (`--resting`): the timer while paused, and tags for breaks.
-- **Graphite** (`--ink`, `--action`): text, buttons and chart bars.
+- **Graphite** (`--ink`, `--action`): text, the main button on a page, whatever is
+  chosen, and chart bars.
+- **Gray** (`--key`): every other button.
 
 Lessons, rehearsals and performances count like practice, so they are yellow too.
 Tell the types apart with words, never with colours of their own. In Stats, each
 type's share is graphite on a yellow strip that stands for the whole period.
+
+The timer's Pause and Resume have the color of where they lead: Pause is pink, and Resume
+is yellow. No other button is yellow or pink, apart from the start pencil.
 
 Don't use yellow or pink as decoration, or for warnings, errors or success.
 Errors are `--error`. Links and focus outlines are green (`--link`). Everything
@@ -47,6 +52,19 @@ It means practice time, and appears in these places:
 A pencil that shows a length is never the only way to read it: the time is
 always written beside it, and the drawing is hidden from screen readers. Use
 `pencil()` in `charts.js` instead of drawing another.
+
+## Buttons
+
+**A button is flat, with a darker edge along the bottom, inside its own shape**
+(`--action-edge`, `--key-edge`). It has no outline and no shadow around it. While it's
+pressed, the edge goes and the words sink by as much.
+
+- It's the same for anything pressed to do or choose something: buttons, session types,
+  instruments, the month's arrows and the choices in Stats. What's chosen is graphite.
+- Fields someone fills in keep their outline, also those that open a list or a calendar, so
+  they don't look like buttons. Links stay links.
+- The start button is a pencil instead, and has no edge.
+- Its corners are nearly square (`--radius-button`). Fields and panels are rounder.
 
 ## The staff
 
@@ -93,12 +111,13 @@ Clock digits have a fixed width, so the time doesn't jitter.
   and Finish so it isn't hit by accident. Under a minute with no notes, it goes at
   once. Otherwise the app asks first, also when the time or notes were added on
   another device.
-- **On phones** (up to 40rem wide) the navigation is a bar at the bottom, and
-  the timer's buttons sit low, within reach of a thumb.
-- The session types are one row in a shared frame. Where four words don't fit in
-  a row, they are separate buttons, two by two, each with its own outline.
+- **On phones** (up to 40rem wide) the navigation is a bar at the bottom: three blocks
+  that touch, with graphite lines between them and above. The current page's block is solid
+  graphite. The timer's buttons sit low too, within reach of a thumb.
+- The session types are separate buttons in a row. Where four words don't fit in
+  a row, they are two by two.
 - A few choices that change what's shown, such as the years in Stats, share one
-  frame. From five up they are separate buttons that wrap, at any width, so that
+  gray button. From five up they are separate buttons that wrap, at any width, so that
   every choice stays in sight.
 - **Looking back in Stats** opens on the past year. The other choices are the
   calendar years with sessions, and there are none until a session is older than
