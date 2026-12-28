@@ -6,7 +6,7 @@ process.env.TZ = 'Europe/London'; // this device: the clocks go forward on 29 Ma
 const NOW = Date.parse('2026-12-24T12:00:00Z');
 const read = (text) => {
   const rows = readCsv(text);
-  return sessionsIn(rows, dateOrder(rows).order, NOW);
+  return sessionsIn(rows, dateOrder(rows, NOW).order, NOW);
 };
 const one = (date, start, end = '', minutes = '', type = '', notes = '') => {
   const { events, problems } = read(`Date\tStart\tEnd\tMinutes\tType\tNotes\n${[date, start, end, minutes, type, notes].join('\t')}`);
@@ -50,7 +50,7 @@ test('text that isn’t UTF-8', () => {
 
 test('dates', () => {
   const day = (text) => { const e = one(text, '10:00', '', '60'); return e.day ?? e; };
-  for (const text of ['2026-11-24', '2026/11/24', '24/11/2026', '11/24/2026', '24-11-26', '24.11.2026', '24-Nov-26', 'Nov 24, 2026', '24th of November 2026',
+  for (const text of ['2026-11-24', '2026/11/24', '24/11/2026', '11/24/2026', '11/24/26', '24.11.2026', '24-Nov-26', 'Nov 24, 2026', '24th of November 2026',
     'Tue 24 Nov 2026', '2026-11-24 00:00:00', '11/24/2026 0:00', '2026-11-24T00:00:00Z']) assert.equal(day(text), '2026-11-24', text);
   for (const text of ['31/02/2026', '2026-02-30', 'Feb 30 2026', '46350', '########', 'yesterday']) assert.match(day(text), /isn’t a date/, text);
   assert.equal(day('24-Nov'), 'The date “24-Nov” has no year.');
@@ -60,14 +60,57 @@ test('dates', () => {
 test('a date that can mean two days goes by the others, or is asked about', () => {
   const rows = (...dates) => dates.map((date, i) => ({ row: i + 2, date, start: '10:00', end: '', minutes: '60', type: '', notes: '' }));
   const example = { text: '03/04/2026', day: '2026-04-03', month: '2026-03-04' };
-  assert.deepEqual(dateOrder(rows('03/04/2026', '24/11/2026', 'nonsense')), { order: 'day', example });
-  assert.deepEqual(dateOrder(rows('03/04/2026', '11/24/2026', '5 May')), { order: 'month', example });
-  assert.deepEqual(dateOrder(rows('03/04/2026', '05/06/2026')), { order: null, example });
-  assert.deepEqual(dateOrder(rows('24/11/2026', '03/04/2026', '11/24/2026')), { order: null, example }); // they disagree
-  assert.deepEqual(dateOrder(rows('04/04/2026', '2026-03-04', '3 Apr 2026')), { order: null, example: null }); // nothing to ask
+  assert.deepEqual(dateOrder(rows('03/04/2026', '24/11/2026', 'nonsense'), NOW), { order: 'day', example });
+  assert.deepEqual(dateOrder(rows('03/04/2026', '11/24/2026', '5 May'), NOW), { order: 'month', example });
+  assert.deepEqual(dateOrder(rows('03/04/2026', '05/06/2026'), NOW), { order: null, example });
+  assert.deepEqual(dateOrder(rows('24/11/2026', '03/04/2026', '11/24/2026'), NOW), { order: null, example }); // they disagree
+  assert.deepEqual(dateOrder(rows('04/04/2026', '2026-03-04', '3 Apr 2026'), NOW), { order: null, example: null }); // nothing to ask
   const days = (order) => sessionsIn(rows('03/04/2026', '24/11/2026', '11/25/2026'), order, NOW).events.map((e) => e.day);
   assert.deepEqual(days('day'), ['2026-11-25', '2026-11-24', '2026-04-03']);
   assert.deepEqual(days('month'), ['2026-11-25', '2026-11-24', '2026-03-04']);
+});
+
+test('a two-digit year can come first or last', () => {
+  const rows = (...dates) => dates.map((date, i) => ({ row: i + 2, date, start: '10:00', end: '', minutes: '60', type: '', notes: '' }));
+  const order = (...dates) => dateOrder(rows(...dates), NOW);
+  const days = (by, ...dates) => {
+    const { events, problems } = sessionsIn(rows(...dates), by, NOW);
+    return [...events, ...problems].sort((a, b) => a.row - b.row).map((r) => r.day ?? r.reason);
+  };
+  const short = { text: '26-11-24', day: '2024-11-26', year: '2026-11-24' };
+
+  // Nothing settles it: each answer that suits all the dates is offered.
+  assert.deepEqual(order('26-11-24'), { order: null, example: short });
+  assert.deepEqual(order('05/06/26', '03/04/26'), { order: null, example: { text: '05/06/26', day: '2026-06-05', month: '2026-05-06', year: '2005-06-26' } });
+  assert.deepEqual(order('05/06/26', '26-11-24'), { order: null, example: { text: '05/06/26', day: '2026-06-05', year: '2005-06-26' } }); // the month can’t be first in the second
+  assert.deepEqual(days('day', '26-11-24'), ['2024-11-26']);
+  assert.deepEqual(days('year', '26-11-24', '5-6-26'), ['2026-11-24', '2005-06-26']);
+  assert.deepEqual(days('month', '05/06/26'), ['2026-05-06']);
+
+  // Others settle it: a number that's no day or month, or a year far ahead.
+  assert.equal(order('24/11/26', '31/10/26').order, 'day');
+  assert.equal(order('05/06/26', '11/24/26').order, 'month');
+  assert.equal(order('26-11-24', '26-10-31').order, 'year');
+  assert.deepEqual(order('11/24/26', '12/13/26'), { order: null, example: null }); // nothing to ask
+
+  // A session planned for the coming year proves nothing, whichever way it's written.
+  assert.equal(order('20/12/26', '05/01/27').order, null);
+  assert.equal(order('26-11-24', '27-01-05').order, null);
+
+  // Mixed files: what doesn't suit the order is read only if there's one way to, and never guessed.
+  assert.equal(order('26-11-24', '11/24/26').order, null); // they disagree
+  assert.deepEqual(days('year', '26-11-24', '11/24/26'), ['2026-11-24', '2026-11-24']);
+  assert.match(days('month', '26-11-24')[0], /could be more than one day/);
+  assert.match(days(null, '26-11-24')[0], /could be more than one day/);
+  assert.deepEqual(order('24/11/2026', '26-11-24'), { order: null, example: short }); // a four-digit year doesn't settle a short one
+  assert.match(days('year', '03/04/2026')[0], /could be more than one day/);
+
+  assert.deepEqual(order('26-10-31', '03/04/2026'), { order: null, example: null }); // no date can show year first and another way
+  assert.deepEqual(days(null, '26-10-31', '03/04/2026'), ['2026-10-31', '“03/04/2026” could be more than one day. Write it like 2026-12-24.']);
+
+  // Dates that are the same in two orders: the question has every order that matters.
+  assert.deepEqual(order('05/05/26'), { order: null, example: { text: '05/05/26', day: '2026-05-05', year: '2005-05-26' } });
+  assert.deepEqual(Object.keys(order('11-05-11', '05-05-26').example), ['text', 'day', 'month', 'year']);
 });
 
 test('times and lengths', () => {
