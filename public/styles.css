@@ -543,6 +543,7 @@ button.month-day:hover { background: var(--paper-shade); }
 .older { align-items: flex-start; padding: var(--space-3) 0; overflow-wrap: anywhere; }
 .older input { flex: none; margin: .125rem 0 0; }
 .older span { min-width: 0; }
+.not-marked { padding: var(--space-3) 0; overflow-wrap: anywhere; scroll-margin-bottom: 8rem; } /* clear of the bottom bar */
 
 /* Adding existing sessions: where from, as which instrument, then the list. */
 .existing-from { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-4); }

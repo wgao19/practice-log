@@ -195,7 +195,9 @@ still see each instrument in Stats.
   instrument ticked, a journal that has sessions with none offers to mark them with
   it. The box starts unticked, because this can't be undone in one go. A tick is for the
   instrument it names, so it goes when another is chosen. Sessions that have an instrument
-  are never touched.
+  are never touched. If saving adds a second instrument that was typed but not yet added,
+  the ticked box goes too, so nothing is saved yet: a line in its place says why, and gets the
+  focus. Saving again goes ahead without marking them.
 - **Adding existing sessions** is a page of its own, for what was logged before the
   journal existed. It's reached from the end of this form and from an empty journal.
   Changes to the form that aren't saved are still there on the way back.
