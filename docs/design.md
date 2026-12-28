@@ -262,8 +262,13 @@ still see each instrument in Stats.
   main thing. It starts on whichever came last: a choice on any page but Stats, the newest
   session, or a journal being created. "No instrument" isn't offered here, so after a session
   without one it starts on the last instrument used in that journal, or the journal's first.
-- The timer says what's being recorded, above the clock. It isn't a button there: a
-  slip while playing would be easy. It's changed when finishing.
+- **The timer says what's being recorded**, above the clock, with the same button and list, so
+  that a wrong one can be corrected while playing or paused. It takes two presses, so one slip
+  changes nothing. It looks the same while paused, and never comes up by itself.
+  - A choice there shows at once and saves by itself. If that fails, a message says so and the line
+    goes back to what's stored. The time, the pauses and notes being typed stay as they are.
+  - It carries over like any other choice, but a past session half filled in keeps its journal,
+    because this corrects one session.
 - **A choice carries over** to Practice, the forms and the import, until the app is
   reloaded, also when the session that was started is canceled. A form left half filled in
   keeps its journal, unless another is then chosen on Practice.

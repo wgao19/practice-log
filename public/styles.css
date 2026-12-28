@@ -277,7 +277,8 @@ textarea { resize: vertical; font-size: 1.1875rem; line-height: 1.55; }
   background: none; border: 0; font-size: 1.25rem; font-weight: 650; text-align: left; cursor: pointer;
 }
 .journal-pick::after, .journal-field::after { flex: none; margin: -.25rem 2px 0 0; }
-.cover > .choice { margin-bottom: calc(-1 * var(--space-4)); }
+/* Above the clock, whose large digits reach over it without showing. */
+.cover > .choice { position: relative; margin-bottom: calc(-1 * var(--space-4)); }
 /* The name is cut short first, and an instrument only if it's very long. */
 .which { display: flex; gap: .3em; min-width: 0; }
 .which :is(b, i) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
@@ -289,8 +290,6 @@ h1 .journal-pick { display: block; padding-right: 1.5rem; font: inherit; overflo
 h1 .journal-pick b { font-weight: inherit; }
 /* It takes no width, so it never wraps to a line of its own. The padding leaves room for it. */
 h1 .journal-pick::after { display: inline-block; margin: 0 -1.25rem 0 .75rem; vertical-align: .625rem; }
-/* What's being recorded, above the clock. */
-.recording { max-width: 100%; margin-bottom: calc(-1 * var(--space-3)); font-size: 1.25rem; font-weight: 650; }
 /* The same choice in a form. */
 .field { min-width: 0; }
 .journal-field {
