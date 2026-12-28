@@ -89,8 +89,18 @@ function put(session) {
   return session;
 }
 
+// How many times a session's journal was changed from the timer. See record().
+let recorded = 0;
+
 async function change(...args) {
-  const session = put((await request(...args)).session);
+  const before = recorded;
+  let { session } = await request(...args);
+  if (recorded !== before) {
+    // Sent before the journal was changed, so this reply may still have the old one.
+    const { bookId, instrument } = store.sessions.find((s) => s.id === session.id) ?? session;
+    session = { ...session, bookId, instrument };
+  }
+  put(session);
   // Moved on another device to a journal this one hasn't heard of. The change itself is saved.
   if (session.bookId && !store.books.some((b) => b.id === session.bookId)) await loadSessions().catch(() => {});
   return session;
@@ -197,6 +207,16 @@ export const finish = (id) => change('POST', `/sessions/${id}/finish`);
 // keepalive lets notes finish saving while the page is closing.
 export const save = (id, fields) =>
   change('PATCH', `/sessions/${id}`, fields, { keepalive: JSON.stringify(fields).length < 20_000 });
+
+/**
+ * Changes the journal and instrument of the session being timed. Only those are taken from the
+ * reply, because the session may have been paused, or its notes saved, while it was on its way.
+ */
+export async function record(id, into) {
+  const { bookId, instrument } = (await request('PATCH', `/sessions/${id}`, into)).session;
+  recorded++;
+  store.sessions = store.sessions.map((s) => (s.id === id ? { ...s, bookId, instrument } : s));
+}
 
 export async function remove(id) {
   await request('DELETE', `/sessions/${id}`);

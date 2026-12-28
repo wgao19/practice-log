@@ -1,14 +1,92 @@
 import { choiceList } from './choice-list.js';
 import { h } from './dom.js';
 import { asks, choices, describe, onOffer, sameChoice } from './recording.js';
-import { ApiError, current, loadSessions, pick, store } from './store.js';
+import { ApiError, current, loadSessions, pick, record, store } from './store.js';
 
 let fields = 0;
 
 /** The words for a journal and instrument. A name that's too long is cut short in the styles. */
-export function which(choice) {
+function which(choice) {
   const { name, instrument } = describe(store.books, choice);
   return h('span', { class: 'which' }, h('b', {}, name), instrument && [' ', h('i', {}, instrument)]);
+}
+
+// With one journal there's only the instrument to choose. This can change while the page is open.
+const onlyInstrument = () => store.books.length === 1 && asks(store.books);
+
+const rowsFor = (value, options) =>
+  choices(store.books, options).map((row) => ({ ...row, current: row.value && sameChoice(row.value, value) }));
+
+/** The choice as a line of text to press, for Practice and the timer. `show(value)` fills it in. */
+function choiceLine({ rows, onpick }) {
+  const { button, el } = choiceList({
+    label: () => (onlyInstrument() ? 'Choose an instrument' : 'Choose a journal'),
+    class: 'journal-pick',
+    rows,
+    onpick,
+    foot: { text: 'Manage journals', href: '#/journals' },
+  });
+  function show(value) {
+    el.hidden = !asks(store.books);
+    const { name, instrument } = describe(store.books, value);
+    const label = `${onlyInstrument() ? 'Instrument' : 'Journal'}: ${[name, instrument].filter(Boolean).join(', ')}`;
+    if (button.getAttribute('aria-label') === label) return;
+    button.setAttribute('aria-label', label);
+    button.replaceChildren(which(value));
+  }
+  return { el, show };
+}
+
+/**
+ * The journal and instrument of the session being timed, saved as soon as another is chosen.
+ * `session()` is the session as it's stored now. Returns `el`; `show()`, to call when the
+ * session may have changed; and `saved()`, which waits for a choice that's still being saved.
+ */
+export function timerChoice(app, session) {
+  let wanted; // chosen, but not saved yet
+  let saving;
+  const value = () => {
+    const { bookId, instrument } = wanted ?? session();
+    return { bookId, instrument };
+  };
+  const line = choiceLine({
+    rows: () => rowsFor(value(), { current: session() }),
+    onpick: (picked) => {
+      if (!session() || sameChoice(picked, value())) return;
+      wanted = picked;
+      show();
+      saving ??= send(session().id).finally(() => { saving = undefined; });
+    },
+  });
+  const show = () => { if (session()) line.show(value()); };
+
+  async function send(id) {
+    app.notify('');
+    try {
+      // Another may be chosen while one is on its way. The last one counts.
+      while (wanted) {
+        const sent = wanted;
+        await record(id, sent);
+        pick(sent);
+        if (wanted === sent) wanted = undefined;
+      }
+    } catch (err) {
+      wanted = undefined;
+      // The journal or instrument has gone on another device. Only the line changes, so notes
+      // being typed aren't lost. If the session itself is over, the page is drawn again.
+      if (err instanceof ApiError && [400, 404].includes(err.status)) {
+        await loadSessions().catch(() => {});
+        app.notify(err.message);
+        if (line.el.isConnected && (!session() || session().endedAt)) app.render();
+      } else {
+        await app.handle(err);
+      }
+    }
+    show();
+  }
+
+  show();
+  return { el: line.el, show, saved: async () => saving };
 }
 
 /**
@@ -57,27 +135,22 @@ export function journalChoice(app, { draft, session, field = false, label: name 
   }
 
   // These can change while the page is open: see send().
-  const label = () => (store.books.length === 1 && asks(store.books) ? 'Instrument' : name);
+  const label = () => (onlyInstrument() ? 'Instrument' : name);
   const id = `journal-${++fields}`;
   const labelText = h('span', { class: 'field-label', id: `${id}-label` });
-  const list = choiceList({
-    ...(field ? { title: label } : { label: () => (label() === 'Instrument' ? 'Choose an instrument' : 'Choose a journal') }),
-    class: field ? 'journal-field' : 'journal-pick',
-    'aria-labelledby': field && `${id}-label ${id}-value`,
-    rows: () => choices(store.books, options).map((row) => ({ ...row, current: row.value && sameChoice(row.value, value()) })),
-    onpick: (picked) => { draft.into = picked; if (!session) pick(picked); show(); onchange?.(); },
-    foot: !field && { text: 'Manage journals', href: '#/journals' },
-  });
+  const rows = () => rowsFor(value(), options);
+  const onpick = (picked) => { draft.into = picked; if (!session) pick(picked); show(); onchange?.(); };
+  const list = field
+    ? choiceList({ title: label, class: 'journal-field', 'aria-labelledby': `${id}-label ${id}-value`, rows, onpick })
+    : choiceLine({ rows, onpick });
 
   function show() {
+    if (!field) return list.show(value());
     el.hidden = !asks(store.books);
     const words = which(value());
     words.id = `${id}-value`;
     list.button.replaceChildren(words);
     labelText.textContent = label();
-    if (field) return;
-    const { name, instrument } = describe(store.books, value());
-    list.button.setAttribute('aria-label', `${label()}: ${[name, instrument].filter(Boolean).join(', ')}`);
   }
 
   const el = field ? h('div', { class: 'field' }, labelText, list.el) : list.el;

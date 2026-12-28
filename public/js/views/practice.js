@@ -1,7 +1,6 @@
 import { h, svg } from '../dom.js';
 import { clock, duration, timeRange } from '../format.js';
-import { journalChoice, which } from '../journal-choice.js';
-import { asks } from '../recording.js';
+import { journalChoice, timerChoice } from '../journal-choice.js';
 import { staff } from '../staff.js';
 import { localDay, pausedMs, playedMs, practiceMs, sumBetween, totalsByDay, weekStart, addDays } from '../stats.js';
 import { finish, finished, loadSessions, now, pause, remove, resume, running, save, start, store, takeStart } from '../store.js';
@@ -58,12 +57,13 @@ function idleView(app, into) {
   };
 }
 
-function runningView(app, { id, type, notes: savedNotes, bookId, instrument }) {
+function runningView(app, { id, type, notes: savedNotes }) {
   const session = () => store.sessions.find((s) => s.id === id);
   const paused = () => session().pauses.some((p) => !p.endedAt);
 
   const status = h('p', { class: 'cover-date', 'aria-live': 'polite' });
   const digits = h('div', { class: 'clock', role: 'timer', 'aria-label': `${TYPES[type].name} time` });
+  const journal = timerChoice(app, session);
   const line = staff(() => ({ ...session(), end: now(), live: true }));
 
   const pauseButton = h('button', {
@@ -76,6 +76,7 @@ function runningView(app, { id, type, notes: savedNotes, bookId, instrument }) {
   const finishButton = h('button', {
     class: 'button big', type: 'button',
     onclick: () => app.run(finishButton, async () => {
+      await journal.saved(); // the form that follows shows it
       const written = notes.value;
       await finish(id);
       clearTimeout(timer);
@@ -96,6 +97,7 @@ function runningView(app, { id, type, notes: savedNotes, bookId, instrument }) {
       const quick = falseStart();
       if (!quick && !sure()) return;
       app.run(cancelButton, async () => {
+        await journal.saved();
         if (quick) {
           // Another device may have added time or notes since this one last looked.
           await loadSessions();
@@ -160,6 +162,7 @@ function runningView(app, { id, type, notes: savedNotes, bookId, instrument }) {
       digits.classList.toggle('is-paused', isPaused);
       app.matchBrowserBar();
     }
+    journal.show();
     document.title = `${isPaused ? 'Paused ' : ''}${text} · Practice Log`;
     line.draw();
   }
@@ -172,7 +175,7 @@ function runningView(app, { id, type, notes: savedNotes, bookId, instrument }) {
   return {
     el: h('div', {},
       h('div', { class: 'cover' }, h('div', { class: 'cover-top' }, status, cancelButton),
-        asks(store.books) && h('p', { class: 'recording' }, which({ bookId, instrument })), digits, line.el,
+        journal.el, digits, line.el,
         h('div', { class: 'cover-buttons' }, pauseButton, finishButton)),
       h('div', { class: 'page' },
         h('label', {}, h('span', { class: 'label-row' }, 'Notes', saveState), notes),

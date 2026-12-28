@@ -324,3 +324,12 @@ test('older sessions can be marked with their journal’s only instrument', asyn
   assert.equal((await sessions(call)).find((s) => s.id === other.id).instrument, null);
   assert.deepEqual(await sessions(robert), [theirs]);
 });
+
+test('moving a running session changes neither its time nor its pauses', async () => {
+  const call = await member();
+  const book = await addBook(call, 'Orchestra', ['Viola']);
+  const { session } = await call('POST', '/sessions', { day: today() });
+  const paused = (await call('POST', `/sessions/${session.id}/pause`)).session;
+  const into = { bookId: book.id, instrument: 'Viola' };
+  assert.deepEqual((await call('PATCH', `/sessions/${session.id}`, into)).session, { ...paused, ...into });
+});

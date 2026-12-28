@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addBook, current, importPast, loadSessions, moveTo, parts, pause, pick, readBook, readingBook, remove, removeBook, running, store, takeStart, updateBook } from '../public/js/store.js';
+import { addBook, current, importPast, loadSessions, moveTo, parts, pause, pick, readBook, readingBook, record, remove, removeBook, running, store, takeStart, updateBook } from '../public/js/store.js';
 
 const session = { id: 7, startedAt: 1, endedAt: null, notes: '', pauses: [] };
 const reply = (status, data) => ({ status, ok: status < 400, json: async () => data });
@@ -134,4 +134,26 @@ test('moved and marked sessions change here only once the server has changed the
   answer = reply(200, { book: { id: 1, instruments: ['Viola'] } });
   await updateBook(1, { instruments: ['Viola'], markOlder: true });
   assert.deepEqual(store.sessions.map((s) => s.instrument), [null, 'Piano', 'Viola']);
+});
+
+test('changing the journal of the running session leaves its pauses and notes alone, whichever reply comes first', async (t) => {
+  const waiting = [];
+  t.mock.method(globalThis, 'fetch', () => new Promise((resolve) => { waiting.push(resolve); }));
+  const running = { ...session, id: 40, bookId: 1, instrument: null };
+  const pauses = [{ startedAt: 2, endedAt: null }];
+  const moved = { bookId: 2, instrument: 'Viola' };
+  store.books = [{ id: 1, name: 'A', instruments: [] }, { id: 2, name: 'B', instruments: ['Viola'] }];
+
+  for (const order of [[0, 1], [1, 0]]) {
+    store.sessions = [running];
+    waiting.length = 0;
+    // The server saw each without the other.
+    const replies = [{ ...running, ...moved }, { ...running, pauses, notes: 'Scales' }];
+    const sent = [record(40, moved), pause(40)];
+    for (const i of order) {
+      waiting[i](reply(200, { session: replies[i] }));
+      await sent[i];
+    }
+    assert.deepEqual(store.sessions, [{ ...running, ...moved, pauses, notes: 'Scales' }]);
+  }
 });
