@@ -9,16 +9,16 @@ import { addBook, removeBook, store, updateBook } from '../store.js';
  * whether to mark the sessions that have no instrument with the only one ticked. `saving`
  * is true while a save is on its way, and `form` is the form on the page.
  */
-function newDraft({ id, name, instruments }) {
+export function newDraft({ id, name, instruments }) {
   const ticked = instruments.map((i) => findInstrument(OFFERED, i) ?? i);
   return {
     handle: store.handle, id, name, other: '', ticked, typed: ticked.filter((i) => !OFFERED.includes(i)), older: false,
-    saved: { name, instruments: ticked },
+    saved: { name, instruments: [...ticked] }, // a copy, because ticking changes `ticked`
   };
 }
 
 /** What differs from the saved journal, as the fields to send. */
-function changes({ name, ticked, saved, older }) {
+export function changes({ name, ticked, saved, older }) {
   const same = ticked.length === saved.instruments.length && ticked.every((i) => saved.instruments.includes(i));
   return { ...(tidyName(name) !== saved.name && { name: tidyName(name) }), ...((!same || older) && { instruments: ticked }), ...(older && { markOlder: true }) };
 }
