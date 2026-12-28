@@ -114,9 +114,11 @@ Clock digits have a fixed width, so the time doesn't jitter.
   once. Otherwise the app asks first, also when the time or notes were added on
   another device.
 - **On phones** (up to 40rem wide) the navigation is a bar at the bottom: three blocks
-  that touch, with graphite lines between them and above. The current page's block is solid
-  graphite. The focus outline is inside the block, so its neighbors don't hide it, and on
-  the solid one it's the other theme's green (`--focus-on-action`). The timer's buttons sit
+  that touch, with lines between them and above (`--nav-line`). The current page's block is
+  solid green, the color of links. The bar's own ground stays the page's color, because
+  Safari on an iPhone fills the space behind its toolbar with it. The focus outline is inside
+  the block, so its neighbors don't hide it, and on the solid one it's the other theme's
+  green (`--focus-on-action`). The timer's buttons sit
   low too, within reach of a thumb.
 - The session types are separate buttons in a row. Where four words don't fit in
   a row, they are two by two.

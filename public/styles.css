@@ -24,6 +24,7 @@
   --resting-edge: #b8766a;
   --link: #17604a;
   --focus-on-action: #7fd3ab;
+  --nav-line: #24272b;
   --error: #b3261e;
   --heat-0: #e9ecee;
   --heat-1: #f5be28;
@@ -78,6 +79,7 @@
     --resting-edge: #22110f;
     --link: #7fd3ab;
     --focus-on-action: #17604a;
+    --nav-line: #353a40;
     --error: #ff9d94;
     --heat-0: #262a2f;
     --heat-1: #54430f;
@@ -668,10 +670,11 @@ th:last-child, td:last-child { text-align: right; }
   .site-header { min-height: 3.5rem; }
   /* Pages sit under the thumb: blocks that touch, with solid lines between them. */
   .site-header nav {
-    position: fixed; inset: auto 0 0; z-index: 2; gap: 3px; padding-top: 3px; background: var(--ink);
+    position: fixed; inset: auto 0 0; z-index: 2; gap: 0; background: var(--paper); /* Safari fills the space behind its toolbar with this. */
   }
-  .site-header nav a { flex: 1; text-align: center; padding: calc(1rem - 3px) 0 calc(1rem + env(safe-area-inset-bottom)); background: var(--paper); color: var(--ink); }
-  .site-header nav a[aria-current] { background: var(--ink); color: var(--paper); box-shadow: none; }
+  .site-header nav a { flex: 1; text-align: center; padding: calc(1rem - 3px) 0 calc(1rem + env(safe-area-inset-bottom)); border-top: 3px solid var(--nav-line); color: var(--ink); }
+  .site-header nav a + a { border-left: 3px solid var(--nav-line); }
+  .site-header nav a[aria-current] { background: var(--link); color: var(--paper); box-shadow: none; }
   /* Inside the block: around it, the next block and the edge of the screen would hide it. */
   .site-header nav a:focus-visible { outline-offset: -6px; }
   .site-header nav a[aria-current]:focus-visible { outline-color: var(--focus-on-action); }
