@@ -43,7 +43,7 @@ export const safeEqual = (a, b) => timingSafeEqual(sha256(a), sha256(b));
 
 const sha256 = (value) => createHash('sha256').update(value).digest();
 // Only the hash is stored, so a leaked database can't be used to log in.
-const tokenHash = (token) => sha256(token).toString('hex');
+export const tokenHash = (token) => sha256(token).toString('hex');
 
 const cookieOptions = (req) => ({ httpOnly: true, sameSite: 'lax', secure: req.secure, path: '/' });
 
@@ -88,14 +88,14 @@ function readToken(req) {
 export function attemptLimiter(db, { max = 10, windowMs = 15 * 60 * 1000 } = {}) {
   const hash = (key) => sha256(key).toString('hex');
   return {
-    async count(key) {
+    async count(key, message = 'Too many attempts. Wait 15 minutes and try again.') {
       const now = Date.now();
       await db.query('DELETE FROM attempts WHERE reset_at <= $1', [now]);
       const [{ count }] = await db.query(`
         INSERT INTO attempts (key_hash, count, reset_at) VALUES ($1, 1, $2)
         ON CONFLICT (key_hash) DO UPDATE SET count = attempts.count + 1 RETURNING count
       `, [hash(key), now + windowMs]);
-      if (count > max) throw new HttpError(429, 'Too many attempts. Wait 15 minutes and try again.');
+      if (count > max) throw new HttpError(429, message);
     },
     clear: (key) => db.query('DELETE FROM attempts WHERE key_hash = $1', [hash(key)]),
   };

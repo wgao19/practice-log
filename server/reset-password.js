@@ -18,7 +18,11 @@ const hash = await hashPassword(password);
 const user = await db.transaction(async (tx) => {
   const [found] = await tx.query(
     'UPDATE users SET password_hash = $1 WHERE lower(handle) = lower($2) RETURNING id, handle', [hash, handle]);
-  if (found) await tx.query('DELETE FROM logins WHERE user_id = $1', [found.id]);
+  if (found) {
+    await tx.query('DELETE FROM logins WHERE user_id = $1', [found.id]);
+    // Whoever had got in could have made a key, so devices have to be connected again.
+    await tx.query('DELETE FROM device_keys WHERE user_id = $1', [found.id]);
+  }
   return found;
 });
 await db.close();

@@ -85,11 +85,11 @@ export const noBook = () => new HttpError(404, 'That journal no longer exists.')
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 // Postgres can't store NUL characters.
-const tidy = (text) => text.replaceAll('\0', '').toWellFormed().normalize('NFC').replace(/\s+/g, ' ').trim();
+export const tidy = (text) => text.replaceAll('\0', '').toWellFormed().normalize('NFC').replace(/\s+/g, ' ').trim();
 
 // A name needs a character that can be seen. The rest may stay: some emoji and scripts
 // need invisible ones. The form checks the same, in public/js/instruments.js.
-const VISIBLE = /[^\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u;
+export const VISIBLE = /[^\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/u;
 
 function checkName(name) {
   const tidied = typeof name === 'string' ? tidy(name) : '';
