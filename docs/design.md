@@ -15,7 +15,7 @@ are for.
   one (`--heat-0`), so in light mode the first yellow isn't a pale one.
 - **Pink** (`--resting`): the timer while paused, and tags for breaks.
 - **Graphite** (`--ink`, `--action`): text, the main button on a page, whatever is
-  chosen, and chart bars.
+  chosen (but not the current page in the phone's bottom bar), and chart bars.
 - **Gray** (`--key`): every other button.
 
 Lessons, rehearsals and performances count like practice, so they are yellow too.
@@ -26,8 +26,8 @@ The timer's Pause and Resume have the color of where they lead: Pause is pink, a
 is yellow. No other button is yellow or pink, apart from the start pencil.
 
 Don't use yellow or pink as decoration, or for warnings, errors or success.
-Errors are `--error`. Links and focus outlines are green (`--link`). Everything
-else is plain paper.
+Errors are `--error`. Links, focus outlines and the current page in the
+phone's bottom bar are green (`--link`). Everything else is plain paper.
 
 ## The pencil
 
@@ -118,8 +118,7 @@ Clock digits have a fixed width, so the time doesn't jitter.
   solid green, the color of links. The bar's own ground stays the page's color, because
   Safari on an iPhone fills the space behind its toolbar with it. The focus outline is inside
   the block, so its neighbors don't hide it, and on the solid one it's the other theme's
-  green (`--focus-on-action`). The timer's buttons sit
-  low too, within reach of a thumb.
+  green (`--focus-on-action`). The timer's buttons sit low too, within reach of a thumb.
 - The session types are separate buttons in a row. Where four words don't fit in
   a row, they are two by two.
 - A few choices that change what's shown, such as the years in Stats, share one
@@ -360,7 +359,8 @@ deep yellow-brown and deep pink-brown, with the bright colour used for the text
 on them. The pencil stays bright in both.
 
 Text needs a contrast of at least 4.5 to 1 with what's behind it, and the edges
-of buttons and fields 3 to 1. Check both themes when changing a colour.
+of fields 3 to 1. A button is known by its words, so its ground and its edge can be
+softer than that. Check both themes when changing a colour.
 
 ## Words
 
