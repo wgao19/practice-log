@@ -3,6 +3,7 @@ import { ApiError, forget, loadMe, loadSessions, logout, running, store } from '
 import { addView } from './views/add.js';
 import { editBookView, newBookView } from './views/book-form.js';
 import { booksView } from './views/books.js';
+import { devicesView } from './views/devices.js';
 import { existingView } from './views/existing.js';
 import { importView } from './views/import.js';
 import { journalView } from './views/journal.js';
@@ -20,6 +21,7 @@ const VIEWS = {
   'new-journal': { title: 'New journal', view: newBookView, under: 'account' },
   'edit-journal': { title: 'Edit journal', view: editBookView, under: 'account' }, // #/edit-journal/<id>
   existing: { title: 'Add existing sessions', view: existingView, under: 'account' }, // #/existing/<id>
+  devices: { title: 'Devices', view: devicesView, under: 'account' },
 };
 
 const header = document.getElementById('header');
@@ -113,6 +115,7 @@ function drawHeader(current) {
       h('div', { class: 'account-menu', id: 'account-menu', popover: 'auto' },
         // Already there, nothing redraws the header, so the menu has to be closed.
         h('a', { href: '#/journals', onclick: (e) => e.currentTarget.parentNode.hidePopover() }, 'Journals'),
+        h('a', { href: '#/devices', onclick: (e) => e.currentTarget.parentNode.hidePopover() }, 'Devices'),
         h('button', {
           type: 'button',
           onclick: (e) => app.run(e.currentTarget, async () => { await logout(); app.render(); }),

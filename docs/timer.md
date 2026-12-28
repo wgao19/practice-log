@@ -5,9 +5,10 @@ The code is `server/timer.js`.
 
 ## The key
 
-Each device or shortcut has a key, which starts with `pl_`. Someone who is logged in
-makes one with `POST /api/keys` and `{ "name": "Siri" }`. The answer has the key in
-`secret`, and no later answer does. A person can have 10.
+Each device or shortcut has a key, which starts with `pl_`. People make one on the
+Devices page, in the menu under their handle, by giving the device a name. The key is
+shown once, to be copied, and never again. A person can have 10. The page uses
+`POST /api/keys` with `{ "name": "Siri" }`, whose answer has the key in `secret`.
 
 A key can start, hold, continue and finish that person's timer, and ask how it's going.
 It can't read notes or past sessions, or change anything else. Removing it stops it at

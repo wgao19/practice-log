@@ -352,6 +352,27 @@ still see each instrument in Stats.
   left every journal is, after the others, because its sessions still have it.
 - A journal with no sessions is "Empty" in the list. It has zeros and empty charts, as for someone new.
 
+## Devices
+
+What can control the timer besides the app, such as a shortcut for Siri. Each has a key.
+
+- It's reached from the menu under the person's handle, between "Journals" and "Log out",
+  and isn't in the main navigation, because it's for setting up.
+- **The page says first what a device can do, and what it can't**: control the timer, but not
+  read notes or history. It uses the app's words, "pause" and "resume".
+- The devices are rows divided by lines, oldest first, with when each was last used, so a
+  forgotten one can be spotted. With none, it says "Nothing is connected yet."
+- **Renaming and removing happen in the row.** Removing asks first, names the device and says
+  that it stops working straight away. The focus goes to "Keep it".
+- **A key is shown once**, in place of the form that made it, with "Copy" and a note that it
+  can't be shown again. It stays until "Done" or until the page is left. "Copy" is a press of its
+  own, because Safari doesn't copy after waiting for the server. If the browser refuses, the key is
+  selected instead, to copy by hand.
+- The key is the only text in a fixed-width font, on `--paper-shade`. It wraps, so that all of it
+  can be seen.
+- A line above the list says what was renamed or removed. After removing, the focus goes there,
+  because the row is gone.
+
 ## Light and dark
 
 Every colour that changes has a value for each. In dark mode the grounds become
