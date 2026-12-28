@@ -30,6 +30,7 @@ const notice = document.getElementById('notice');
 const browserBar = document.querySelectorAll('meta[name="theme-color"]');
 let leave;          // cleanup for the view on screen
 let noticeTimer;
+let noticeFrame;
 let target;         // the id of an element to show on the next page
 
 const route = () => {
@@ -74,7 +75,10 @@ export const app = {
     clearTimeout(noticeTimer);
     notice.textContent = message;
     notice.hidden = !message;
-    if (message) noticeTimer = setTimeout(() => { notice.hidden = true; }, 8000);
+    if (!message) return;
+    noticeTimer = setTimeout(() => { notice.hidden = true; }, 8000);
+    cancelAnimationFrame(noticeFrame);
+    placeNotice();
   },
 
   /** Runs a request from a button: no double submits, and errors are always shown. */
@@ -103,6 +107,18 @@ export const app = {
     }
   },
 };
+
+/**
+ * Keeps the message above the bar with the button that saves, on the pages that have one.
+ * The bar moves as the page scrolls, grows with its notes and may be drawn again, so this
+ * looks at every frame until the message goes.
+ */
+function placeNotice() {
+  if (notice.hidden) return;
+  const bar = document.querySelector('.import-save');
+  notice.style.setProperty('--bar', bar ? `${window.innerHeight - bar.getBoundingClientRect().top}px` : '0px');
+  noticeFrame = requestAnimationFrame(placeNotice);
+}
 
 function drawHeader(current) {
   header.replaceChildren(

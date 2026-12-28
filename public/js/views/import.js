@@ -253,6 +253,7 @@ function found(app, results, at, { since, onOrder, onPart, onAdded }) {
   const next = h('button', {
     class: 'link', type: 'button',
     onclick: () => {
+      app.notify(''); // a message above the bar could cover what this shows
       // On from the last one shown, which may be settled by now, and round to the start.
       const order = [...rows.keys()];
       const last = order.indexOf(shown);

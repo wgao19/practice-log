@@ -141,7 +141,8 @@ Clock digits have a fixed width, so the time doesn't jitter.
   has a graphite outline instead of a shadow.
 - **Long lists of choices** (importing from a file) are rows with a tick box,
   divided by lines. The button that saves them stays at the bottom of the screen
-  and says how many it will add. Notes about a row are words under it.
+  and says how many it will add. An error message goes above that button, never over it,
+  so it can be pressed again. Notes about a row are words under it.
 - **Clashes in an import** have a section of their own, first in the list, so nobody has
   to search for them. Events that clash are grouped, with a line above each group that
   says in words whether it's settled. An event never changes section while someone is

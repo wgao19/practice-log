@@ -442,8 +442,9 @@ h1 .journal-pick::after { display: inline-block; margin: 0 -1.25rem 0 .75rem; ve
 .entry-meta strong, .practice-total strong { background: var(--counting); color: var(--on-counting); }
 .entry-meta .entry-off { background: var(--resting); color: var(--on-resting); font-weight: 400; }
 
+/* --bar, set by app.js, is how far the top of .import-save is from the bottom of the window. */
 .notice {
-  position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem);
+  --lowest: 1.5rem; position: fixed; left: 50%; bottom: max(var(--lowest), var(--bar, 0px) + var(--space-3)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 2rem);
   padding: .875rem 1.25rem; border-radius: var(--radius-control); background: var(--action); color: var(--on-action); border: 1px solid var(--paper); z-index: 3;
 }
 
@@ -693,7 +694,7 @@ th:last-child, td:last-child { text-align: right; }
   .site-header nav a:focus-visible { outline-offset: -6px; }
   .site-header nav a[aria-current]:focus-visible { outline-color: var(--focus-on-action); }
   body:has(.site-header:not([hidden])) { padding-bottom: calc(3.625rem + env(safe-area-inset-bottom)); }
-  .notice { bottom: 5rem; }
+  .notice { --lowest: 5rem; }
   .cover { min-height: calc(100svh - 7.125rem); padding-block: 1.5rem var(--space-5); }
   .cover:has(.clock) { min-height: calc(100svh - 12rem); }
   .login { --edge-gap: var(--space-4); min-height: 100svh; }
