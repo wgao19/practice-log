@@ -63,6 +63,8 @@ pressed, the edge goes and the words sink by as much.
   instruments, the month's arrows and the choices in Stats. What's chosen is graphite.
 - Fields someone fills in keep their outline, also those that open a list or a calendar, so
   they don't look like buttons. Links stay links.
+- Days and months in a calendar, and the lines of a menu or a list that opens, are plain,
+  without a gray ground or an edge. What's chosen there is graphite too.
 - The start button is a pencil instead, and has no edge.
 - Its corners are nearly square (`--radius-button`). Fields and panels are rounder.
 
@@ -113,7 +115,9 @@ Clock digits have a fixed width, so the time doesn't jitter.
   another device.
 - **On phones** (up to 40rem wide) the navigation is a bar at the bottom: three blocks
   that touch, with graphite lines between them and above. The current page's block is solid
-  graphite. The timer's buttons sit low too, within reach of a thumb.
+  graphite. The focus outline is inside the block, so its neighbors don't hide it, and on
+  the solid one it's the other theme's green (`--focus-on-action`). The timer's buttons sit
+  low too, within reach of a thumb.
 - The session types are separate buttons in a row. Where four words don't fit in
   a row, they are two by two.
 - A few choices that change what's shown, such as the years in Stats, share one
