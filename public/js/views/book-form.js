@@ -108,13 +108,26 @@ function bookForm(app, draft) {
   const olderBox = h('input', { type: 'checkbox', checked: draft.older, onchange: () => { draft.older = olderBox.checked; } });
   const olderText = h('span');
   const older = h('label', { class: 'check older' }, olderBox, olderText);
+  const notMarked = h('p', { class: 'not-marked', tabindex: -1, hidden: true });
 
   /** With one instrument ticked, offers to mark the sessions that have none. A tick is for that instrument only. */
   function offerOlder() {
     const count = draft.id === null ? 0 : store.sessions.filter((s) => s.bookId === draft.id && s.instrument === null).length;
     older.hidden = !count || draft.ticked.length !== 1;
     if (older.hidden) return void (olderBox.checked = draft.older = false);
+    notMarked.hidden = true;
     olderText.textContent = `Mark the ${count === 1 ? 'one session here that has' : `${count.toLocaleString()} sessions here that have`} no instrument as ${inSentence(draft.ticked[0])}`;
+  }
+
+  /** Adds what's typed under "Other". False if that dropped the tick to mark older sessions, after saying so. */
+  function addBeforeSaving() {
+    const wasOlder = draft.older;
+    addOther();
+    if (!wasOlder || draft.ticked.length === 1) return true;
+    notMarked.textContent = `Not saved yet. You’ve added ${inSentence(draft.ticked.at(-1))}, and sessions can only be marked when the journal has one instrument. Save again to leave them unmarked, or untick an instrument to choose again.`;
+    notMarked.hidden = false;
+    notMarked.focus();
+    return false;
   }
 
   function checkName() {
@@ -153,7 +166,9 @@ function bookForm(app, draft) {
     class: 'entry-form book-form', novalidate: true, 'aria-labelledby': 'book-title',
     onsubmit: (e) => {
       e.preventDefault();
-      addOther();
+      // Without a name nothing is saved, so the tick must not be lost on the way.
+      if (draft.older && !checkName()) return void name.focus();
+      if (!addBeforeSaving()) return;
       if (checkName()) app.run(button, saveOnce).then(() => { if (form.isConnected && document.activeElement === document.body) button.focus(); });
       else name.focus();
     },
@@ -169,6 +184,7 @@ function bookForm(app, draft) {
       h('button', { class: 'button quiet', type: 'button', onclick: () => { addOther(); other.focus(); } }, 'Add')),
     status),
   older,
+  notMarked,
   h('div', { class: 'actions' }, button,
     h('a', { class: 'link', href: '#/journals', onclick: () => forget(draft) }, 'Cancel')));
   draft.form = form;
