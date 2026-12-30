@@ -65,6 +65,9 @@ and desktop, in light and dark.
   music staff.
 - `public/icon.svg`: the app icon. `public/icons/` has PNG copies of it for phones'
   home screens, listed in `public/manifest.webmanifest` and `index.html`.
+- `device/`: software for a small device by the music stand, in C++, with its own `README.md`. The web
+  app must not import it. `.vercelignore` keeps it out of the Vercel build, and
+  `.github/workflows/device.yml` builds it.
 - `docs/design.md`: what the colours, pencil and type mean. Read it before
   changing anything visible.
 - `docs/hosting.md`: accounts, settings and first deploy.
