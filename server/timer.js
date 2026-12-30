@@ -65,7 +65,7 @@ async function control(db, { userId, kind }, { action, ...details }) {
       return { state, say, now, session: after ? times(after, books, now) : null, ...(read && extras(read, books, after)) };
     } catch (err) {
       // The app changed the session at the same moment, so look again and answer from that.
-      if (!left || !(err instanceof HttpError) || ![404, 409].includes(err.status)) throw err;
+      if (!left || err.final || !(err instanceof HttpError) || ![404, 409].includes(err.status)) throw err;
     }
   }
 }
@@ -201,7 +201,8 @@ const NOW = byType((time) => `Practicing, for ${time}.`,
 function whereToStart(books, played, name, journalId) {
   // The server doesn't know what was only picked on the Practice page, and never started.
   const chosen = journalId !== null && books.find((b) => b.id === journalId);
-  if (journalId !== null && !chosen) throw noBook(); // someone else's too
+  // Someone else's too. Looking again wouldn't find it.
+  if (journalId !== null && !chosen) throw Object.assign(noBook(), { final: true });
   const last = chosen ? startIn(chosen, played) : lastUsed(books, played);
   if (name === undefined) return last;
   const wanted = tidyName(name);

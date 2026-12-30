@@ -599,6 +599,22 @@ test('a key for only the timer gets no totals and no journals, whatever it sends
     assert.deepEqual(Object.keys(answer).sort(), ['now', 'ok', 'say', 'session', 'state'], action);
     assert.doesNotMatch(JSON.stringify(answer), /Choir/);
   }
+  await timer('start');
+  const [{ startedAt: from }] = (await timer('hold')).session.pauses;
+  const { status, setCookie, ...moved } = await timer('move', { from, to: from - MIN });
+  assert.equal(status, 200);
+  assert.deepEqual(Object.keys(moved).sort(), ['now', 'ok', 'say', 'session', 'state']);
+});
+
+test('a journal that’s gone is looked for once', async () => {
+  const { secret } = await connected('clara', 'totals');
+  let reads = 0;
+  const query = (text, params) => {
+    if (/json_agg/.test(text)) reads++;
+    return db.query(text, params);
+  };
+  const { status } = await bearer(secret, await serve({ ...db, query }))('POST', '/timer', { action: 'start', day: today(), journalId: 999_999 });
+  assert.deepEqual([status, reads], [404, 1]);
 });
 
 test('the other kind gets the week’s totals and the journals in every answer, and nothing else', async () => {
@@ -639,12 +655,13 @@ test('the other kind gets the week’s totals and the journals in every answer, 
   await check('hold', 0, viola, on());
   wait(5);
   await check('continue', 0, viola, on());
+  await check('move', 0, viola, on({ from: Date.now(), to: Date.now() - 2 * MIN }));
   wait(10);
-  await check('finish', 30, viola, on());
-  await check('finish', 30, viola, on());
+  await check('finish', 32, viola, on());
+  await check('finish', 32, viola, on());
   // Break time added in the app counts too.
   await call('PATCH', `/sessions/${running.id}`, { breakMs: 4 * MIN });
-  await check('status', 26, viola, on());
+  await check('status', 28, viola, on());
   assert.doesNotMatch(JSON.stringify(await timer('status')), /private|Not hers|clara/);
 });
 
