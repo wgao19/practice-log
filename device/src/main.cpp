@@ -27,7 +27,7 @@ Color* newPicture() {
 // Draws off the screen and sends only what changed. The screen is never cleared, so it doesn't flicker.
 void show() {
   Canvas canvas(next);
-  drawTimer(canvas, *session, {"Viola", "Practice", battery}, now());
+  drawTimer(canvas, *session, {"Early music", "Viola", battery}, now());
   M5.Display.startWrite();
   for (const Area& area : changedAreas(shown, next)) {
     M5.Display.setClipRect(area.x, area.y, area.width, area.height);

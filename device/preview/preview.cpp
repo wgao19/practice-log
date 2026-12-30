@@ -12,7 +12,7 @@
 namespace {
 
 constexpr int64_t SECOND = 1000, MINUTE = 60 * SECOND;
-const Shown SHOWN = {"Viola", "Practice", .8f};
+const Shown SHOWN = {"Early music", "Viola", .8f};
 
 using Picture = std::vector<Color>;
 
@@ -92,11 +92,16 @@ void checkDigits() {
   Session stopped(start);
   stopped.pauseOrResume(start);
   const Picture paused = draw(stopped, start);
-  const Area clock = {0, 85, 184, 85};
-  bool sameShape = true;
+  const Area clock = {0, 82, 184, 94};
+  const auto [left, right] = inked(first, clock);
+  const auto [hollowLeft, hollowRight] = inked(paused, clock);
+  check(std::abs(left - hollowLeft - 4.5) <= 1 && std::abs(hollowRight - right - 4.5) <= 1,
+        "the clock is in the same place when paused, with its line just outside");
+  int solid = 0, empty = 0;
   for (int y = clock.y; y < clock.y + clock.height; y++)
-    for (int x = clock.x; x < clock.width; x++) sameShape &= !first[y * SIZE + x] == !paused[y * SIZE + x];
-  check(sameShape, "the clock is in the same place when paused");
+    for (int x = clock.x; x < clock.width; x++)
+      if (first[y * SIZE + x] == rgb(0xf9c22b)) solid++, empty += !paused[y * SIZE + x];
+  check(solid > 3000 && empty > solid * .97, "the inside of the digits is black when paused");
 }
 
 void checkSending() {
@@ -131,10 +136,10 @@ void checkSending() {
 void checkNames() {
   const int64_t start = 1000 * MINUTE;
   const Session session(start);
-  const Area beforeBattery = {0, 0, 204, 40}, gap = {193, 0, 11, 40};
+  const Area beforeBattery = {0, 0, 204, 40}, gap = {193, 0, 11, 40}, beforePause = {149, 50, 14, 32};
   for (const char* name : {"Orchestral excerpts and études", "Ünaccömpanied Bäch for the viöla", "MMMMMMMMMMMMMMMMMMMM", "日本語"}) {
-    const Picture picture = draw(session, start, {name, "Practice", .1f});
-    check(inked(picture, gap).second < 0 && inked(picture, beforeBattery).second > 12, std::string("fits: ") + name);
+    const Picture picture = draw(session, start, {name, name, .1f});
+    check(inked(picture, gap).second < 0 && inked(picture, beforePause).second < 0 && inked(picture, beforeBattery).second > 12, std::string("fits: ") + name);
   }
 }
 

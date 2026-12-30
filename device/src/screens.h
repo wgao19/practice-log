@@ -5,7 +5,7 @@
 
 struct Shown {
   const char* journal;
-  const char* type;
+  const char* instrument;
   float battery;  // 0 to 1
 };
 

@@ -12,7 +12,7 @@ const font = (family, file) => `@font-face { font-family: ${family}; font-weight
 // What preview.cpp drew: 47:12 played, after a break from minute 17 to 23, 0.7 seconds after
 // turning on. The paused screen is 4 minutes later.
 const elapsed = 53.2, whole = elapsed * 1.25;
-const both = { journal: 'Viola', type: 'Practice', bat: 0.8, secs: 47 * 60 + 12 };
+const both = { journal: 'Early music', instrument: 'Viola', bat: 0.8, secs: 47 * 60 + 12 };
 const screens = [
   { name: 'practicing', ...both, state: 'run', t: 0.7, frac: elapsed / whole, parts: [[17 / whole, 23 / whole]] },
   { name: 'paused', ...both, state: 'pause', t: 240.7, rest: 240 },
