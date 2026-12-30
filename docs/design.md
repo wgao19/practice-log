@@ -51,7 +51,8 @@ steps, so nothing is slanted except the cut in a long one.
 It means practice time, and appears in these places:
 
 - **Start button**: the only button drawn as a pencil. On hover it moves
-  forward, unless the device asks for less motion.
+  forward, unless the device asks for less motion. Its words stay on the yellow, so on a phone
+  too narrow for them the whole pencil is thinner.
 - **History**: each entry's pencil is as long as its session. The eraser end is
   the breaks and pauses. All of them share one scale: the longest session, but
   at least two hours and at most four, so that one very long session doesn't
@@ -81,8 +82,9 @@ pressed, the edge goes and the words sink by as much.
   instruments, the month's arrows and the choices in Stats. What's chosen is graphite.
 - Fields someone fills in keep their outline, also those that open a list or a calendar, so
   they don't look like buttons. Links stay links.
-- Days and months in a calendar, and the lines of a menu or a list that opens, are plain,
-  without a gray ground or an edge. What's chosen there is graphite too.
+- Days and months in the calendar for picking a date, the months of History's year view, and the
+  lines of a menu or a list that opens, are plain, without a gray ground or an edge. What's chosen
+  there is graphite too. The days of History's month are tiles ("The pencil"), also without an edge.
 - The start button is a pencil instead, and has no edge.
 
 ## The staff
@@ -155,7 +157,7 @@ Clock digits have a fixed width, so the time doesn't jitter.
   its own field (`file-field.js`), because the browser's can't be given our colors.
   The picked day is graphite, today is outlined, and days that can't be picked are
   faint. Weeks start on Monday, as in Stats. The calendar lies over the page, so it
-  has a graphite outline instead of a shadow.
+  has a heavy frame (`--line`) instead of a shadow.
 - **Long lists of choices** (importing from a file) are rows with a tick box,
   divided by lines. The button that saves them stays at the bottom of the screen
   and says how many it will add. An error message goes above that button, never over it,
@@ -325,7 +327,7 @@ still see each instrument in Stats.
   here only if that's a single journal, so "All journals" stays.
 - The calendar, the total, the year view, the arrows and search all follow it.
 - **The pencils keep one scale across all journals**, so the same length is the same
-  time whichever is on show. The calendar's pencils do too.
+  time whichever is on show. The bars in the calendar do too, on theirs.
 - With all shown, an entry says its journal, and its instrument if that journal has
   several. With one shown, it says only the instrument, and nothing if there's only
   one. An entry whose instrument isn't its journal's only one always says it. One with no
