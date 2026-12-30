@@ -23,12 +23,17 @@ DIGITS = "0123456789"
 # English and the accented letters of Western Europe, and the sign for a name that's cut short.
 LETTERS = [chr(c) for c in [*range(0x20, 0x7F), *range(0xA0, 0x100)] if c != 0xAD] + ["…"]
 
-# name, file, weight, size, letters, and where a digit's middle falls between two pixels (or None).
+# How far the line of a hollow digit goes outside the letter's edge, in pixels.
+LINE = 4.5
+
+# name, file, weight, size, letters, where a digit's middle falls between two pixels (or None), and
+# whether it's hollow.
 SETS = [
-    ("clockFont", CONDENSED, 800, 118, DIGITS + ":", 0.0),
-    ("secondsFont", CONDENSED, 700, 48, DIGITS, 0.5),
-    ("nameFont", CONDENSED, 700, 32, LETTERS, None),
-    ("smallFont", TEXT, 600, 20, LETTERS, None),
+    ("clockFont", CONDENSED, 800, 118, DIGITS + ":", 0.0, False),
+    ("hollowClockFont", CONDENSED, 800, 118, DIGITS + ":", 0.0, True),
+    ("secondsFont", CONDENSED, 700, 48, DIGITS, 0.5, False),
+    ("nameFont", CONDENSED, 700, 32, LETTERS, None, False),
+    ("smallFont", TEXT, 600, 20, LETTERS, None, False),
 ]
 
 
@@ -59,7 +64,34 @@ def kerning(data, size, letters):
     return sorted((ord(a), ord(b), k) for (a, b), k in pairs.items() if abs(k) >= 16)
 
 
-def draw(name, file, weight, size, letters, middle):
+def picture(face, letter, shift, hollow):
+    """The letter as rows of 0 to 255, with its left and top."""
+    face.set_transform(freetype.Matrix(0x10000, 0, 0, 0x10000), freetype.Vector(shift, 0))
+    face.load_char(letter, freetype.FT_LOAD_NO_HINTING | freetype.FT_LOAD_NO_BITMAP)
+
+    def render(line):
+        glyph = face.glyph.get_glyph()
+        if line:
+            stroker = freetype.Stroker()
+            stroker.set(round(LINE * 64), freetype.FT_STROKER_LINECAP_ROUND, freetype.FT_STROKER_LINEJOIN_ROUND, 0)
+            glyph.stroke(stroker, True)
+        image = glyph.to_bitmap(freetype.FT_RENDER_MODE_NORMAL, 0)
+        b = image.bitmap
+        return [b.buffer[y * b.pitch : y * b.pitch + b.width] for y in range(b.rows)], image.left, image.top
+
+    solid, left, top = render(False)
+    if not hollow:
+        return solid, left, top
+    # The line runs along both sides of the edge. What's inside the letter is taken out again.
+    ring, ringLeft, ringTop = render(True)
+    for y, row in enumerate(solid):
+        for x, inside in enumerate(row):
+            at = ring[y + ringTop - top]
+            at[x + left - ringLeft] = at[x + left - ringLeft] * (255 - inside) // 255
+    return ring, ringLeft, ringTop
+
+
+def draw(name, file, weight, size, letters, middle, hollow):
     _, data = instance(file, weight)
     face = freetype.Face(io.BytesIO(data))
     face.set_pixel_sizes(0, size)
@@ -72,19 +104,17 @@ def draw(name, file, weight, size, letters, middle):
         advance = face.glyph.linearHoriAdvance / 65536
         # A digit is drawn around its middle, so that it's as sharp as the font allows there.
         shift = 0 if middle is None else round((middle - advance / 2) * 64)
-        face.set_transform(freetype.Matrix(0x10000, 0, 0, 0x10000), freetype.Vector(shift, 0))
-        face.load_char(letter, freetype.FT_LOAD_NO_HINTING | freetype.FT_LOAD_RENDER)
-        bitmap = face.glyph.bitmap
+        rows, left, top = picture(face, letter, shift, hollow)
         start = len(bits)
-        for y in range(bitmap.rows):
-            row = [(v * 15 + 127) // 255 for v in bitmap.buffer[y * bitmap.pitch : y * bitmap.pitch + bitmap.width]]
+        for values in rows:
+            row = [(v * 15 + 127) // 255 for v in values]
             row += [0] * (len(row) % 2)
             bits.extend(a << 4 | b for a, b in zip(row[::2], row[1::2]))
-        glyphs.append((ord(letter), start, bitmap.width, bitmap.rows, face.glyph.bitmap_left,
-                       face.glyph.bitmap_top, round(advance * 64)))
+        glyphs.append((ord(letter), start, len(rows[0]) if rows else 0, len(rows), left, top,
+                       round(advance * 64)))
     kerns = [] if middle is not None else kerning(data, size, letters)
 
-    lines = [f"// {file.split('-latin')[0]}, weight {weight}, {size}px: "
+    lines = [f"// {file.split('-latin')[0]}, weight {weight}, {size}px{', hollow' if hollow else ''}: "
              f"{len(bits) + 12 * len(glyphs) + 6 * len(kerns)} bytes",
              f"static const uint8_t {name}Bits[] = {{"]
     lines += ["  " + ",".join(map(str, bits[i : i + 32])) + "," for i in range(0, len(bits), 32)]

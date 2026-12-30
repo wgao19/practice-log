@@ -10,8 +10,7 @@ constexpr Color BLACK = rgb(0x000000), WHITE = rgb(0xffffff), GREY = rgb(0xa9b0b
 constexpr Color YELLOW = rgb(0xf9c22b), PINK = rgb(0xff9d94), MINT = rgb(0x7fd3ab), BLUE = rgb(0x5cabf5);
 constexpr Color INK = rgb(0x17191c);
 // Only for the pencil.
-constexpr Color YELLOW_LIGHT = rgb(0xffd765), YELLOW_DARK = rgb(0xdea014), WOOD = rgb(0xefd0a4);
-constexpr Color LEAD = rgb(0x6b747d), ERASER = rgb(0xee9f94), BAND = rgb(0x2f9a74);
+constexpr Color WOOD = rgb(0xefd0a4), LEAD = rgb(0x6b747d), ERASER = rgb(0xee9f94), FERRULE = rgb(0x2f9a74);
 
 constexpr float PI = 3.14159265f;
 
@@ -58,20 +57,17 @@ void battery(Canvas& canvas, float level) {
   if (level > 0) canvas.box(207, 19, 16 * level, 7, level < .2f ? PINK : WHITE, {1, 1, 1, 1});
 }
 
-// The point is at (0, 0) and the body runs to the left.
+// In flat blocks, like the app's. The point is at (0, 0) and the body runs to the left.
 void pencil(Canvas& canvas, float length, float height, bool asleep) {
-  const float part = height / 2, cone = height * .95f, third = height / 3;
+  const float part = height / 2, cone = height * .95f, step = cone / 3;
   const float left = -length, body = left + 2 * part;
-  canvas.box(left, -height / 2, part + 1, height, ERASER, {height * .28f, 0, 0, height * .28f});
-  canvas.box(left + part, -height / 2, part, height, BAND);
-  canvas.box(left + part * 1.4f, -height / 2, part * .2f, height, YELLOW);
+  // Each block goes half a pixel under the next, so nothing shows between them.
+  canvas.box(left, -height / 2, part + .5f, height, ERASER);
+  canvas.box(left + part, -height / 2, part + .5f, height, FERRULE);
   canvas.box(body, -height / 2, -cone - body + .5f, height, YELLOW);
-  canvas.box(body, -height / 2, -cone - body + .5f, third, YELLOW_LIGHT);
-  canvas.box(body, height / 2 - third, -cone - body + .5f, third, YELLOW_DARK);
-  const Point wood[] = {{-cone, -height / 2}, {0, 0}, {-cone, height / 2}};
-  canvas.polygon(wood, 3, WOOD);
-  const Point lead[] = {{-cone * .36f, -height * .18f}, {0, 0}, {-cone * .36f, height * .18f}};
-  canvas.polygon(lead, 3, LEAD);
+  canvas.box(-cone, -height * .375f, step + .5f, height * .75f, WOOD);
+  canvas.box(-cone + step, -height * .25f, step + .5f, height * .5f, WOOD);
+  canvas.box(-step, -height * .125f, step, height * .25f, LEAD);
 
   const float face = -cone - height * .42f, thin = height * .1f;
   for (const int side : {-1, 1}) {
@@ -127,17 +123,18 @@ void drawTimer(Canvas& canvas, const Session& session, const Shown& shown, int64
   canvas.clear(BLACK);
   canvas.text(cutToFit(shown.journal, nameFont, 180).c_str(), 12, 33, nameFont, MINT);
   battery(canvas, shown.battery);
-  canvas.text(paused ? "Paused" : shown.type, 12, 72, smallFont, paused ? PINK : GREY);
+  canvas.text(paused ? "Paused" : cutToFit(shown.instrument, smallFont, 136).c_str(), 12, 72, smallFont, paused ? PINK : GREY);
   label(canvas, OK_KEY, paused ? "Resume" : "Pause", paused ? YELLOW : PINK, INK);
 
-  // Every digit has its own place, the same while playing and paused.
+  // Every digit has its own place, the same while playing and paused. Solid means that time counts,
+  // and hollow that it doesn't, so that nobody has to go by the color.
   const int seconds = session.played(now) / 1000;
   char clock[16];
   std::snprintf(clock, sizeof clock, "%d:%02d", seconds / 3600, seconds / 60 % 60);
   float x = 8;
   for (const char* c = clock; *c; c++) {
     const int width = *c == ':' ? 24 : 50;
-    digit(canvas, *c, x + width / 2, *c == ':' ? 162 : 168, clockFont, paused ? PINK : YELLOW);
+    digit(canvas, *c, x + width / 2, *c == ':' ? 162 : 168, paused ? hollowClockFont : clockFont, paused ? PINK : YELLOW);
     x += width;
   }
   std::snprintf(clock, sizeof clock, "%02d", seconds % 60);

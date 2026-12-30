@@ -4,7 +4,7 @@ Software for the [M5Stack Chain Captain](https://docs.m5stack.com/en/chain/Chain
 practice from a music stand. The design is in issue #78.
 
 **So far it only shows the practicing and paused screens, with made-up times**, to see whether they
-can be read from a music stand. OK pauses and resumes. The other keys do nothing, also NEXT beside
+can be read from a music stand. The number is solid while time counts and hollow while paused. OK pauses and resumes. The other keys do nothing, also NEXT beside
 "Finish". It doesn't use Wi‑Fi, the server or sound, and it doesn't dim or sleep, so the battery
 goes down until you turn it off: press the red key twice.
 

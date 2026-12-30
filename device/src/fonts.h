@@ -23,8 +23,9 @@ struct Font {
 };
 
 // Digits are drawn around the middle of their place, so nothing shifts as time passes.
-extern const Font clockFont;    // digits and a colon
-extern const Font secondsFont;  // digits
+extern const Font clockFont;        // digits and a colon
+extern const Font hollowClockFont;  // the same, as a line around each
+extern const Font secondsFont;      // digits
 extern const Font nameFont;
 extern const Font smallFont;
 
