@@ -699,6 +699,8 @@ th:last-child, td:last-child { text-align: right; }
   .cover.is-idle { justify-content: flex-start; gap: var(--space-4); padding-top: var(--space-2); }
   .cover.is-idle h1 { font-size: min(24vw, 9rem); line-height: .82; margin-bottom: var(--space-2); }
   .cover.is-idle > .choice { margin-bottom: 0; }
+  /* Below 390px wide the pencil gets thinner, so that "performance" (8.875rem) stays on its yellow. */
+  .cover > .button.big { --h: min(7rem, (100vw - 2 * var(--space-4) - .75rem - 8.875rem) / 1.75); }
   .cover:has(.clock) { min-height: calc(100svh - 12.25rem); }
   .login { --edge-gap: var(--space-4); min-height: 100svh; }
   /* State at the top, buttons within reach of a thumb. */
