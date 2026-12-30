@@ -5,7 +5,9 @@ import { practiceMs } from '../public/js/stats.js';
 import { listBooks } from './books.js';
 import { HttpError } from './errors.js';
 import { keyChecker } from './keys.js';
-import { finishSession, lastPlayed, pauseSession, resumeSession, runningSession, startSession } from './sessions.js';
+import {
+  finishSession, lastPlayed, moveLastChange, pauseSession, resumeSession, runningSession, startSession,
+} from './sessions.js';
 
 // The timer by voice, or from a small device: POST /api/timer. docs/timer.md describes it.
 //
@@ -46,7 +48,7 @@ export function timerRoutes(db) {
 
 async function control(db, userId, { action, ...details }) {
   if (typeof action !== 'string' || !Object.hasOwn(ACTIONS, action)) {
-    throw new HttpError(400, 'The timer can’t do that. It can start, hold, continue, finish, or say its status.');
+    throw new HttpError(400, 'The timer can’t do that. It can start, hold, continue, finish, move the last pause or resume earlier, or say its status.');
   }
   for (let left = TRIES - 1; ; left--) {
     // The journals are read first: if that fails, nothing has been changed yet.
@@ -103,10 +105,9 @@ const ACTIONS = {
 
   async continue({ db, userId, session }) {
     if (!session) return idle;
-    const pause = openPause(session);
-    if (!pause) return running(session, `You’re not on hold. ${sentenceCase(soFar(session))} so far.`);
+    if (!isHeld(session)) return running(session, `You’re not on hold. ${sentenceCase(soFar(session))} so far.`);
     const resumed = await resumeSession(db, userId, session.id);
-    const { startedAt, endedAt } = resumed.pauses.find((p) => p.startedAt === pause.startedAt);
+    const { startedAt, endedAt } = resumed.pauses.at(-1);
     return running(resumed, `Welcome back. That break was ${spoken(endedAt - startedAt)}.`);
   },
 
@@ -114,6 +115,22 @@ const ACTIONS = {
     if (!session) return idle;
     const finished = await finishSession(db, userId, session.id);
     return saved(finished, `Saved. ${sentenceCase(soFar(finished))}.`);
+  },
+
+  // For a pause or resume that was pressed late. `from` says which one is meant.
+  async move({ db, userId, session, details }) {
+    if (!session) return idle;
+    const { session: after, moved } = await moveLastChange(db, userId, session.id, details);
+    const last = after.pauses.at(-1);
+    const at = last && (last.endedAt ?? last.startedAt);
+    const what = !last ? 'There’s no pause to move yet.'
+      : moved ? `Moved ${spoken(moved)} earlier.`
+        : at === details.from ? 'It can’t go any earlier.'
+          : at < details.from ? 'It was moved already.'
+            : 'Nothing was moved, because you’ve paused or resumed since.';
+    return isHeld(after)
+      ? held(after, `${what} On hold, after ${soFar(after)}.`)
+      : running(after, `${what} ${sentenceCase(soFar(after))} so far.`);
   },
 
   async status({ session }) {
@@ -159,8 +176,7 @@ function word(value) {
   return value.trim() || undefined;
 }
 
-const openPause = (session) => session.pauses.find((p) => !p.endedAt);
-const isHeld = (session) => Boolean(openPause(session));
+const isHeld = (session) => session.pauses.some((p) => !p.endedAt);
 const soFar = (session) => spoken(practiceMs(session, Date.now()));
 
 /** '1 hour 15 minutes', in whole minutes like the app. */
