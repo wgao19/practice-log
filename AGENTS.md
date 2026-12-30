@@ -30,7 +30,7 @@ and desktop, in light and dark.
 - `server/books.js`: journals ("books" in code) and their instruments, and which book a
   session goes in.
 - `server/keys.js`: the keys that let a person's own devices control their timer.
-- `server/timer.js`: `POST /api/timer`, the one route that takes a key, and the sentences
+- `server/timer.js`: `POST /api/timer`, the one route that takes a key, and the sentences and times
   it answers with. `docs/timer.md` describes it for whoever connects a device.
 - `server/db.js`: the connection to Postgres (Neon). `server/local-db.js` is the
   same thing in-process (PGlite), for local use and tests only: the live app
