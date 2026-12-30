@@ -9,6 +9,9 @@ const MOVE_MAX = 10_000; // their ids fit in the size of request that app.js tak
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
+// A break of no length starts at the same moment as one that follows it straight away.
+const IN_ORDER = 'pauses.started_at, pauses.id';
+
 const COLUMNS = `sessions.*, ${BOOK_OF_SESSION} AS in_book`;
 
 export async function listSessions(db, userId) {
@@ -16,7 +19,7 @@ export async function listSessions(db, userId) {
     db.query(`SELECT ${COLUMNS} FROM sessions WHERE user_id = $1 ORDER BY started_at DESC`, [userId]),
     db.query(`
       SELECT pauses.* FROM pauses JOIN sessions ON sessions.id = pauses.session_id
-      WHERE sessions.user_id = $1 ORDER BY pauses.started_at
+      WHERE sessions.user_id = $1 ORDER BY ${IN_ORDER}
     `, [userId]),
   ]);
   const bySession = Map.groupBy(pauses, (p) => p.session_id);
@@ -26,7 +29,7 @@ export async function listSessions(db, userId) {
 /** The session being timed, if there is one. */
 export async function runningSession(db, userId) {
   const [row] = await db.query(`SELECT ${COLUMNS} FROM sessions WHERE user_id = $1 AND ended_at IS NULL`, [userId]);
-  return row && toJson(row, await db.query('SELECT * FROM pauses WHERE session_id = $1 ORDER BY started_at', [row.id]));
+  return row && toJson(row, await db.query(`SELECT * FROM pauses WHERE session_id = $1 ORDER BY ${IN_ORDER}`, [row.id]));
 }
 
 /** Each journal and instrument played, latest first: all that `lastUsed` in public/js/recording.js looks at. */
@@ -122,6 +125,32 @@ export const finishSession = (db, userId, id) => changeRunning(db, userId, id, a
   await tx.query('UPDATE sessions SET ended_at = $1 WHERE id = $2', [now, id]);
 });
 
+/**
+ * Moves the running session's last pause or resume earlier, from the time `from` to the time
+ * `to`, or as far as the change before it. If the last one isn't at `from`, it was moved
+ * already or something newer has happened, and nothing changes. So sending this twice, or from
+ * two devices, moves it once. Returns the session, and how far it `moved`.
+ */
+export async function moveLastChange(db, userId, id, { from, to }) {
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) {
+    throw new HttpError(400, 'I need the time of the pause or resume, and the time to move it to.');
+  }
+  if (to >= from) throw new HttpError(400, 'A pause or resume can only be moved earlier.');
+  let moved = 0;
+  const session = await changeRunning(db, userId, id, async (tx, now, { started_at: start }) => {
+    const pauses = await tx.query(`SELECT * FROM pauses WHERE session_id = $1 ORDER BY ${IN_ORDER}`, [id]);
+    const last = pauses.at(-1);
+    if (!last || from !== (last.ended_at ?? last.started_at)) return;
+    const resumed = last.ended_at !== null;
+    const earliest = resumed ? last.started_at : pauses.at(-2)?.ended_at ?? start;
+    const at = Math.max(earliest, to);
+    if (at >= from) return;
+    await tx.query(`UPDATE pauses SET ${resumed ? 'ended_at' : 'started_at'} = $1 WHERE id = $2`, [at, last.id]);
+    moved = from - at;
+  });
+  return { session, moved };
+}
+
 export async function updateSession(db, userId, id, { bookId, instrument, ...fields }) {
   if (bookId === undefined && instrument === undefined) return updateFields(db, userId, id, fields);
   return db.transaction(async (tx) => {
@@ -193,17 +222,17 @@ const someGone = () => new HttpError(404, 'Nothing was moved, because some of th
 async function getSession(db, userId, id) {
   const [row] = await db.query(`SELECT ${COLUMNS} FROM sessions WHERE id = $1 AND user_id = $2`, [id, userId]);
   if (!row) throw notFound();
-  return toJson(row, await db.query('SELECT * FROM pauses WHERE session_id = $1 ORDER BY started_at', [id]));
+  return toJson(row, await db.query(`SELECT * FROM pauses WHERE session_id = $1 ORDER BY ${IN_ORDER}`, [id]));
 }
 
 // Locks the session, so a pause and a finish at the same moment happen in turn.
 function changeRunning(db, userId, id, change) {
   return db.transaction(async (tx) => {
     const [row] = await tx.query(
-      'SELECT ended_at FROM sessions WHERE id = $1 AND user_id = $2 FOR UPDATE', [id, userId]);
+      'SELECT started_at, ended_at FROM sessions WHERE id = $1 AND user_id = $2 FOR UPDATE', [id, userId]);
     if (!row) throw notFound();
     if (row.ended_at) throw new HttpError(409, 'That session has already finished.');
-    await change(tx, Date.now());
+    await change(tx, Date.now(), row);
     return getSession(tx, userId, id);
   });
 }

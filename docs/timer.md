@@ -10,7 +10,8 @@ Devices page, in the menu under their handle, by giving the device a name. The k
 shown once, to be copied, and never again. A person can have 10. The page uses
 `POST /api/keys` with `{ "name": "Siri" }`, whose answer has the key in `secret`.
 
-A key can start, hold, continue and finish that person's timer, and ask how it's going.
+A key can start, hold, continue and finish that person's timer, move the running session's last
+pause or resume earlier, and ask how it's going.
 It can't read notes or past sessions, or change anything else. Removing it stops it at
 once, and so does resetting the person's password. It never expires.
 
@@ -26,10 +27,11 @@ Content-Type: application/json
 
 | Field | |
 |---|---|
-| `action` | `start`, `hold`, `continue`, `finish` or `status` |
+| `action` | `start`, `hold`, `continue`, `finish`, `move` or `status` |
 | `day` | The device's own date, as `YYYY-MM-DD`. Needed by `start` only |
 | `type` | For `start`: `practice` (used if there's none), `lesson`, `rehearsal` or `performance` |
 | `instrument` | For `start`: its name, in any capitals |
+| `from`, `to` | For `move`: two times, described in "Moving a pause or resume earlier" |
 
 Never put the key in the address, because addresses are kept in logs.
 
@@ -38,6 +40,33 @@ goes to the journal and instrument of the newest session, or to a journal made s
 that was picked on the Practice page but never started isn't known here. An instrument
 that's in several journals starts in the one used last if it's there, then in the one
 where it was played most recently, then in the oldest.
+
+## Moving a pause or resume earlier
+
+For someone who pressed late. `move` changes when the running session's last pause or resume
+happened:
+
+```
+{ "action": "move", "from": 1798602120000, "to": 1798601820000 }
+```
+
+- `from` is the time it has now, which also says which one is meant. Take it from the last of the
+  `pauses` in an answer: `startedAt` while on hold, and `endedAt` while running.
+- `to` is the time it should have, which must be earlier. For "5 min ago", that's `from` less 300000.
+
+While on hold, the break starts earlier, so less was played. While running, the last break ends
+earlier, so more was played.
+
+- **It stops at the change before it**: the last pause or resume, or the start. With 3 minutes
+  left, asking for 5 moves it 3. A break can end up with no length, and then counts for nothing.
+- **It moves only if `from` is still the time of the last pause or resume.** So the same request
+  sent again, or by two devices, moves it once. If someone has paused or resumed since, nothing moves.
+- To move it again, send a new `from`, out of the answer.
+- Finished sessions, earlier breaks and the start of the session never move.
+- The server has no limit on how long after the press this works. That's up to the device.
+
+All of these are a 200 with the session as it is now, and `say` tells which it was. A missing time,
+or a `to` that isn't earlier, is a 400 if a session is running.
 
 ## The answer
 
@@ -94,7 +123,7 @@ There are never notes, totals or other sessions here.
 | Status | Means |
 |---|---|
 | 200 | Done, or it was that way already |
-| 400 | Something in the request is wrong: the action, the date, the type or the instrument |
+| 400 | Something in the request is wrong: the action, the date, the type, the instrument, or the times of a `move` |
 | 401 | The key is missing, wrong or has been removed. Connect the device again |
 | 429 | Too many wrong keys from this network. Keys that work aren't held up |
 | 500, 503 | Something is wrong on the server |

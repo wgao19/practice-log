@@ -242,7 +242,7 @@ test('without a named instrument it starts on what was used last', async () => {
 test('what can’t be done is said, and nothing starts', async () => {
   const { call, secret, timer } = await connected();
   const date = 'Your device’s date looks wrong. Check it and try again.';
-  const what = 'The timer can’t do that. It can start, hold, continue, finish, or say its status.';
+  const what = 'The timer can’t do that. It can start, hold, continue, finish, move the last pause or resume earlier, or say its status.';
   for (const [action, fields, say] of [
     ['start', { instrument: 'Oboe' }, 'I can’t find Oboe in your journals.'],
     ['start', { instrument: 'x'.repeat(41) }, 'I can’t find that instrument in your journals.'],
@@ -285,7 +285,7 @@ test('if the app changes the session at the same moment, the answer is from what
   const { call, key, secret } = await connected();
   const [{ user_id: user }] = await db.query('SELECT user_id FROM device_keys WHERE id = $1', [key.id]);
   // Does `change` in the app just after the timer has looked for a running session.
-  const during = async (change, action) => {
+  const during = async (change, action, fields) => {
     let done = false;
     const racing = {
       ...db,
@@ -295,7 +295,7 @@ test('if the app changes the session at the same moment, the answer is from what
         return rows;
       },
     };
-    const { status, state, say } = await bearer(secret, await serve(racing))('POST', '/timer', { action, day: today() });
+    const { status, state, say } = await bearer(secret, await serve(racing))('POST', '/timer', { action, day: today(), ...fields });
     assert.ok(done);
     return [status, state, say];
   };
@@ -305,6 +305,20 @@ test('if the app changes the session at the same moment, the answer is from what
   assert.deepEqual(await during(() => call('POST', `/sessions/${id}/finish`), 'finish'), [200, 'idle', 'Nothing is running.']);
   const { session } = await start();
   assert.deepEqual(await during(() => call('DELETE', `/sessions/${session.id}`), 'hold'), [200, 'idle', 'Nothing is running.']);
+
+  // A move that the app gets in front of: by resuming, and by finishing.
+  const { session: next } = await start();
+  const { session: paused } = await call('POST', `/sessions/${next.id}/pause`);
+  const from = paused.pauses[0].startedAt;
+  const move = { from, to: from - 1 };
+  await new Promise((resolve) => setTimeout(resolve, 5)); // so that the resume is later than the pause
+  assert.deepEqual(await during(() => call('POST', `/sessions/${next.id}/resume`), 'move', move),
+    [200, 'running', 'Nothing was moved, because you’ve paused or resumed since. Less than a minute so far.']);
+  const saved = (await call('POST', `/sessions/${next.id}/pause`)).session;
+  const last = saved.pauses.at(-1).startedAt;
+  assert.deepEqual(await during(() => call('POST', `/sessions/${next.id}/finish`), 'move', { from: last, to: last - 1 }),
+    [200, 'idle', 'Nothing is running.']);
+  assert.equal((await sessionsOf(call)).find((s) => s.id === next.id).pauses.at(-1).startedAt, last);
 });
 
 test('the same command several times at once does it once', async () => {
@@ -367,6 +381,112 @@ test('a login is not a key', async () => {
     assert.deepEqual([status, said], [401, say]);
   }
   assert.deepEqual(await sessionsOf(call), []);
+});
+
+test('the last pause or resume moves earlier, as far as the change before it', async () => {
+  const wait = clock();
+  const { call, says } = await connected();
+  const start = Date.now();
+  const at = (minutes) => start + minutes * MIN;
+  const move = async (from, to, state, say, played, pauses) => {
+    const { session } = await says('move', state, say, { from: at(from), to: at(to) });
+    assert.deepEqual(session.pauses, pauses.map(([a, b]) => ({ startedAt: at(a), endedAt: b === undefined ? null : at(b) })), say);
+    assert.equal(session.practiceMs, played * MIN, say);
+  };
+
+  await says('start', 'running', 'Started.');
+  wait(12);
+  await move(12, 7, 'running', 'There’s no pause to move yet. 12 minutes so far.', 12, []);
+  await says('hold', 'held', 'On hold, after 12 minutes.');
+  wait(1);
+  // The break starts earlier, so less was played. Sent again, it doesn't move again.
+  await move(12, 7, 'held', 'Moved 5 minutes earlier. On hold, after 7 minutes.', 7, [[7]]);
+  await move(12, 7, 'held', 'It was moved already. On hold, after 7 minutes.', 7, [[7]]);
+  await move(7, 2, 'held', 'Moved 5 minutes earlier. On hold, after 2 minutes.', 2, [[2]]);
+  await move(2, -3, 'held', 'Moved 2 minutes earlier. On hold, after less than a minute.', 0, [[0]]);
+  await move(2, -3, 'held', 'It was moved already. On hold, after less than a minute.', 0, [[0]]);
+  await move(0, -5, 'held', 'It can’t go any earlier. On hold, after less than a minute.', 0, [[0]]);
+
+  wait(7); // 20
+  await says('continue', 'running', 'Welcome back. That break was 20 minutes.');
+  await move(0, -5, 'running', 'Nothing was moved, because you’ve paused or resumed since. Less than a minute so far.', 0, [[0, 20]]);
+  wait(10); // 30
+  // The break ends earlier, so more was played.
+  await move(20, 15, 'running', 'Moved 5 minutes earlier. 15 minutes so far.', 15, [[0, 15]]);
+  await says('hold', 'held', 'On hold, after 15 minutes.');
+  await move(30, 1, 'held', 'Moved 15 minutes earlier. On hold, after less than a minute.', 0, [[0, 15], [15]]);
+  wait(5); // 35
+  await says('continue', 'running', 'Welcome back. That break was 20 minutes.');
+  await says('finish', 'idle', 'Saved. Less than a minute.');
+
+  // A finished session is out of reach.
+  const before = await sessionsOf(call);
+  await says('move', 'idle', 'Nothing is running.', { from: at(35), to: at(30) });
+  await says('start', 'running', 'Started.');
+  await says('move', 'running', 'There’s no pause to move yet. Less than a minute so far.', { from: at(35), to: at(30) });
+  assert.deepEqual((await sessionsOf(call)).filter((s) => s.endedAt), before);
+});
+
+test('a break of no length counts for nothing, and the break after it is still the last', async () => {
+  const wait = clock();
+  const { call, says } = await connected();
+  const start = Date.now();
+  const at = (minutes) => start + minutes * MIN;
+  await says('start', 'running', 'Started.');
+  wait(10);
+  await says('hold', 'held', 'On hold, after 10 minutes.');
+  wait(3);
+  await says('continue', 'running', 'Welcome back. That break was 3 minutes.');
+  await says('move', 'running', 'Moved 3 minutes earlier. 13 minutes so far.', { from: at(13), to: at(8) });
+  wait(2);
+  await says('hold', 'held', 'On hold, after 15 minutes.');
+  await says('move', 'held', 'Moved 5 minutes earlier. On hold, after 10 minutes.', { from: at(15), to: at(10) });
+  // Both breaks start at 10 minutes now. The first is stored again after the second, because
+  // the database gives rows that tie in the order they're stored.
+  const [first] = await db.query('DELETE FROM pauses WHERE ended_at IS NOT NULL RETURNING *');
+  await db.exec('VACUUM FULL pauses');
+  await db.query('INSERT INTO pauses (id, session_id, started_at, ended_at) OVERRIDING SYSTEM VALUE VALUES ($1, $2, $3, $4)',
+    [first.id, first.session_id, first.started_at, first.ended_at]);
+  const { session } = await says('status', 'held', 'On hold, after 10 minutes.');
+  const both = [{ startedAt: at(10), endedAt: at(10) }, { startedAt: at(10), endedAt: null }];
+  assert.deepEqual(session.pauses, both);
+  assert.deepEqual((await sessionsOf(call))[0].pauses, both);
+  wait(5);
+  await says('continue', 'running', 'Welcome back. That break was 10 minutes.');
+  await says('move', 'running', 'Moved 5 minutes earlier. 15 minutes so far.', { from: at(20), to: at(15) });
+  await says('finish', 'idle', 'Saved. 15 minutes.');
+});
+
+test('a move needs both times, and can’t go later', async () => {
+  const { timer, says } = await connected();
+  await says('start', 'running', 'Started.');
+  const { session } = await says('hold', 'held', 'On hold, after less than a minute.');
+  const from = session.pauses[0].startedAt;
+  const times = 'I need the time of the pause or resume, and the time to move it to.';
+  const later = 'A pause or resume can only be moved earlier.';
+  for (const [fields, say] of [
+    [{}, times], [{ from }, times], [{ to: from }, times], [{ from: String(from), to: from - 1 }, times],
+    [{ from, to: from - 0.5 }, times], [{ from, to: null }, times], [{ from, to: -1e300 }, times],
+    [{ from, to: from }, later], [{ from, to: from + MIN }, later],
+  ]) {
+    assert.deepEqual(await timer('move', fields), { status: 400, setCookie: null, ok: false, say });
+  }
+  assert.deepEqual((await timer('status')).session.pauses, session.pauses);
+});
+
+test('the same move from several devices at once moves it once, and never someone else’s', async () => {
+  const wait = clock();
+  const clara = await connected('clara');
+  const robert = await connected('robert');
+  for (const { says } of [clara, robert]) await says('start', 'running', 'Started.');
+  wait(30);
+  const from = Date.now();
+  for (const { says } of [clara, robert]) await says('hold', 'held', 'On hold, after 30 minutes.');
+  const answers = await Promise.all(Array.from({ length: 5 }, () => clara.timer('move', { from, to: from - 5 * MIN })));
+  assert.deepEqual(answers.map((a) => a.say).sort(), [
+    ...Array(4).fill('It was moved already. On hold, after 25 minutes.'), 'Moved 5 minutes earlier. On hold, after 25 minutes.',
+  ]);
+  await robert.says('status', 'held', 'On hold, after 30 minutes.');
 });
 
 test('a missing, wrong or removed key is told to connect again', async () => {
