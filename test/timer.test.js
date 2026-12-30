@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import { before, beforeEach, mock, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { totalsByDay } from '../public/js/stats.js';
 import { createApp } from '../server/app.js';
+import { tokenHash } from '../server/auth.js';
 import { openLocal } from '../server/local-db.js';
 import { MIGRATIONS, migrate } from '../server/migrations.js';
 import { spoken } from '../server/timer.js';
@@ -33,9 +35,9 @@ async function member(handle = 'clara') {
 }
 
 /** Someone logged in, their key, and `say(action, fields)` → the sentence, checked to be a 200 in `state`. */
-async function connected(handle) {
+async function connected(handle, kind) {
   const call = await member(handle);
-  const { key, secret } = await call('POST', '/keys', { name: 'Siri' });
+  const { key, secret } = await call('POST', '/keys', { name: 'Siri', kind });
   const timer = (action, fields) => bearer(secret)('POST', '/timer', { action, day: today(), ...fields });
   const says = async (action, state, say, fields) => {
     const { setCookie, now, session, ...answer } = await timer(action, fields);
@@ -523,7 +525,7 @@ test('keys can be added, listed, renamed and removed, and are shown once', async
   const { status, key, secret } = await call('POST', '/keys', { name: '  My   Siri ' });
   assert.equal(status, 201);
   assert.match(secret, /^pl_[\w-]{43}$/);
-  assert.deepEqual(key, { id: key.id, name: 'My Siri', createdAt: Date.now(), lastUsedAt: null });
+  assert.deepEqual(key, { id: key.id, name: 'My Siri', kind: 'timer', createdAt: Date.now(), lastUsedAt: null });
   wait(1);
   await bearer(secret)('POST', '/timer', { action: 'status' });
   const used = { ...key, lastUsedAt: Date.now() };
@@ -562,6 +564,210 @@ test('a key only affects its own person, and someone else’s looks like it does
   }
   assert.deepEqual((await clara.call('GET', '/keys')).keys.map((k) => k.id), [clara.key.id]);
   assert.deepEqual((await robert.call('GET', '/keys')).keys.map((k) => k.name), ['Siri']);
+});
+
+// What only a key of the kind 'totals' gets.
+const EXTRAS = ['journals', 'next', 'totals'];
+const monday = (day) => { const d = new Date(day); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+const later = (day, n) => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
+
+test('a key only gets the kind that was asked for, and keeps it', async () => {
+  const call = await member();
+  const kindOf = async (fields) => (await call('POST', '/keys', { name: 'Stand', ...fields })).key?.kind;
+  assert.equal(await kindOf({}), 'timer');
+  assert.equal(await kindOf({ kind: 'timer' }), 'timer');
+  assert.equal(await kindOf({ kind: 'totals' }), 'totals');
+  for (const kind of [null, '', true, 'all', ['totals'], 'constructor']) {
+    assert.equal((await call('POST', '/keys', { name: 'Stand', kind })).status, 400);
+  }
+  const { keys } = await call('GET', '/keys');
+  assert.deepEqual(keys.map((k) => k.kind), ['timer', 'timer', 'totals']);
+  assert.equal((await call('PATCH', `/keys/${keys[0].id}`, { name: 'Stand', kind: 'totals' })).key.kind, 'timer');
+});
+
+test('a key for only the timer gets no totals and no journals, whatever it sends', async () => {
+  const { call, timer } = await connected();
+  const { book } = await call('POST', '/books', { name: 'Quartet', instruments: ['Cello'] });
+  await call('POST', '/books', { name: 'Choir' });
+  const refused = await timer('start', { journalId: book.id });
+  assert.deepEqual([refused.status, refused.say],
+    [403, 'This device can’t choose a journal. To let it, remove it in Practice Log and add it again.']);
+  assert.deepEqual(await sessionsOf(call), []);
+  for (const action of ['status', 'start', 'start', 'status', 'hold', 'hold', 'continue', 'continue', 'finish', 'finish', 'status']) {
+    const { status, setCookie, ...answer } = await timer(action, { kind: 'totals', instrument: 'Cello', journalId: '' });
+    assert.equal(status, 200);
+    assert.deepEqual(Object.keys(answer).sort(), ['now', 'ok', 'say', 'session', 'state'], action);
+    assert.doesNotMatch(JSON.stringify(answer), /Choir/);
+  }
+});
+
+test('the other kind gets the week’s totals and the journals in every answer, and nothing else', async () => {
+  const wait = clock();
+  const { call, timer } = await connected('clara', 'totals');
+  const [{ id: first }] = (await call('GET', '/sessions')).books;
+  await call('PATCH', `/books/${first}`, { name: 'Lessons', instruments: ['Viola'] });
+  const { book } = await call('POST', '/books', { name: 'Quartet', instruments: ['Cello', 'Violin'] });
+  const robert = await connected('robert');
+  await robert.call('POST', '/books', { name: 'Not hers' });
+  await robert.says('start', 'running', 'Started. Not hers.');
+  wait(9);
+  await robert.says('finish', 'idle', 'Saved. 9 minutes.');
+
+  const day = today();
+  const check = async (action, minutes, next, fields) => {
+    const { status, setCookie, ...answer } = await timer(action, fields);
+    assert.equal(status, 200, action);
+    assert.deepEqual(Object.keys(answer).sort(), ['now', 'ok', 'say', 'session', 'state', ...EXTRAS].sort());
+    assert.deepEqual(answer.journals,
+      [{ id: first, name: 'Lessons', instruments: ['Viola'] }, { id: book.id, name: 'Quartet', instruments: ['Cello', 'Violin'] }]);
+    assert.deepEqual(answer.next, next, action);
+    assert.equal(answer.totals.today, minutes * MIN, action);
+    assert.deepEqual(answer.totals.week, Array.from({ length: 7 }, (_, i) => {
+      const date = later(monday(day), i);
+      return { day: date, practiceMs: date === day ? minutes * MIN : 0 };
+    }));
+  };
+  const cello = { journalId: book.id, instrument: 'Cello' };
+  const viola = { journalId: first, instrument: 'Viola' };
+  const on = (fields) => ({ day, ...fields });
+  await check('status', 0, cello, on());
+  await check('start', 0, viola, on({ journalId: first })); // what it started on is what's next, in the same answer
+  const [running] = await sessionsOf(call);
+  await call('PATCH', `/sessions/${running.id}`, { notes: 'private' });
+  wait(20);
+  await check('start', 0, viola, on({ journalId: book.id })); // already running, and not counted yet
+  await check('hold', 0, viola, on());
+  wait(5);
+  await check('continue', 0, viola, on());
+  wait(10);
+  await check('finish', 30, viola, on());
+  await check('finish', 30, viola, on());
+  // Break time added in the app counts too.
+  await call('PATCH', `/sessions/${running.id}`, { breakMs: 4 * MIN });
+  await check('status', 26, viola, on());
+  assert.doesNotMatch(JSON.stringify(await timer('status')), /private|Not hers|clara/);
+});
+
+test('the totals are those of Stats, for each day of the week and each week', async () => {
+  const { call, timer } = await connected('clara', 'totals');
+  const { book } = await call('POST', '/books', { name: 'Quartet' });
+  // Three weeks of finished sessions with pauses and break time, from numbers that look random.
+  let seed = 7;
+  const random = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  const [{ id: user }] = await db.query('SELECT id FROM users');
+  const newest = Date.now() - 2 * DAY;
+  for (let i = 0; i < 80; i++) {
+    const startedAt = newest - random(21 * DAY);
+    const minutes = 20 + random(100);
+    const [{ id }] = await db.query(`
+      INSERT INTO sessions (user_id, day, started_at, ended_at, break_ms, book_id, type)
+      VALUES ($1, $2, $3, $4, $5, $6, 'rehearsal') RETURNING id
+    `, [user, new Date(startedAt + (random(25) - 11) * 60 * MIN).toISOString().slice(0, 10), startedAt, startedAt + minutes * MIN + random(MIN),
+      random(3) ? 0 : random(12) * MIN, random(2) ? book.id : null]);
+    for (let p = 0; p < random(3); p++) {
+      await db.query('INSERT INTO pauses (session_id, started_at, ended_at) VALUES ($1, $2, $3)', [id, startedAt + p * 5 * MIN, startedAt + (p * 5 + 1 + random(4)) * MIN]);
+    }
+  }
+  const stats = totalsByDay(await sessionsOf(call));
+  const real = Date.now();
+  let counted = 0;
+  for (let ago = 0; ago < 24; ago++) {
+    mock.timers.enable({ apis: ['Date'], now: real - ago * DAY });
+    const day = today();
+    const { totals } = await timer('status', { day });
+    assert.equal(totals.today, stats.get(day) ?? 0, day);
+    assert.deepEqual(totals.week, Array.from({ length: 7 }, (_, i) => later(monday(day), i))
+      .map((date) => ({ day: date, practiceMs: stats.get(date) ?? 0 })), day);
+    counted += totals.today;
+    mock.timers.reset();
+  }
+  assert.ok(counted > 0);
+});
+
+test('the day is the device’s own, and a wrong one stops only the totals', async () => {
+  const wait = clock();
+  const { call, timer } = await connected('clara', 'totals');
+  const utc = today();
+  const day = later(utc, 1); // already tomorrow there
+  const started = await timer('start', { day });
+  assert.deepEqual([started.state, started.totals.today], ['running', 0]);
+  wait(12);
+  for (const wrong of [undefined, null, '', 'today', '2020-01-01', [day], 5]) {
+    const { status, totals, journals, next } = await timer('status', { day: wrong });
+    assert.deepEqual([status, totals, journals.length, next.instrument], [200, null, 1, null], String(wrong));
+  }
+  assert.deepEqual([(await timer('hold', { day: 'x' })).state, (await timer('continue', { day: 'x' })).state], ['held', 'running']);
+  const { state, session, totals } = await timer('finish', { day: 'x' });
+  assert.deepEqual([state, session.practiceMs, totals], ['idle', 12 * MIN, null]);
+  assert.equal((await timer('status', { day })).totals.today, 12 * MIN);
+  assert.equal((await timer('status', { day: utc })).totals.today, 0);
+  assert.equal((await timer('start', { day: '2020-01-01' })).status, 400);
+  assert.equal((await sessionsOf(call)).length, 1);
+});
+
+test('a device can start in a journal and instrument it names, but not in someone else’s', async () => {
+  const { call, timer } = await connected('clara', 'totals');
+  const [{ id: first }] = (await call('GET', '/sessions')).books;
+  await call('PATCH', `/books/${first}`, { name: 'Same', instruments: ['Viola', 'Violin'] });
+  const { book: twin } = await call('POST', '/books', { name: 'Same', instruments: ['Viola', 'Cello'] });
+  const { book: empty } = await call('POST', '/books', { name: 'Choir' });
+  const startsOn = async (fields, bookId, instrument) => {
+    assert.equal((await timer('start', fields)).state, 'running');
+    const [session] = await sessionsOf(call);
+    assert.deepEqual([session.bookId, session.instrument], [bookId, instrument]);
+    await timer('finish');
+  };
+  await startsOn({ journalId: twin.id }, twin.id, 'Viola');
+  await startsOn({ journalId: twin.id, instrument: 'cello' }, twin.id, 'Cello');
+  await startsOn({ journalId: first, instrument: 'Viola' }, first, 'Viola');
+  await startsOn({ journalId: twin.id, instrument: '' }, twin.id, 'Cello'); // the one played last there
+  await startsOn({ journalId: empty.id }, empty.id, null);
+  await startsOn({ journalId: null }, empty.id, null);
+
+  const robert = await connected('robert', 'totals');
+  const [{ id: his }] = (await robert.call('GET', '/sessions')).books;
+  const before = await sessionsOf(call);
+  for (const journalId of [his, 999_999, 0, -1, 1.5, String(first), 'x', [first], {}, true, false]) {
+    const { status, ok, say, journals } = await timer('start', { journalId });
+    assert.deepEqual([status, ok, say, journals], [404, false, 'That journal no longer exists.', undefined], String(journalId));
+  }
+  const { status, say } = await timer('start', { journalId: first, instrument: 'Cello' });
+  assert.deepEqual([status, say], [400, 'I can’t find Cello in Same.']);
+  assert.deepEqual(await sessionsOf(call), before);
+  assert.deepEqual(await sessionsOf(robert.call), []);
+});
+
+test('if the totals can’t be read, nothing has been changed', async (t) => {
+  const { call, secret } = await connected('clara', 'totals');
+  await call('POST', '/sessions', { day: today() });
+  t.mock.method(console, 'error', () => {});
+  const query = async (text, params) => {
+    if (/json_agg/.test(text)) throw new Error('cut off');
+    return db.query(text, params);
+  };
+  const { status } = await bearer(secret, await serve({ ...db, query }))('POST', '/timer', { action: 'finish', day: today() });
+  assert.equal(status, 500);
+  assert.equal((await sessionsOf(call))[0].endedAt, null);
+});
+
+test('keys from before there were kinds, and from the version still running, are only for the timer', async () => {
+  const old = await database({ migrated: false });
+  await migrate(old, MIGRATIONS.slice(0, 5));
+  await old.query("INSERT INTO users (handle, created_at) VALUES ('clara', 0)");
+  const add = (secret) => old.query('INSERT INTO device_keys (user_id, name, key_hash, created_at) VALUES (1, $1, $2, 0)',
+    ['Siri', tokenHash(secret)]);
+  const secrets = ['a', 'b'].map((c) => `pl_${c.repeat(43)}`);
+  await add(secrets[0]);
+  const before = await old.query('SELECT * FROM device_keys');
+  assert.equal(await migrate(old, MIGRATIONS.slice(0, 6)), 1);
+  assert.deepEqual(await old.query('SELECT id, user_id, name, key_hash, created_at, last_used_at FROM device_keys'), before);
+  await add(secrets[1]);
+  const url = await serve(old);
+  for (const secret of secrets) {
+    const answer = await bearer(secret, url)('POST', '/timer', { action: 'status', day: today() });
+    assert.equal(answer.status, 200);
+    assert.ok(EXTRAS.every((name) => !(name in answer)));
+  }
 });
 
 test('adding keys to the database changes nothing that’s there', async () => {

@@ -3,11 +3,14 @@ import { attemptLimiter, tokenHash } from './auth.js';
 import { lockPerson, tidy, VISIBLE } from './books.js';
 import { HttpError } from './errors.js';
 
-// Keys for a person's own devices and shortcuts. One can only control the timer:
-// see server/timer.js, the only place that takes them.
+// Keys for a person's own devices and shortcuts, for server/timer.js, the only place that takes
+// them. There are two kinds: 'timer' can only control the timer, and 'totals' can also read
+// today's and the week's totals and the journals. A key's kind can't be changed, so one that has
+// leaked can't quietly be given more.
 
 const KEYS_MAX = 10;
 const NAME_MAX = 60;
+const KINDS = ['timer', 'totals'];
 const KEY = /^pl_[\w-]{43}$/;
 
 /** Oldest first. The keys themselves aren't stored, so they can't be listed. */
@@ -15,9 +18,10 @@ export async function listKeys(db, userId) {
   return (await db.query('SELECT * FROM device_keys WHERE user_id = $1 ORDER BY id', [userId])).map(toJson);
 }
 
-/** Returns what's stored and, this once, the key itself. */
-export async function addKey(db, userId, { name }) {
+/** Returns what's stored and, this once, the key itself. Without a kind, it's only for the timer. */
+export async function addKey(db, userId, { name, kind = 'timer' }) {
   const checked = checkName(name);
+  if (!KINDS.includes(kind)) throw new HttpError(400, 'Choose what the device can use.');
   return db.transaction(async (tx) => {
     // One at a time for each person, so many requests at once can't pass the limit.
     await lockPerson(tx, userId);
@@ -26,8 +30,8 @@ export async function addKey(db, userId, { name }) {
     }
     const secret = `pl_${randomBytes(32).toString('base64url')}`;
     const [row] = await tx.query(
-      'INSERT INTO device_keys (user_id, name, key_hash, created_at) VALUES ($1, $2, $3, $4) RETURNING *',
-      [userId, checked, tokenHash(secret), Date.now()]);
+      'INSERT INTO device_keys (user_id, name, key_hash, created_at, reads_totals) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+      [userId, checked, tokenHash(secret), Date.now(), kind === 'totals']);
     return { key: toJson(row), secret };
   });
 }
@@ -45,17 +49,17 @@ export async function removeKey(db, userId, id) {
 }
 
 /**
- * Finds whose key a request carries, and notes that it was used. Only wrong keys are
- * counted, so an old one on somebody's phone can't lock out others at the same address.
+ * Finds whose key a request carries and what kind it is, and notes that it was used. Only wrong
+ * keys are counted, so an old one on somebody's phone can't lock out others at the same address.
  */
 export function keyChecker(db) {
   const attempts = attemptLimiter(db);
   return async (req) => {
     const [, secret = ''] = /^bearer +(\S+)$/i.exec(req.headers.authorization ?? '') ?? [];
     if (KEY.test(secret)) {
-      const [found] = await db.query('UPDATE device_keys SET last_used_at = $1 WHERE key_hash = $2 RETURNING user_id',
+      const [found] = await db.query('UPDATE device_keys SET last_used_at = $1 WHERE key_hash = $2 RETURNING user_id, reads_totals',
         [Date.now(), tokenHash(secret)]);
-      if (found) return found.user_id;
+      if (found) return { userId: found.user_id, kind: kindOf(found) };
       await attempts.count(`key:${req.ip}`, 'Too many tries with a key that doesn’t work. Connect this device again in Practice Log.');
     }
     throw new HttpError(401, 'This device isn’t connected. Connect it again in Practice Log.');
@@ -72,4 +76,8 @@ function checkName(name) {
   return tidied;
 }
 
-const toJson = (row) => ({ id: row.id, name: row.name, createdAt: row.created_at, lastUsedAt: row.last_used_at });
+const kindOf = (row) => (row.reads_totals ? 'totals' : 'timer');
+
+const toJson = (row) => ({
+  id: row.id, name: row.name, kind: kindOf(row), createdAt: row.created_at, lastUsedAt: row.last_used_at,
+});

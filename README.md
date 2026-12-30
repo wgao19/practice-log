@@ -6,7 +6,7 @@ Time your music practice, keep notes on it, and see how it adds up.
 - **Finish**: forgot to pause? Enter the break time afterwards and it comes off the total.
 - **History**: every session, a month at a time, with a calendar to jump around in and a search through everything. Type, break time and notes stay editable. Play several instruments? Keep a journal for each, or several in one: a journal is a notebook, and History shows one or all of them.
 - **Stats**: this week, streaks, daily / weekly / monthly charts, time by session type and a map of the past year or any earlier one. For everything, or one journal or instrument.
-- **Devices**: let a shortcut or a small device control the timer, with a key of its own that can't read notes or history. What it sends is in [docs/timer.md](docs/timer.md).
+- **Devices**: let a shortcut or a small device control the timer, with a key of its own. You choose whether it can also see your totals and the names of your journals. It can never read notes or past sessions. What it sends is in [docs/timer.md](docs/timer.md).
 
 People log in with Google or with a password, and everyone picks a unique handle. No email address is stored.
 

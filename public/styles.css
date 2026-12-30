@@ -579,12 +579,17 @@ button.month-day:hover { filter: brightness(.94); }
 .devices li { padding: var(--space-3) 0; border-top: 1px solid var(--rule); overflow-wrap: anywhere; }
 .device { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-4); }
 .device-name { font-weight: 650; }
-.device-used { color: var(--ink-soft); font-size: .9375rem; }
+.device-note { color: var(--ink-soft); font-size: .9375rem; }
 .device-links { display: flex; gap: var(--space-4); }
 :is(.device-links, .device-form, .device-add) .link { min-height: var(--tap); }
 .device-form { display: grid; gap: var(--space-4); max-width: 24rem; }
 .device-form .hint { margin-top: var(--space-2); }
 .device-form .field-error:not(:empty) { margin-top: var(--space-2); }
+.device-kinds { min-width: 0; margin: 0; padding: 0; border: 0; }
+.device-kinds legend { padding: 0; font-weight: 650; }
+.device-kinds label { display: flex; align-items: flex-start; gap: var(--space-3); min-height: var(--tap); padding: var(--space-2) 0; font-weight: 400; cursor: pointer; }
+.device-kinds input { flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: .125rem 0 0; padding: 0; accent-color: var(--action); }
+.device-kinds .hint { display: block; margin-top: var(--space-1); }
 .device-add { display: grid; gap: var(--space-4); overflow-wrap: anywhere; scroll-margin-bottom: 6rem; } /* clear of the bottom bar */
 .device-key { padding: var(--space-3) var(--space-4); background: var(--paper-shade); font: 400 1.0625rem/1.5 ui-monospace, Menlo, Consolas, monospace; word-break: break-all; user-select: all; -webkit-user-select: all; }
 
