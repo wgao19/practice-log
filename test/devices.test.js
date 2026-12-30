@@ -16,7 +16,7 @@ test('a device says when it was last used', () => {
 });
 
 test('devices are managed through the server, and a key isn’t kept', async (t) => {
-  const siri = { id: 3, name: 'Siri', createdAt: 1, lastUsedAt: null };
+  const siri = { id: 3, name: 'Siri', kind: 'timer', createdAt: 1, lastUsedAt: null };
   const sent = [];
   const answers = [[200, { keys: [siri] }], [201, { key: siri, secret: 'pl_secret' }], [200, { key: { ...siri, name: 'Phone' } }], [204]];
   t.mock.method(globalThis, 'fetch', async (url, { method, body }) => {
@@ -25,12 +25,12 @@ test('devices are managed through the server, and a key isn’t kept', async (t)
     return { status, ok: true, json: async () => data };
   });
   assert.deepEqual(await listDevices(), [siri]);
-  assert.deepEqual(await addDevice('Siri'), { key: siri, secret: 'pl_secret' });
+  assert.deepEqual(await addDevice('Siri', 'timer'), { key: siri, secret: 'pl_secret' });
   assert.ok(!JSON.stringify(store).includes('pl_secret'));
   assert.equal((await renameDevice(3, 'Phone')).name, 'Phone');
   await removeDevice(3);
   assert.deepEqual(sent, [
-    ['GET', '/api/keys', undefined], ['POST', '/api/keys', { name: 'Siri' }],
+    ['GET', '/api/keys', undefined], ['POST', '/api/keys', { name: 'Siri', kind: 'timer' }],
     ['PATCH', '/api/keys/3', { name: 'Phone' }], ['DELETE', '/api/keys/3', undefined],
   ]);
 });

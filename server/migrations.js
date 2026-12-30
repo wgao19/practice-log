@@ -95,6 +95,9 @@ export const MIGRATIONS = [
   );
   CREATE INDEX device_keys_by_user ON device_keys(user_id);
   `,
+  // Whether a device may also read totals and journals. No key made before this may, nor one
+  // made by the version that doesn't send it.
+  'ALTER TABLE device_keys ADD COLUMN reads_totals BOOLEAN NOT NULL DEFAULT false',
 ];
 
 // Held for the whole transaction, so two deploys can't migrate at once.

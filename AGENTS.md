@@ -29,9 +29,10 @@ and desktop, in light and dark.
   and notes.
 - `server/books.js`: journals ("books" in code) and their instruments, and which book a
   session goes in.
-- `server/keys.js`: the keys that let a person's own devices control their timer.
-- `server/timer.js`: `POST /api/timer`, the one route that takes a key, and the sentences and times
-  it answers with. `docs/timer.md` describes it for whoever connects a device.
+- `server/keys.js`: the keys that let a person's own devices control their timer, and the two
+  kinds of key.
+- `server/timer.js`: `POST /api/timer`, the one route that takes a key, and the sentences, times
+  and totals it answers with. `docs/timer.md` describes it for whoever connects a device.
 - `server/db.js`: the connection to Postgres (Neon). `server/local-db.js` is the
   same thing in-process (PGlite), for local use and tests only: the live app
   must not import it.
@@ -79,6 +80,9 @@ and desktop, in light and dark.
   `app.js` and is scoped by `user_id`. The one exception is `/api/timer` in
   `server/timer.js`, which has its own check: it takes a device key and never a login
   cookie, only controls that person's timer, and never returns notes or past sessions.
+  Only a key of the kind `totals` also gets today's and the week's totals and the journals with
+  their instruments, and can name the journal to start in. A `timer` key, which every key is unless
+  the person chose otherwise when making it, gets none of that. A key's kind never changes.
   No other route may accept a key. Someone else's session or key answers 404.
 - A device key is shown once, when it's made. Only its hash is stored, and it must never be
   in a URL, a log or an error message.

@@ -384,10 +384,14 @@ What can control the timer besides the app, such as a shortcut for Siri. Each ha
 
 - It's reached from the menu under the person's handle, between "Journals" and "Log out",
   and isn't in the main navigation, because it's for setting up.
-- **The page says first what a device can do, and what it can't**: control the timer, but not
-  read notes or history. It uses the app's words, "pause" and "resume".
-- The devices are rows divided by lines, oldest first, with when each was last used, so a
-  forgotten one can be spotted. With none, it says "Nothing is connected yet."
+- **The page says first what a device can do, and what it can't**: control the timer, but
+  never read notes or past sessions. It uses the app's words, "pause" and "resume".
+- The devices are rows divided by lines, oldest first, with what each can use and when it was
+  last used, so a forgotten one can be spotted. With none, it says "Nothing is connected yet."
+- **Adding one asks what it can use**, in words that say what it will see: "Only the timer", or "The
+  timer, your totals and your journals". The first is chosen already, because it shows less. These
+  are plain radio buttons, each with a line under it, because the words are too long for the
+  buttons that choose a session type. It can't be changed later: remove the device and add it again.
 - **Renaming and removing happen in the row.** Removing asks first, names the device and says
   that it stops working straight away. The focus goes to "Keep it".
 - **A key is shown once**, in place of the form that made it, with "Copy" and a note that it

@@ -1,19 +1,21 @@
 import express from 'express';
 import { findInstrument, tidyName } from '../public/js/instruments.js';
-import { lastUsed } from '../public/js/recording.js';
-import { practiceMs } from '../public/js/stats.js';
-import { listBooks } from './books.js';
+import { lastUsed, startIn } from '../public/js/recording.js';
+import { addDays, practiceMs, totalsByDay, weekStart } from '../public/js/stats.js';
+import { listBooks, noBook } from './books.js';
 import { HttpError } from './errors.js';
 import { keyChecker } from './keys.js';
 import {
-  finishSession, lastPlayed, moveLastChange, pauseSession, resumeSession, runningSession, startSession,
+  finishedBetween, finishSession, isAboutToday, lastPlayed, moveLastChange, pauseSession, resumeSession,
+  runningSession, startSession,
 } from './sessions.js';
 
 // The timer by voice, or from a small device: POST /api/timer. docs/timer.md describes it.
 //
 // It comes before the login check and has its own: a device key, never a login cookie.
 // Keep it to one person's timer. It must not give out notes or past sessions, and no
-// other route may take a key.
+// other route may take a key. Only a key of the kind 'totals' also gets the week's totals and
+// the journals, which `extras` adds, and may name the journal to start in.
 //
 // Every answer, errors too, has a sentence in `say` that makes sense read aloud. The ones
 // that aren't errors also have the times behind it, for a device with a screen.
@@ -23,16 +25,16 @@ const TRIES = 3;
 
 export function timerRoutes(db) {
   const router = express.Router();
-  const userWithKey = db && keyChecker(db);
+  const whoseKey = db && keyChecker(db);
 
   router.use(async (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     if (!db) throw new HttpError(503, 'The database isn’t set up here yet.');
-    req.userId = await userWithKey(req);
+    req.key = await whoseKey(req);
     next();
   });
   router.post('/', express.json({ limit: '10kb' }), async (req, res) => {
-    res.json({ ok: true, ...await control(db, req.userId, req.body ?? {}) });
+    res.json({ ok: true, ...await control(db, req.key, req.body ?? {}) });
   });
   // Nothing goes on to the other routes.
   router.use(() => { throw new HttpError(404, 'The timer can’t do that.'); });
@@ -46,20 +48,24 @@ export function timerRoutes(db) {
   return router;
 }
 
-async function control(db, userId, { action, ...details }) {
+async function control(db, { userId, kind }, { action, ...details }) {
   if (typeof action !== 'string' || !Object.hasOwn(ACTIONS, action)) {
     throw new HttpError(400, 'The timer can’t do that. It can start, hold, continue, finish, move the last pause or resume earlier, or say its status.');
   }
   for (let left = TRIES - 1; ; left--) {
-    // The journals are read first: if that fails, nothing has been changed yet.
-    const [session, books] = await Promise.all([runningSession(db, userId), listBooks(db, userId)]);
+    // Everything is read before the action: if that fails, nothing has been changed yet. The
+    // session comes first, so one that the app finishes just then is in the totals.
+    const session = await runningSession(db, userId);
+    const [books, read] = await Promise.all([
+      listBooks(db, userId), kind === 'totals' ? readExtras(db, userId, details.day) : null,
+    ]);
     try {
-      const { state, say, session: after } = await ACTIONS[action]({ db, userId, session, books, details });
+      const { state, say, session: after } = await ACTIONS[action]({ db, userId, kind, session, books, details });
       const now = Date.now();
-      return { state, say, now, session: after ? times(after, books, now) : null };
+      return { state, say, now, session: after ? times(after, books, now) : null, ...(read && extras(read, books, after)) };
     } catch (err) {
       // The app changed the session at the same moment, so look again and answer from that.
-      if (!left || !(err instanceof HttpError) || ![404, 409].includes(err.status)) throw err;
+      if (!left || err.final || !(err instanceof HttpError) || ![404, 409].includes(err.status)) throw err;
     }
   }
 }
@@ -75,6 +81,38 @@ const times = (session, books, now) => ({
   practiceMs: practiceMs(session, now),
 });
 
+/** A wrong date only costs the totals, so that it can't stop a pause or a finish. */
+async function readExtras(db, userId, day) {
+  const monday = isAboutToday(day) ? weekStart(day) : null;
+  const [played, finished] = await Promise.all([
+    lastPlayed(db, userId), monday && finishedBetween(db, userId, monday, addDays(monday, 6)),
+  ]);
+  return { day, monday, played, finished };
+}
+
+/**
+ * What a device that may read more gets besides. `after` is the session as it is after the
+ * action, if there is one. Name each field here too.
+ */
+function extras({ day, monday, played, finished }, books, after) {
+  // Read before the action, so what that started or finished is added.
+  const latest = after ? [after, ...played].sort((a, b) => b.startedAt - a.startedAt) : played;
+  const next = lastUsed(books, latest);
+  const answer = {
+    totals: null,
+    journals: books.map(({ id, name, instruments }) => ({ id, name, instruments })),
+    next: { journalId: next.bookId, instrument: next.instrument },
+  };
+  if (monday) {
+    // As in Stats: only finished sessions count, on the date they started.
+    const totals = totalsByDay(after ? [...finished.filter((s) => s.id !== after.id), after] : finished);
+    const on = (date) => totals.get(date) ?? 0;
+    const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+    answer.totals = { today: on(day), week: week.map((date) => ({ day: date, practiceMs: on(date) })) };
+  }
+  return answer;
+}
+
 // Each action answers with the session as it is afterwards.
 const idle = { state: 'idle', say: 'Nothing is running.' };
 const running = (session, say) => ({ state: 'running', say, session });
@@ -82,14 +120,18 @@ const held = (session, say) => ({ state: 'held', say, session });
 const saved = (session, say) => ({ state: 'idle', say, session });
 
 const ACTIONS = {
-  async start({ db, userId, session, books, details }) {
+  async start({ db, userId, kind, session, books, details }) {
     if (session) {
       return isHeld(session)
         ? held(session, `You’re on hold, after ${soFar(session)}. To carry on, say back to practice.`)
         : running(session, ALREADY[session.type](soFar(session)));
     }
     const type = word(details.type)?.toLowerCase() ?? 'practice';
-    const place = whereToStart(books, await lastPlayed(db, userId), word(details.instrument));
+    const journalId = details.journalId === '' ? null : details.journalId ?? null; // empty is not sent, as in word()
+    if (journalId !== null && kind !== 'totals') {
+      throw new HttpError(403, 'This device can’t choose a journal. To let it, remove it in Practice Log and add it again.');
+    }
+    const place = whereToStart(books, await lastPlayed(db, userId), word(details.instrument), journalId);
     const started = await startSession(db, userId, { day: details.day, type, ...place });
     const what = type === 'practice' ? 'Started.' : `${NAMES[type]} started.`;
     const name = started.instrument ?? (books.length > 1 ? books.find((b) => b.id === started.bookId)?.name : null);
@@ -151,18 +193,23 @@ const NOW = byType((time) => `Practicing, for ${time}.`,
   (name, time) => `Your ${name} is running. ${sentenceCase(time)} so far.`);
 
 /**
- * The journal and instrument to start on: those used last, or the instrument asked for.
- * If that isn't in the journal used last, it's the journal it was played in most recently,
- * or else the oldest that has it.
+ * The journal and instrument to start on: those used last, or the journal or the instrument
+ * asked for, or both. A journal alone starts on the instrument played last in it. An
+ * instrument alone that isn't in the journal used last starts in the one it was played in most
+ * recently, or else in the oldest that has it.
  */
-function whereToStart(books, played, name) {
+function whereToStart(books, played, name, journalId) {
   // The server doesn't know what was only picked on the Practice page, and never started.
-  const last = lastUsed(books, played);
+  const chosen = journalId !== null && books.find((b) => b.id === journalId);
+  // Someone else's too. Looking again wouldn't find it.
+  if (journalId !== null && !chosen) throw Object.assign(noBook(), { final: true });
+  const last = chosen ? startIn(chosen, played) : lastUsed(books, played);
   if (name === undefined) return last;
   const wanted = tidyName(name);
-  const having = books.filter((b) => findInstrument(b.instruments, wanted));
+  const having = (chosen ? [chosen] : books).filter((b) => findInstrument(b.instruments, wanted));
   if (!having.length) {
-    throw new HttpError(400, `I can’t find ${wanted && wanted.length <= NAME_MAX ? wanted : 'that instrument'} in your journals.`);
+    const what = wanted && wanted.length <= NAME_MAX ? wanted : 'that instrument';
+    throw new HttpError(400, `I can’t find ${what} in ${chosen ? chosen.name : 'your journals'}.`);
   }
   const playedIn = played.find((s) => s.instrument && findInstrument([wanted], s.instrument) && having.some((b) => b.id === s.bookId));
   const book = having.find((b) => b.id === last.bookId) ?? having.find((b) => b.id === playedIn?.bookId) ?? having[0];

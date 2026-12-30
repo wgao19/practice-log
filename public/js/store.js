@@ -255,6 +255,6 @@ export async function removeBook(id) {
 // The devices that can control the timer. They aren't kept here, and a new one's key must not be.
 export const listDevices = async () => (await request('GET', '/keys')).keys;
 /** Resolves to the device as `key`, and the key itself as `secret`, which can't be had again. */
-export const addDevice = (name) => request('POST', '/keys', { name });
+export const addDevice = (name, kind) => request('POST', '/keys', { name, kind });
 export const renameDevice = async (id, name) => (await request('PATCH', `/keys/${id}`, { name })).key;
 export const removeDevice = (id) => request('DELETE', `/keys/${id}`);

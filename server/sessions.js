@@ -41,6 +41,22 @@ export async function lastPlayed(db, userId) {
   return rows.map((row) => ({ bookId: row.in_book, instrument: row.instrument, startedAt: row.last }));
 }
 
+/**
+ * The finished sessions of the days `from` to `to`, both included, with only what adding up their
+ * time needs. It's one query, so a session that's being finished can't come without its last break.
+ */
+export async function finishedBetween(db, userId, from, to) {
+  const rows = await db.query(`
+    SELECT id, day, started_at, ended_at, break_ms, COALESCE((
+      SELECT json_agg(json_build_object('startedAt', pauses.started_at, 'endedAt', pauses.ended_at))
+      FROM pauses WHERE pauses.session_id = sessions.id), '[]') AS pauses
+    FROM sessions WHERE user_id = $1 AND day BETWEEN $2 AND $3 AND ended_at IS NOT NULL
+  `, [userId, from, to]);
+  return rows.map((row) => ({
+    id: row.id, day: row.day, startedAt: row.started_at, endedAt: row.ended_at, breakMs: row.break_ms, pauses: row.pauses,
+  }));
+}
+
 export async function startSession(db, userId, { day, type = 'practice', bookId, instrument }) {
   checkDay(day);
   checkType(type);
@@ -241,12 +257,11 @@ const closePause = (tx, id, now) =>
   tx.query('UPDATE pauses SET ended_at = $1 WHERE session_id = $2 AND ended_at IS NULL', [now, id]);
 
 // The browser sends its local date; time zones put that within a day of UTC's.
+export const isAboutToday = (day) =>
+  [-1, 0, 1].some((n) => new Date(Date.now() + n * DAY_MS).toISOString().slice(0, 10) === day);
+
 function checkDay(day) {
-  const time = typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? Date.parse(day) : NaN;
-  const today = Date.parse(new Date().toISOString().slice(0, 10));
-  if (!(Math.abs(time - today) <= DAY_MS)) {
-    throw new HttpError(400, 'Your device’s date looks wrong. Check it and try again.');
-  }
+  if (!isAboutToday(day)) throw new HttpError(400, 'Your device’s date looks wrong. Check it and try again.');
 }
 
 // A start belongs to the date it had somewhere on Earth: UTC-12 to UTC+14.

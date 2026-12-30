@@ -4,6 +4,19 @@ import { tidyName } from '../instruments.js';
 import { localDay } from '../stats.js';
 import { addDevice, listDevices, now, removeDevice, renameDevice } from '../store.js';
 
+// The two kinds of key, which the server checks in server/keys.js. The first is chosen unless
+// someone picks the other, because it can see less.
+const KINDS = {
+  timer: {
+    name: 'Only the timer', short: 'Only the timer',
+    note: 'Start, pause, resume and finish, and ask how it’s going. Enough for Siri.',
+  },
+  totals: {
+    name: 'The timer, your totals and your journals', short: 'Timer, totals and journals',
+    note: 'Also your time today and this week, and the names of your journals and instruments. For a device with a screen.',
+  },
+};
+
 /** When a device last used its key, in words. */
 export function lastUsed(at, today = now()) {
   if (at === null) return 'Not used yet';
@@ -76,7 +89,8 @@ export function devicesView(app) {
       const rename = h('button', { class: 'link', type: 'button', 'aria-label': `Rename ${device.name}`, onclick: edit }, 'Rename');
       const remove = h('button', { class: 'link', type: 'button', 'aria-label': `Remove ${device.name}`, onclick: ask }, 'Remove');
       item.replaceChildren(h('div', { class: 'device' },
-        h('div', {}, h('p', { class: 'device-name' }, device.name), h('p', { class: 'device-used' }, lastUsed(device.lastUsedAt))),
+        h('div', {}, h('p', { class: 'device-name' }, device.name),
+          h('p', { class: 'device-note' }, KINDS[device.kind].short), h('p', { class: 'device-note' }, lastUsed(device.lastUsedAt))),
         h('div', { class: 'device-links' }, rename, remove)));
       return { rename, remove };
     }
@@ -131,6 +145,7 @@ export function devicesView(app) {
     keyFor = null;
     const title = h('h2', { id: 'add-title', tabindex: -1 }, 'Add a device');
     const { field, input, check } = nameField('device-name', 'Name', '', 'What it’s for, such as “Siri” or “Music stand”.');
+    const kinds = kindField();
     const button = h('button', { class: 'button' }, 'Add device');
     adding.replaceChildren(title, h('form', {
       class: 'device-form', novalidate: true, 'aria-labelledby': title.id,
@@ -138,7 +153,7 @@ export function devicesView(app) {
         e.preventDefault();
         if (!check()) return;
         run(button, async () => {
-          const { key, secret } = await addDevice(input.value);
+          const { key, secret } = await addDevice(input.value, kinds.value());
           if (!el.isConnected) return; // they've left, so nobody would see the key
           devices.push(key);
           showKey(key, secret);
@@ -148,7 +163,7 @@ export function devicesView(app) {
           adding.scrollIntoView({ block: 'nearest' }); // with its buttons, above the bar on phones
         });
       },
-    }, field, h('div', { class: 'actions' }, button)));
+    }, field, kinds.field, h('div', { class: 'actions' }, button)));
     return title;
   }
 
@@ -181,7 +196,7 @@ export function devicesView(app) {
 
   const el = h('div', { class: 'page' },
     h('h1', {}, 'Devices'),
-    h('p', { class: 'intro' }, 'Connect a shortcut or a small device, and it can control your timer: start, pause, resume and finish, and ask how it’s going. It can’t read your notes or your history.'),
+    h('p', { class: 'intro' }, 'Connect a shortcut or a small device, and it can control your timer: start, pause, resume and finish, and ask how it’s going. No device can read your notes or your past sessions.'),
     status,
     list,
     adding);
@@ -193,6 +208,19 @@ export function devicesView(app) {
   adding.hidden = true;
   firstLoad();
   return { el, leave: () => window.removeEventListener('pagehide', hideKey) };
+}
+
+/** What a new device can use. It can't be changed afterwards. */
+function kindField() {
+  const field = h('fieldset', { class: 'device-kinds' },
+    h('legend', {}, 'What it can use'),
+    Object.entries(KINDS).map(([kind, { name, note }]) => h('label', {},
+      h('input', {
+        type: 'radio', name: 'device-kind', value: kind, checked: kind === 'timer',
+        'aria-labelledby': `kind-${kind}`, 'aria-describedby': `kind-${kind}-note`,
+      }),
+      h('span', {}, h('span', { id: `kind-${kind}` }, name), h('span', { class: 'hint', id: `kind-${kind}-note` }, note)))));
+  return { field, value: () => field.querySelector(':checked').value };
 }
 
 /** A field for a device's name. `check` says what's wrong and goes to the field, or returns true. */
