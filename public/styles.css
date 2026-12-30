@@ -475,6 +475,7 @@ button.month-day:hover { filter: brightness(.94); }
 .month-day .pencil { --h: .4375rem; width: 100%; margin-top: .125rem; padding: 0; }
 .month-day .pencil-on { background: var(--on-counting); }
 .month-day .pencil-on::before, .month-day .pencil-on::after { content: none; }
+.month-day .pencil-cut .pencil-body::after { background: var(--counting); } /* the cut in a long one shows the tile */
 .month-year { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); }
 .month-year button { min-height: 4rem; padding: 0; background: none; border: 0; font-weight: 650; cursor: pointer; }
 .month-year button span { display: block; font-size: .9375rem; font-weight: 400; color: var(--ink-soft); }

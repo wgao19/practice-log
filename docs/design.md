@@ -58,7 +58,8 @@ It means practice time, and appears in these places:
   shrink the rest. A session over four hours fills the width, and a slanted cut
   near the point shows that it's longer than it's drawn. In the month's calendar,
   each day played is a yellow tile. A pencil would be too small there, so a graphite bar is as long as
-  that day's time, on a scale of its own for whole days. Other days are gray tiles, and today is outlined.
+  that day's time, on a scale of its own for whole days. A day too long for the scale has the same cut, in
+  the tile's color. Other days are gray tiles, and today is outlined.
 - **Stats**: this week, above a plain bar for the same point last week.
 - **Login and the app icon**: as the app's mark. On the first screen it's large
   and comes in from the edge of the screen; above a form it's small. Phones' home

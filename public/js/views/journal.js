@@ -224,7 +224,7 @@ export function journalView(app, at) {
     list.replaceChildren(...days(sessions), earlier);
   }
 
-  /** The month as a calendar, with a pencil as long as each day's time. */
+  /** The month as a calendar, with a bar as long as each day's time. */
   function daysOf(month) {
     const totals = totalsByDay(shown());
     const played = new Set(shown().map((s) => s.day));
