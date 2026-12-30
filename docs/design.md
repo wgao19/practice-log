@@ -1,6 +1,6 @@
 # Design
 
-The app is built around a pencil. Follow this for anything visible. The values
+The app is built around a pencil, drawn in blocks. Follow this for anything visible. The values
 are the variables at the top of `public/styles.css`; this explains what they
 are for.
 
@@ -29,7 +29,24 @@ Don't use yellow or pink as decoration, or for warnings, errors or success.
 Errors are `--error`. Links, focus outlines and the current page in the
 phone's bottom bar are green (`--link`). Everything else is plain paper.
 
+## Blocks
+
+**Everything is made of flat, square blocks that touch or are held in a heavy frame.**
+
+- Nothing has rounded corners, a gradient or a shadow around it.
+- **Frames and heavy lines** are `--frame` thick, in `--line`: under the header, around today and
+  this week, around the figures in Stats, and between days. A frame's parts share one line. On the timer
+  the header's line takes the color of its words (`--on-line`). In dark mode `--line` is a muted
+  gray, because white frames would stand out more than what's in them.
+- Thin lines (`--rule`) are for the rows of a table or a long list. Fields have a 2px outline
+  (`--edge`).
+- Buttons that belong together, such as the session types, or Pause and Finish, are `--frame` apart.
+- Headings and large figures are heavy, to match.
+
 ## The pencil
+
+It's five flat blocks: eraser, ferrule, body, wood and point. The wood and the point narrow in
+steps, so nothing is slanted except the cut in a long one.
 
 It means practice time, and appears in these places:
 
@@ -40,14 +57,14 @@ It means practice time, and appears in these places:
   at least two hours and at most four, so that one very long session doesn't
   shrink the rest. A session over four hours fills the width, and a slanted cut
   near the point shows that it's longer than it's drawn. In the month's calendar,
-  each day played has a small pencil as long as that day's time, on a scale of its
-  own for whole days.
+  each day played is a yellow tile. A pencil would be too small there, so a graphite bar is as long as
+  that day's time, on a scale of its own for whole days. Other days are gray tiles, and today is outlined.
 - **Stats**: this week, above a plain bar for the same point last week.
 - **Login and the app icon**: as the app's mark. On the first screen it's large
   and comes in from the edge of the screen; above a form it's small. Phones' home
-  screens need PNGs, so `public/icons/` has copies of `icon.svg`. Change them together. The Apple
-  one fills its square, and the maskable one has a smaller pencil, because
-  phones crop the corners.
+  screens need PNGs, so `public/icons/` has copies of `icon.svg`. Change them together. The
+  background fills the square on all of them, because phones round the corners themselves. The Apple
+  and maskable ones have a smaller pencil, so that nothing is cropped.
 
 A pencil that shows a length is never the only way to read it: the time is
 always written beside it, and the drawing is hidden from screen readers. Use
@@ -66,7 +83,6 @@ pressed, the edge goes and the words sink by as much.
 - Days and months in a calendar, and the lines of a menu or a list that opens, are plain,
   without a gray ground or an edge. What's chosen there is graphite too.
 - The start button is a pencil instead, and has no edge.
-- Its corners are nearly square (`--radius-button`). Fields and panels are rounder.
 
 ## The staff
 
@@ -78,7 +94,7 @@ its colour from the ground it's on.
 
 Both fonts are self-hosted, because the security headers block font services.
 
-- **Sofia Sans Extra Condensed** (`--font-display`), weight 700: page and
+- **Sofia Sans Extra Condensed** (`--font-display`), weight 850: page and
   section headings, the clock, large numbers, the app's name and the start
   button.
 - **Sofia Sans** (`--font-text`): everything else, with weight 650 for emphasis.
@@ -106,15 +122,14 @@ Clock digits have a fixed width, so the time doesn't jitter.
   screen has them.
 - Logging out is in a menu under the person's handle.
 - Content is aligned left, not centred.
-- Lines and space separate things, not cards or shadows. The bar chart's yellow
-  panel is the exception.
-- Use the `--space-*` and `--radius-*` steps instead of new values.
+- Lines, frames and space separate things, not shadows.
+- Use the `--space-*` steps instead of new values.
 - **Canceling a session** is a cross at the top right of the timer, away from Pause
   and Finish so it isn't hit by accident. Under a minute with no notes, it goes at
   once. Otherwise the app asks first, also when the time or notes were added on
   another device.
 - **On phones** (up to 40rem wide) the navigation is a bar at the bottom: three blocks
-  that touch, with lines between them and above (`--nav-line`). The current page's block is
+  that touch, with lines between them and above (`--line`). The current page's block is
   solid green, the color of links. The bar's own ground stays the page's color, because
   Safari on an iPhone fills the space behind its toolbar with it. The focus outline is inside
   the block, so its neighbors don't hide it, and on the solid one it's the other theme's
@@ -130,7 +145,8 @@ Clock digits have a fixed width, so the time doesn't jitter.
   rather than empty. The past year has no monthly bars, because the chart above
   it already offers 12 months.
 - New buttons and fields are at least `--tap` (48px) high. The timer's buttons
-  are `--tap-stand` (72px), to be hit from a music stand.
+  are `--tap-stand` (96px), to be hit from a music stand. On a short phone they're 72px, so that
+  Pause is in sight without scrolling.
 - The browser's own bar takes the header's color, so it's yellow or pink with the
   timer. Not every phone browser shows it.
 
