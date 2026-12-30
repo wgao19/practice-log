@@ -38,8 +38,9 @@ async function connected(handle) {
   const { key, secret } = await call('POST', '/keys', { name: 'Siri' });
   const timer = (action, fields) => bearer(secret)('POST', '/timer', { action, day: today(), ...fields });
   const says = async (action, state, say, fields) => {
-    const { setCookie, ...answer } = await timer(action, fields);
+    const { setCookie, now, session, ...answer } = await timer(action, fields);
     assert.deepEqual(answer, { status: 200, ok: true, state, say });
+    return { now, session };
   };
   return { call, key, secret, timer, says };
 }
@@ -99,6 +100,75 @@ test('finishing on hold leaves the break out, and a second break is timed on its
   await says('finish', 'idle', 'Saved. 11 minutes.');
   const [{ pauses }] = await sessionsOf(call);
   assert.ok(pauses.every((p) => p.endedAt));
+});
+
+test('every answer has the times of the session as it is after the action, and the server’s own', async () => {
+  const wait = clock();
+  const { call, says } = await connected();
+  const [{ id: bookId }] = (await call('GET', '/sessions')).books;
+  await call('PATCH', `/books/${bookId}`, { name: 'Lessons', instruments: ['Viola'] });
+  const start = Date.now();
+  const at = (minutes) => start + minutes * MIN;
+  const expected = (minutes, played, pauses = [], endedAt = null) => ({
+    now: at(minutes),
+    session: {
+      type: 'lesson', journal: 'Lessons', instrument: 'Viola', startedAt: start, endedAt,
+      pauses: pauses.map(([from, to]) => ({ startedAt: at(from), endedAt: to === undefined ? null : at(to) })),
+      practiceMs: played * MIN,
+    },
+  });
+  const nothing = (minutes) => ({ now: at(minutes), session: null });
+
+  for (const action of ['status', 'hold', 'continue', 'finish']) {
+    assert.deepEqual(await says(action, 'idle', 'Nothing is running.'), nothing(0), action);
+  }
+  assert.deepEqual(await says('start', 'running', 'Lesson started. Viola.', { type: 'lesson' }), expected(0, 0));
+  wait(10);
+  assert.deepEqual(await says('status', 'running', 'Your lesson is running. 10 minutes so far.'), expected(10, 10));
+  assert.deepEqual(await says('start', 'running', 'Your lesson is already running. 10 minutes so far.'), expected(10, 10));
+  assert.deepEqual(await says('hold', 'held', 'On hold, after 10 minutes.'), expected(10, 10, [[10]]));
+  wait(4);
+  assert.deepEqual(await says('hold', 'held', 'Already on hold, after 10 minutes.'), expected(14, 10, [[10]]));
+  assert.deepEqual(await says('status', 'held', 'On hold, after 10 minutes.'), expected(14, 10, [[10]]));
+  assert.deepEqual(await says('start', 'held', 'You’re on hold, after 10 minutes. To carry on, say back to practice.'),
+    expected(14, 10, [[10]]));
+  assert.deepEqual(await says('continue', 'running', 'Welcome back. That break was 4 minutes.'), expected(14, 10, [[10, 14]]));
+  wait(6);
+  assert.deepEqual(await says('continue', 'running', 'You’re not on hold. 16 minutes so far.'), expected(20, 16, [[10, 14]]));
+  await says('hold', 'held', 'On hold, after 16 minutes.');
+  wait(5);
+  // Finished during a break, which ends with it.
+  assert.deepEqual(await says('finish', 'idle', 'Saved. 16 minutes.'), expected(25, 16, [[10, 14], [20, 25]], at(25)));
+  assert.deepEqual(await says('finish', 'idle', 'Nothing is running.'), nothing(25));
+  assert.deepEqual(await says('status', 'idle', 'Nothing is running.'), nothing(25));
+});
+
+test('a session started in the app is described too, but never its notes, or any other session', async () => {
+  const { call, timer } = await connected();
+  const startedAt = Date.now() - DAY;
+  await call('POST', '/sessions/past', {
+    day: new Date(startedAt).toISOString().slice(0, 10), startedAt, endedAt: startedAt + MIN, notes: 'private past', type: 'performance',
+  });
+  const { book } = await call('POST', '/books', { name: 'Quartet', instruments: ['Cello'] });
+  await call('POST', '/books', { name: 'Secret choir', instruments: ['Tuba'] });
+  const answers = [await timer('status')];
+  const { session } = await call('POST', '/sessions', { day: today(), type: 'rehearsal', bookId: book.id, instrument: 'Cello' });
+  await call('PATCH', `/sessions/${session.id}`, { notes: 'private now' });
+  for (const action of ['status', 'start', 'hold', 'hold', 'continue', 'continue', 'finish', 'finish', 'status']) {
+    answers.push(await timer(action));
+  }
+
+  assert.deepEqual(answers.map((a) => a.session?.startedAt ?? null),
+    [null, ...Array(7).fill(session.startedAt), null, null]);
+  for (const { status, session: described } of answers) {
+    assert.equal(status, 200);
+    if (!described) continue;
+    const { type, journal, instrument } = described;
+    assert.deepEqual([type, journal, instrument], ['rehearsal', 'Quartet', 'Cello']);
+    assert.deepEqual(Object.keys(described).sort(),
+      ['endedAt', 'instrument', 'journal', 'pauses', 'practiceMs', 'startedAt', 'type']);
+  }
+  assert.doesNotMatch(JSON.stringify(answers), /notes|private|Secret|Tuba|performance/);
 });
 
 test('times are said in whole hours and minutes', () => {
@@ -284,7 +354,7 @@ test('a key gets nowhere on any other route', async () => {
   assert.deepEqual(await state(), before);
 
   const { status, setCookie, ...answer } = await bearer(secret)('POST', '/timer', { action: 'status' });
-  assert.deepEqual(Object.keys(answer).sort(), ['ok', 'say', 'state']);
+  assert.deepEqual(Object.keys(answer).sort(), ['now', 'ok', 'say', 'session', 'state']);
 });
 
 test('a login is not a key', async () => {

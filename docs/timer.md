@@ -42,12 +42,54 @@ where it was played most recently, then in the oldest.
 ## The answer
 
 ```
-{ "ok": true, "state": "running", "say": "Started. Viola." }
+{
+  "ok": true,
+  "state": "held",
+  "say": "On hold, after 42 minutes.",
+  "now": 1798602120000,
+  "session": {
+    "type": "practice",
+    "journal": "Orchestra",
+    "instrument": "Viola",
+    "startedAt": 1798599600000,
+    "endedAt": null,
+    "pauses": [{ "startedAt": 1798602120000, "endedAt": null }],
+    "practiceMs": 2520000
+  }
+}
 ```
 
 - `say` is always there, errors included, and is meant to be read aloud.
 - `state` is `idle`, `running` or `held`. It's missing when `ok` is false.
+- `now` and `session` are for a device with a screen. They're in every 200, and missing
+  when `ok` is false. A shortcut can ignore them.
 - Repeating an action changes nothing, and `say` says how things are. That is a 200 too.
+
+### The times
+
+All times are in milliseconds since 1970, UTC. They're too big for a 32-bit number.
+
+- `now` is the server's time when it answered. Count from this and not from the device's
+  own clock, which may be wrong: note how long ago the answer came, and add that to `now`.
+- `session` is the session as it is after the action. It's `null` when nothing is running,
+  except in the answer to the `finish` that ended a session, which describes that one.
+  Finishing again gives `null`, so a device that missed the first answer has to go by what
+  it last knew.
+
+| Field of `session` | |
+|---|---|
+| `type` | `practice`, `lesson`, `rehearsal` or `performance` |
+| `journal` | The name of the journal it's in. Rarely `null`, if the journals changed at that moment |
+| `instrument` | Its name, or `null` if the session has none |
+| `startedAt` | When it started |
+| `endedAt` | When it was finished, or `null` while it's running or on hold |
+| `pauses` | Each break, oldest first. The last has `endedAt` `null` while on hold |
+| `practiceMs` | How long was played up to `now`, without the breaks. The number to show |
+
+While `state` is `running`, `practiceMs` grows with the clock. While it's `held` it stands
+still, and the break so far is `now` less the `startedAt` of the last pause.
+
+There are never notes, totals or other sessions here.
 
 | Status | Means |
 |---|---|

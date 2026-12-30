@@ -13,7 +13,8 @@ import { finishSession, lastPlayed, pauseSession, resumeSession, runningSession,
 // Keep it to one person's timer. It must not give out notes or past sessions, and no
 // other route may take a key.
 //
-// Every answer, errors too, has a sentence in `say` that makes sense read aloud.
+// Every answer, errors too, has a sentence in `say` that makes sense read aloud. The ones
+// that aren't errors also have the times behind it, for a device with a screen.
 
 const NAME_MAX = 40; // as long as an instrument's name can be
 const TRIES = 3;
@@ -48,9 +49,12 @@ async function control(db, userId, { action, ...details }) {
     throw new HttpError(400, 'The timer can’t do that. It can start, hold, continue, finish, or say its status.');
   }
   for (let left = TRIES - 1; ; left--) {
-    const session = await runningSession(db, userId);
+    // The journals are read first: if that fails, nothing has been changed yet.
+    const [session, books] = await Promise.all([runningSession(db, userId), listBooks(db, userId)]);
     try {
-      return await ACTIONS[action]({ db, userId, session, details });
+      const { state, say, session: after } = await ACTIONS[action]({ db, userId, session, books, details });
+      const now = Date.now();
+      return { state, say, now, session: after ? times(after, books, now) : null };
     } catch (err) {
       // The app changed the session at the same moment, so look again and answer from that.
       if (!left || !(err instanceof HttpError) || ![404, 409].includes(err.status)) throw err;
@@ -58,49 +62,65 @@ async function control(db, userId, { action, ...details }) {
   }
 }
 
+/** What a device may know of a session. Name each field, so that notes can't slip in. */
+const times = (session, books, now) => ({
+  type: session.type,
+  journal: books.find((b) => b.id === session.bookId)?.name ?? null,
+  instrument: session.instrument,
+  startedAt: session.startedAt,
+  endedAt: session.endedAt,
+  pauses: session.pauses.map(({ startedAt, endedAt }) => ({ startedAt, endedAt })),
+  practiceMs: practiceMs(session, now),
+});
+
+// Each action answers with the session as it is afterwards.
 const idle = { state: 'idle', say: 'Nothing is running.' };
-const running = (say) => ({ state: 'running', say });
-const held = (say) => ({ state: 'held', say });
+const running = (session, say) => ({ state: 'running', say, session });
+const held = (session, say) => ({ state: 'held', say, session });
+const saved = (session, say) => ({ state: 'idle', say, session });
 
 const ACTIONS = {
-  async start({ db, userId, session, details }) {
+  async start({ db, userId, session, books, details }) {
     if (session) {
       return isHeld(session)
-        ? held(`You’re on hold, after ${soFar(session)}. To carry on, say back to practice.`)
-        : running(ALREADY[session.type](soFar(session)));
+        ? held(session, `You’re on hold, after ${soFar(session)}. To carry on, say back to practice.`)
+        : running(session, ALREADY[session.type](soFar(session)));
     }
     const type = word(details.type)?.toLowerCase() ?? 'practice';
-    const books = await listBooks(db, userId);
     const place = whereToStart(books, await lastPlayed(db, userId), word(details.instrument));
     const started = await startSession(db, userId, { day: details.day, type, ...place });
     const what = type === 'practice' ? 'Started.' : `${NAMES[type]} started.`;
     const name = started.instrument ?? (books.length > 1 ? books.find((b) => b.id === started.bookId)?.name : null);
-    return running(name ? `${what} ${name}.` : what);
+    return running(started, name ? `${what} ${name}.` : what);
   },
 
   async hold({ db, userId, session }) {
     if (!session) return idle;
-    if (isHeld(session)) return held(`Already on hold, after ${soFar(session)}.`);
-    return held(`On hold, after ${soFar(await pauseSession(db, userId, session.id))}.`);
+    if (isHeld(session)) return held(session, `Already on hold, after ${soFar(session)}.`);
+    const paused = await pauseSession(db, userId, session.id);
+    return held(paused, `On hold, after ${soFar(paused)}.`);
   },
 
   async continue({ db, userId, session }) {
     if (!session) return idle;
     const pause = openPause(session);
-    if (!pause) return running(`You’re not on hold. ${sentenceCase(soFar(session))} so far.`);
-    const { pauses } = await resumeSession(db, userId, session.id);
-    const { startedAt, endedAt } = pauses.find((p) => p.startedAt === pause.startedAt);
-    return running(`Welcome back. That break was ${spoken(endedAt - startedAt)}.`);
+    if (!pause) return running(session, `You’re not on hold. ${sentenceCase(soFar(session))} so far.`);
+    const resumed = await resumeSession(db, userId, session.id);
+    const { startedAt, endedAt } = resumed.pauses.find((p) => p.startedAt === pause.startedAt);
+    return running(resumed, `Welcome back. That break was ${spoken(endedAt - startedAt)}.`);
   },
 
   async finish({ db, userId, session }) {
     if (!session) return idle;
-    return { state: 'idle', say: `Saved. ${sentenceCase(soFar(await finishSession(db, userId, session.id)))}.` };
+    const finished = await finishSession(db, userId, session.id);
+    return saved(finished, `Saved. ${sentenceCase(soFar(finished))}.`);
   },
 
   async status({ session }) {
     if (!session) return idle;
-    return isHeld(session) ? held(`On hold, after ${soFar(session)}.`) : running(NOW[session.type](soFar(session)));
+    return isHeld(session)
+      ? held(session, `On hold, after ${soFar(session)}.`)
+      : running(session, NOW[session.type](soFar(session)));
   },
 };
 
