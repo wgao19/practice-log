@@ -1,0 +1,31 @@
+# Builds the software for the device in device/, and keeps the file that installs it.
+name: Device
+
+on:
+  pull_request:
+    paths: ['device/**', '.github/workflows/device.yml']
+  push:
+    branches: [main]
+    paths: ['device/**', '.github/workflows/device.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: make -C device/preview
+      - run: pip install platformio==6.2.0
+      - run: pio run -d device
+      - uses: actions/upload-artifact@v4
+        with:
+          name: practice-log-device
+          path: device/.pio/build/chain-captain/firmware.factory.bin
+          if-no-files-found: error
